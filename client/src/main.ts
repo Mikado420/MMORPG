@@ -36,7 +36,7 @@ net.onStatusChange = (status) => {
   if (status !== "online") remotes.clear();
 };
 const serverUrl = resolveServerUrl();
-if (serverUrl) void net.connect(serverUrl);
+if (serverUrl) net.connect(serverUrl);
 
 const sendInput = net.sendInput.bind(net);
 

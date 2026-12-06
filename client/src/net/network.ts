@@ -1,9 +1,12 @@
-import { Client, type Room } from "@colyseus/sdk";
 import {
   CONNECT_TIMEOUT_MS,
-  MSG_INPUT,
-  WORLD_ROOM_NAME,
+  INPUT_SEND_INTERVAL_MS,
+  MAX_INPUTS_PER_MESSAGE,
+  WS_PATH,
+  type ClientMessage,
   type PlayerInput,
+  type PlayerStateView,
+  type ServerMessage,
   type WorldStateView,
 } from "@mmorpg/shared";
 
@@ -16,56 +19,74 @@ import {
  */
 export type NetStatus = "offline" | "connecting" | "online" | "failed";
 
-/** サーバーとのやりとりをまとめる */
+/** サーバーとのやりとりをまとめる（ブラウザ標準の WebSocket を使う） */
 export class Network {
   status: NetStatus = "offline";
   /** 状態が変わったときに呼ばれる */
   onStatusChange: (status: NetStatus) => void = () => {};
   /** サーバーから全員の状態が届いたときに呼ばれる */
   onState: (state: WorldStateView, selfId: string) => void = () => {};
-  private room: Room | null = null;
+  private ws: WebSocket | null = null;
+  private selfId = "";
+  /** まだ送っていない入力（まとめて送る） */
+  private outbox: PlayerInput[] = [];
+  private lastFlushAt = 0;
 
   get online(): boolean {
     return this.status === "online";
   }
 
-  async connect(url: string): Promise<void> {
+  connect(url: string): void {
     this.setStatus("connecting");
-    let timedOut = false;
+    const ws = new WebSocket(`${url}${WS_PATH}`);
+    this.ws = ws;
     const timer = setTimeout(() => {
-      timedOut = true;
-      this.setStatus("failed");
+      console.warn("[network] 接続が時間内に終わりませんでした");
+      ws.close();
+      this.fail();
     }, CONNECT_TIMEOUT_MS);
 
-    try {
-      const room = await new Client(url).joinOrCreate(WORLD_ROOM_NAME);
-      clearTimeout(timer);
-      if (timedOut) {
-        // 待つのをやめた後に入れても使わない
-        void room.leave();
-        return;
+    ws.addEventListener("message", (e) => {
+      if (typeof e.data !== "string") return;
+      const msg = JSON.parse(e.data) as ServerMessage;
+      if (msg.type === "welcome") {
+        clearTimeout(timer);
+        this.selfId = msg.id;
+        this.setStatus("online");
+      } else if (msg.type === "state" && this.selfId) {
+        const players = new Map<string, PlayerStateView>();
+        for (const p of msg.players) players.set(p.id, p);
+        this.onState({ players }, this.selfId);
       }
-      this.attach(room);
-    } catch (e) {
-      clearTimeout(timer);
-      console.warn("[network] 接続できませんでした", e);
-      this.setStatus("failed");
-    }
-  }
-
-  sendInput(input: PlayerInput): void {
-    this.room?.send(MSG_INPUT, input);
-  }
-
-  private attach(room: Room): void {
-    this.room = room;
-    room.onStateChange((state) => this.onState(state as WorldStateView, room.sessionId));
-    room.onLeave((code) => {
-      console.warn(`[network] 切断されました code=${code}`);
-      this.room = null;
-      this.setStatus("failed");
     });
-    this.setStatus("online");
+    ws.addEventListener("close", (e) => {
+      clearTimeout(timer);
+      if (this.ws !== ws) return;
+      console.warn(`[network] 切断されました code=${e.code}`);
+      this.fail();
+    });
+  }
+
+  /** 入力をためておき、一定間隔（INPUT_SEND_INTERVAL_MS）でまとめて送る */
+  sendInput(input: PlayerInput): void {
+    if (!this.online) return;
+    this.outbox.push(input);
+    const now = performance.now();
+    const full = this.outbox.length >= MAX_INPUTS_PER_MESSAGE;
+    if (!full && now - this.lastFlushAt < INPUT_SEND_INTERVAL_MS) return;
+    this.lastFlushAt = now;
+    this.send({ type: "input", inputs: this.outbox });
+    this.outbox = [];
+  }
+
+  private send(msg: ClientMessage): void {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+  }
+
+  private fail(): void {
+    this.ws = null;
+    this.outbox = [];
+    this.setStatus("failed");
   }
 
   private setStatus(status: NetStatus): void {

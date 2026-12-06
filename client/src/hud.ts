@@ -27,7 +27,7 @@ function label(status: NetStatus, playerCount: number): string {
     case "offline":
       return "オフライン（1人で動作中）";
     case "connecting":
-      return "サーバーに接続中…（初回は1分ほどかかることがあります）";
+      return "サーバーに接続中…";
     case "online":
       return `オンライン：${playerCount}人`;
     case "failed":

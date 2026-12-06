@@ -2,8 +2,8 @@ import { SERVER_PORT } from "@mmorpg/shared";
 
 /**
  * 接続先のサーバーを決める。見つからなければ null（1人で動かす）。
- * 1. URL の ?server=（例：?server=wss://xxx.onrender.com）
- * 2. ビルド時の環境変数 VITE_SERVER_URL（GitHub Pages ではリポジトリの変数 SERVER_URL）
+ * 1. URL の ?server=（例：?server=wss://mmorpg-server.xxx.workers.dev）
+ * 2. ビルド時の環境変数 VITE_SERVER_URL（GitHub Pages の公開時に、公開した server の URL が渡される）
  * 3. 開発中（npm run dev）は同じ端末の server
  */
 export function resolveServerUrl(): string | null {
@@ -17,10 +17,11 @@ export function resolveServerUrl(): string | null {
   return null;
 }
 
-/** 「xxx.onrender.com」のように方式が省かれていたら補う */
+/** 「xxx.workers.dev」のように方式が省かれていたら補い、https は wss に直す */
 function normalize(url: string): string {
   const trimmed = url.trim().replace(/\/+$/, "");
-  if (/^(wss?|https?):\/\//.test(trimmed)) return trimmed;
+  if (/^wss?:\/\//.test(trimmed)) return trimmed;
+  if (/^https?:\/\//.test(trimmed)) return trimmed.replace(/^http/, "ws");
   const secure = window.location.protocol === "https:";
   return `${secure ? "wss" : "ws"}://${trimmed}`;
 }
