@@ -8,14 +8,22 @@ import {
   SPAWN_RADIUS,
   SPAWN_X,
   SPAWN_Z,
+  SWORDSMAN_STATS,
+  calcDamage,
   createMoveState,
+  isInAttackFan,
   isWalkable,
   sanitizeMoveInput,
   stepMovement,
+  tryStartAttack,
+  type CombatStats,
+  type EnemySnapshot,
+  type HitEvent,
   type MoveInput,
   type MoveState,
   type PlayerSnapshot,
 } from "@mmorpg/shared";
+import { Enemies } from "./enemies.js";
 
 /** server だけが持つ1人ぶんの情報 */
 interface PlayerSim {
@@ -28,14 +36,22 @@ interface PlayerSim {
   lastSeq: number;
   /** 処理してよい入力の数。時間とともに増える（速く動きすぎるのを防ぐ） */
   tokens: number;
+  stats: CombatStats;
+  hp: number;
+  /** これまでに通常攻撃をした回数 */
+  attackCount: number;
 }
 
 /**
- * 部屋の中の移動の計算（通信には関わらない）。
+ * 部屋の中の計算（通信には関わらない）。
  * client から受け取った入力をためておき、tick ごとに shared の移動計算で進める。
+ * 通常攻撃の当たり判定とダメージもここで決める。
  */
 export class WorldSim {
   private players = new Map<string, PlayerSim>();
+  readonly enemies = new Enemies();
+  /** 前回 takeHits() を呼んでから当たった攻撃 */
+  private hits: HitEvent[] = [];
 
   /** @param heights 地形の高さデータ（入れない場所の判定に使う） */
   constructor(private heights: Float32Array) {}
@@ -50,8 +66,11 @@ export class WorldSim {
     return this.players.has(id);
   }
 
-  /** 王都の出現位置のまわりに、少しずらして置く（入れない場所なら中心に置く） */
-  addPlayer(id: string): void {
+  /**
+   * 王都の出現位置のまわりに、少しずらして置く（入れない場所なら中心に置く）。
+   * at はテストで場所を決めたいときだけ使う
+   */
+  addPlayer(id: string, at?: { x: number; z: number }): void {
     const angle = Math.random() * Math.PI * 2;
     const r = Math.sqrt(Math.random()) * SPAWN_RADIUS;
     let x = SPAWN_X + Math.cos(angle) * r;
@@ -60,8 +79,22 @@ export class WorldSim {
       x = SPAWN_X;
       z = SPAWN_Z;
     }
+    if (at) {
+      x = at.x;
+      z = at.z;
+    }
     const move = createMoveState(x, z);
-    this.players.set(id, { move, queue: [], lastReceivedSeq: 0, lastSeq: 0, tokens: INPUT_BURST });
+    const stats = SWORDSMAN_STATS;
+    this.players.set(id, {
+      move,
+      queue: [],
+      lastReceivedSeq: 0,
+      lastSeq: 0,
+      tokens: INPUT_BURST,
+      stats,
+      hp: stats.maxHp,
+      attackCount: 0,
+    });
   }
 
   removePlayer(id: string): void {
@@ -89,13 +122,15 @@ export class WorldSim {
   /** 決まった間隔で呼び、たまった入力を処理する */
   tick(deltaMs: number): void {
     const gained = (deltaMs / 1000) * SIM_TICK_RATE;
-    for (const sim of this.players.values()) {
+    this.enemies.tick(deltaMs / 1000);
+    for (const [id, sim] of this.players) {
       sim.tokens = Math.min(INPUT_BURST, sim.tokens + gained);
       // 入力はまとめて届くが、ふだんは1回に1つずつ進めて動きを滑らかにする
       let steps = sim.queue.length > INPUT_CATCHUP_QUEUE ? 2 : 1;
       while (steps > 0 && sim.tokens >= 1 && sim.queue.length > 0) {
         const input = sim.queue.shift()!;
         stepMovement(sim.move, input, SIM_DT, this.walkable);
+        if (input.attack) this.attack(id, sim);
         sim.tokens -= 1;
         sim.lastSeq = input.seq;
         steps--;
@@ -103,10 +138,34 @@ export class WorldSim {
     }
   }
 
+  /** 通常攻撃（client と同じ式で向きを補正し、扇形に入った敵すべてにダメージを与える） */
+  private attack(id: string, sim: PlayerSim): void {
+    if (!tryStartAttack(sim.move, this.enemies.alive())) return;
+    sim.attackCount++;
+    const { x, z, facing } = sim.move;
+    for (const enemy of [...this.enemies.alive()]) {
+      if (!isInAttackFan(x, z, facing, enemy)) continue;
+      const damage = calcDamage(sim.stats.attack, "none", enemy.stats);
+      this.enemies.damage(enemy, damage);
+      this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp });
+    }
+  }
+
+  /** 前回呼んでから当たった攻撃を取り出す（配信のたびに呼ぶ） */
+  takeHits(): HitEvent[] {
+    const hits = this.hits;
+    this.hits = [];
+    return hits;
+  }
+
+  enemySnapshot(): EnemySnapshot[] {
+    return this.enemies.snapshot();
+  }
+
   /** 全員の今の状態 */
   snapshot(): PlayerSnapshot[] {
     const list: PlayerSnapshot[] = [];
-    for (const [id, { move, lastSeq }] of this.players) {
+    for (const [id, { move, lastSeq, hp, stats, attackCount }] of this.players) {
       list.push({
         id,
         x: move.x,
@@ -116,6 +175,10 @@ export class WorldSim {
         dodgeCooldownLeft: move.dodgeCooldownLeft,
         dodgeDirX: move.dodgeDirX,
         dodgeDirZ: move.dodgeDirZ,
+        attackCooldownLeft: move.attackCooldownLeft,
+        attackCount,
+        hp,
+        maxHp: stats.maxHp,
         lastSeq,
       });
     }

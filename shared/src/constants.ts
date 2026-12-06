@@ -88,3 +88,62 @@ export const MAX_MESSAGES_PER_SECOND = 40;
 
 /** サーバーへの接続を待つ最大の時間（ミリ秒） */
 export const CONNECT_TIMEOUT_MS = 15_000;
+
+// ---- 戦闘（数値はまだ仮。あとで調整する） ----
+
+/** 防御力のうち、ダメージから引く割合（ダメージ＝攻撃力×属性の倍率 − 防御力×この値） */
+export const DEFENSE_RATE = 0.5;
+
+/** どんなに防御力が高くても、最低これだけはダメージが入る */
+export const MIN_DAMAGE = 1;
+
+/** 属性が有利なときのダメージの倍率（火→風、光⇔闇など） */
+export const ELEMENT_STRONG_MULT = 1.5;
+
+/** 属性が不利なときのダメージの倍率（風→火など、有利の逆向き） */
+export const ELEMENT_WEAK_MULT = 0.75;
+
+/** 剣士の HP の最大値 */
+export const SWORDSMAN_MAX_HP = 100;
+
+/** 剣士の攻撃力 */
+export const SWORDSMAN_ATTACK = 20;
+
+/** 剣士の防御力 */
+export const SWORDSMAN_DEFENSE = 5;
+
+/** 通常攻撃が届く距離（m。キャラの中心から、相手の体の表面まで） */
+export const ATTACK_RANGE = 2.5;
+
+/** 通常攻撃の扇形の広さ（度。向いている方向を中心に左右へ半分ずつ） */
+export const ATTACK_ARC_DEG = 120;
+
+/** 通常攻撃をしてから、次の通常攻撃ができるまでの時間（秒） */
+export const ATTACK_COOLDOWN = 0.5;
+
+/** 攻撃するとき、この距離（m）以内の敵へ向きを補正する */
+export const AIM_ASSIST_RANGE = 5;
+
+/** 向きを補正する最大の角度（度）。これより大きくずれた敵には向き直らない */
+export const AIM_ASSIST_MAX_DEG = 60;
+
+// ---- 訓練用のかかし ----
+
+/**
+ * かかしの位置（m）。王都の北門を出てすぐの、道の東わき（マス x=504、y=812 のあたり）。
+ * 城壁の外の、入れる場所
+ */
+export const SCARECROW_X = 8;
+export const SCARECROW_Z = -625;
+
+/** かかしの体の半径（m。当たり判定に使う） */
+export const SCARECROW_RADIUS = 0.5;
+
+/** かかしの HP の最大値 */
+export const SCARECROW_MAX_HP = 300;
+
+/** かかしの防御力 */
+export const SCARECROW_DEFENSE = 4;
+
+/** かかしの HP が 0 になってから、元に戻るまでの時間（秒） */
+export const SCARECROW_RESET_SEC = 3;

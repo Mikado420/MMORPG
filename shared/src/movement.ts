@@ -41,6 +41,8 @@ export interface MoveState {
   dodgeCooldownLeft: number;
   dodgeDirX: number;
   dodgeDirZ: number;
+  /** 次の通常攻撃ができるまでの残り時間（秒）。攻撃は combat.ts の tryStartAttack で始める */
+  attackCooldownLeft: number;
 }
 
 /** 移動の計算1回ぶんの入力 */
@@ -48,10 +50,12 @@ export interface MoveInput {
   mx: number;
   mz: number;
   dodge: boolean;
+  /** この回に通常攻撃をしたいか（押している間は true のまま） */
+  attack?: boolean;
 }
 
 export function createMoveState(x = 0, z = 0): MoveState {
-  return { x, z, facing: 0, dodgeTimeLeft: 0, dodgeCooldownLeft: 0, dodgeDirX: 0, dodgeDirZ: 1 };
+  return { x, z, facing: 0, dodgeTimeLeft: 0, dodgeCooldownLeft: 0, dodgeDirX: 0, dodgeDirZ: 1, attackCooldownLeft: 0 };
 }
 
 export function copyMoveState(from: MoveState, to: MoveState): void {
@@ -62,6 +66,7 @@ export function copyMoveState(from: MoveState, to: MoveState): void {
   to.dodgeCooldownLeft = from.dodgeCooldownLeft;
   to.dodgeDirX = from.dodgeDirX;
   to.dodgeDirZ = from.dodgeDirZ;
+  to.attackCooldownLeft = from.attackCooldownLeft;
 }
 
 /**
@@ -74,9 +79,11 @@ export function sanitizeMoveInput(raw: unknown): MoveInput | null {
   const { mx, mz, dodge } = r;
   if (typeof mx !== "number" || typeof mz !== "number" || typeof dodge !== "boolean") return null;
   if (!Number.isFinite(mx) || !Number.isFinite(mz)) return null;
+  // 攻撃は true のときだけ受け付ける（書いていなければ攻撃しない）
+  const attack = r.attack === true;
   const len = Math.hypot(mx, mz);
-  if (len > 1) return { mx: mx / len, mz: mz / len, dodge };
-  return { mx, mz, dodge };
+  if (len > 1) return { mx: mx / len, mz: mz / len, dodge, attack };
+  return { mx, mz, dodge, attack };
 }
 
 /** その場所に立てるか（海・湖・急な斜面などは false）。shared/src/walkable.ts の isWalkable を使う */
@@ -88,6 +95,7 @@ export type WalkableFn = (x: number, z: number) => boolean;
  */
 export function stepMovement(state: MoveState, input: MoveInput, dt: number, walkable?: WalkableFn): void {
   state.dodgeCooldownLeft = Math.max(0, state.dodgeCooldownLeft - dt);
+  state.attackCooldownLeft = Math.max(0, state.attackCooldownLeft - dt);
   const moving = input.mx !== 0 || input.mz !== 0;
 
   if (input.dodge && state.dodgeTimeLeft <= 0 && state.dodgeCooldownLeft <= 0) {
@@ -115,7 +123,6 @@ export function stepMovement(state: MoveState, input: MoveInput, dt: number, wal
     moveBy(state, input.mx * PLAYER_WALK_SPEED * dt, input.mz * PLAYER_WALK_SPEED * dt, walkable);
     if (moving) state.facing = Math.atan2(input.mx, input.mz);
   }
-
 }
 
 /**

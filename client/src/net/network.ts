@@ -56,7 +56,7 @@ export class Network {
       } else if (msg.type === "state" && this.selfId) {
         const players = new Map<string, PlayerStateView>();
         for (const p of msg.players) players.set(p.id, p);
-        this.onState({ players }, this.selfId);
+        this.onState({ players, enemies: msg.enemies ?? [], hits: msg.hits ?? [] }, this.selfId);
       }
     });
     ws.addEventListener("close", (e) => {

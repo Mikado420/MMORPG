@@ -13,6 +13,8 @@ export interface PlayerInput {
   mz: number;
   /** この回に回避を始めたいか */
   dodge: boolean;
+  /** この回に通常攻撃をしたいか（送る量を減らすため、true のときだけ付ける） */
+  attack?: boolean;
 }
 
 /** server が配る1人ぶんの状態（client から見える形） */
@@ -24,6 +26,11 @@ export interface PlayerStateView {
   dodgeCooldownLeft: number;
   dodgeDirX: number;
   dodgeDirZ: number;
+  attackCooldownLeft: number;
+  /** これまでに通常攻撃をした回数（増えたら、ほかの人の画面で攻撃の動きを見せる） */
+  attackCount: number;
+  hp: number;
+  maxHp: number;
   /** server が最後に処理した入力の seq */
   lastSeq: number;
 }
@@ -31,6 +38,31 @@ export interface PlayerStateView {
 /** 状態のメッセージに入る1人ぶん */
 export interface PlayerSnapshot extends PlayerStateView {
   id: string;
+}
+
+/** 敵の種類（今は訓練用のかかしだけ） */
+export type EnemyKind = "scarecrow";
+
+/** server が配る敵1体ぶんの状態 */
+export interface EnemySnapshot {
+  id: string;
+  kind: EnemyKind;
+  x: number;
+  z: number;
+  facing: number;
+  hp: number;
+  maxHp: number;
+}
+
+/** 攻撃が当たったことの知らせ（ダメージの数字を出すのに使う） */
+export interface HitEvent {
+  /** 攻撃したプレイヤーの id */
+  attackerId: string;
+  /** 当たった相手の id（敵またはプレイヤー） */
+  targetId: string;
+  damage: number;
+  /** 当たったあとの相手の HP */
+  hp: number;
 }
 
 // ---- client → server ----
@@ -51,10 +83,13 @@ export interface WelcomeMessage {
   id: string;
 }
 
-/** 一定間隔で届く、部屋にいる全員の状態 */
+/** 一定間隔で届く、部屋にいる全員と敵の状態 */
 export interface StateMessage {
   type: "state";
   players: PlayerSnapshot[];
+  enemies: EnemySnapshot[];
+  /** 前回の配信のあとに当たった攻撃 */
+  hits: HitEvent[];
 }
 
 export type ServerMessage = WelcomeMessage | StateMessage;
@@ -62,4 +97,6 @@ export type ServerMessage = WelcomeMessage | StateMessage;
 /** client から見た部屋全体の状態（キーは id） */
 export interface WorldStateView {
   players: ReadonlyMap<string, PlayerStateView>;
+  enemies: readonly EnemySnapshot[];
+  hits: readonly HitEvent[];
 }

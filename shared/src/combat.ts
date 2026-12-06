@@ -1,0 +1,132 @@
+// 戦闘の計算（ダメージ、属性、通常攻撃の当たり判定、向きの補正）。
+// 当たり判定とダメージを決めるのは server。client は向きの補正と攻撃の待ち時間の予測にだけ使う
+
+import {
+  AIM_ASSIST_MAX_DEG,
+  AIM_ASSIST_RANGE,
+  ATTACK_ARC_DEG,
+  ATTACK_COOLDOWN,
+  ATTACK_RANGE,
+  DEFENSE_RATE,
+  ELEMENT_STRONG_MULT,
+  ELEMENT_WEAK_MULT,
+  MIN_DAMAGE,
+  SCARECROW_DEFENSE,
+  SCARECROW_MAX_HP,
+  SWORDSMAN_ATTACK,
+  SWORDSMAN_DEFENSE,
+  SWORDSMAN_MAX_HP,
+} from "./constants.js";
+import type { MoveState } from "./movement.js";
+
+/** 属性。none は無属性 */
+export type Element = "none" | "fire" | "wind" | "earth" | "water" | "light" | "dark";
+
+/** プレイヤーと敵に共通の、戦闘の強さ */
+export interface CombatStats {
+  maxHp: number;
+  attack: number;
+  defense: number;
+  /** 体の属性（受ける攻撃の有利・不利が決まる） */
+  element: Element;
+}
+
+/** 剣士の強さ（今はレベルや装備がないので固定） */
+export const SWORDSMAN_STATS: CombatStats = {
+  maxHp: SWORDSMAN_MAX_HP,
+  attack: SWORDSMAN_ATTACK,
+  defense: SWORDSMAN_DEFENSE,
+  element: "none",
+};
+
+/** 訓練用のかかしの強さ（攻撃はしない） */
+export const SCARECROW_STATS: CombatStats = {
+  maxHp: SCARECROW_MAX_HP,
+  attack: 0,
+  defense: SCARECROW_DEFENSE,
+  element: "none",
+};
+
+/** 火→風→地→水→火 の輪で、左が右に強い */
+const STRONG_AGAINST: Partial<Record<Element, Element>> = {
+  fire: "wind",
+  wind: "earth",
+  earth: "water",
+  water: "fire",
+};
+
+/** 攻撃の属性と、受ける側の属性から、ダメージの倍率を求める */
+export function elementMultiplier(attack: Element, defend: Element): number {
+  if (attack === "none" || defend === "none") return 1;
+  // 光と闇はお互いに弱点
+  if ((attack === "light" && defend === "dark") || (attack === "dark" && defend === "light")) {
+    return ELEMENT_STRONG_MULT;
+  }
+  if (STRONG_AGAINST[attack] === defend) return ELEMENT_STRONG_MULT;
+  if (STRONG_AGAINST[defend] === attack) return ELEMENT_WEAK_MULT;
+  return 1;
+}
+
+/** ダメージの計算（server で使う）。小数は四捨五入し、最低 MIN_DAMAGE */
+export function calcDamage(attackPower: number, attackElement: Element, target: CombatStats): number {
+  const raw = attackPower * elementMultiplier(attackElement, target.element) - target.defense * DEFENSE_RATE;
+  return Math.max(MIN_DAMAGE, Math.round(raw));
+}
+
+/** 攻撃の対象になるもの（位置と体の半径） */
+export interface CombatTarget {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/** 向き a と b の差（ラジアン、0〜π） */
+export function angleDiff(a: number, b: number): number {
+  return Math.abs(((((b - a) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+}
+
+/** (x, z) から見た (tx, tz) の向き（facing と同じ決まり：0 で +z、π/2 で +x） */
+function facingTo(x: number, z: number, tx: number, tz: number): number {
+  return Math.atan2(tx - x, tz - z);
+}
+
+/** 通常攻撃の扇形に入っているか。体が攻撃する人に重なっていれば、向きに関係なく当たる */
+export function isInAttackFan(x: number, z: number, facing: number, target: CombatTarget): boolean {
+  const dist = Math.hypot(target.x - x, target.z - z);
+  if (dist - target.radius > ATTACK_RANGE) return false;
+  if (dist <= target.radius) return true;
+  const half = (ATTACK_ARC_DEG * Math.PI) / 360;
+  // 体の大きさのぶん、扇形の端を少し広げて見る
+  const widen = Math.asin(Math.min(1, target.radius / dist));
+  return angleDiff(facing, facingTo(x, z, target.x, target.z)) <= half + widen;
+}
+
+/**
+ * 攻撃するときの向きの補正。近く（AIM_ASSIST_RANGE 以内）で、向きのずれが AIM_ASSIST_MAX_DEG 以内の
+ * 一番近い相手へ向き直る。いなければ今の向きのまま
+ */
+export function aimAssistFacing(x: number, z: number, facing: number, targets: Iterable<CombatTarget>): number {
+  const maxDiff = (AIM_ASSIST_MAX_DEG * Math.PI) / 180;
+  let best = facing;
+  let bestDist = Infinity;
+  for (const t of targets) {
+    const dist = Math.hypot(t.x - x, t.z - z) - t.radius;
+    if (dist > AIM_ASSIST_RANGE || dist >= bestDist) continue;
+    const to = facingTo(x, z, t.x, t.z);
+    if (angleDiff(facing, to) > maxDiff) continue;
+    best = to;
+    bestDist = dist;
+  }
+  return best;
+}
+
+/**
+ * 通常攻撃を始められるなら始める（待ち時間を設定し、向きを補正する）。始めたら true。
+ * 回避中と、待ち時間中は始められない。client の予測と server で同じものを使う
+ */
+export function tryStartAttack(state: MoveState, targets: Iterable<CombatTarget>): boolean {
+  if (state.dodgeTimeLeft > 0 || state.attackCooldownLeft > 0) return false;
+  state.attackCooldownLeft = ATTACK_COOLDOWN;
+  state.facing = aimAssistFacing(state.x, state.z, state.facing, targets);
+  return true;
+}

@@ -1,12 +1,21 @@
 import { fileURLToPath } from "node:url";
 import {
+  ATTACK_COOLDOWN,
   MAX_MESSAGES_PER_SECOND,
   PLAYER_WALK_SPEED,
+  SCARECROW_MAX_HP,
+  SCARECROW_STATS,
+  SCARECROW_X,
+  SCARECROW_Z,
   SIM_DT,
   SPAWN_RADIUS,
   SPAWN_X,
   SPAWN_Z,
+  SWORDSMAN_STATS,
   WS_PATH,
+  calcDamage,
+  type EnemySnapshot,
+  type HitEvent,
   type PlayerInput,
   type PlayerSnapshot,
   type ServerMessage,
@@ -35,12 +44,19 @@ afterAll(async () => {
 class TestClient {
   id = "";
   players = new Map<string, PlayerSnapshot>();
+  enemies: EnemySnapshot[] = [];
+  /** 届いた「攻撃が当たった」知らせ（古い順） */
+  hits: HitEvent[] = [];
   closed = false;
   private constructor(private ws: WebSocket) {
     ws.addEventListener("message", (e) => {
       const msg = JSON.parse(String(e.data)) as ServerMessage;
       if (msg.type === "welcome") this.id = msg.id;
-      if (msg.type === "state") this.players = new Map(msg.players.map((p) => [p.id, p]));
+      if (msg.type === "state") {
+        this.players = new Map(msg.players.map((p) => [p.id, p]));
+        this.enemies = msg.enemies;
+        this.hits.push(...msg.hits);
+      }
     });
     ws.addEventListener("close", () => {
       this.closed = true;
@@ -74,6 +90,58 @@ class TestClient {
     for (let i = 0; i < inputs.length; i += 10) {
       this.sendRaw({ type: "input", inputs: inputs.slice(i, i + 10) });
     }
+  }
+
+  /** かかしの HP（見えていなければ undefined） */
+  get scarecrowHp(): number | undefined {
+    return this.enemies.find((e) => e.kind === "scarecrow")?.hp;
+  }
+
+  /**
+   * (tx, tz) まで歩く（遠いうちは回避も使って急ぐ）。
+   * 本物の client と同じく、0.1秒ごとに3回ぶんの入力を送る
+   */
+  async walkTo(tx: number, tz: number): Promise<void> {
+    let seq = this.see(this.id)!.lastSeq;
+    const start = Date.now();
+    for (;;) {
+      const me = this.see(this.id)!;
+      const dx = tx - me.x;
+      const dz = tz - me.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.3) break;
+      if (Date.now() - start > 40_000) throw new Error("目的地に着きませんでした");
+      // 近づいたら、行き過ぎないようにゆっくり歩く
+      const scale = Math.min(1, dist / (PLAYER_WALK_SPEED * SIM_DT * 6)) / dist;
+      const dodge = dist > 15;
+      const inputs: PlayerInput[] = [];
+      for (let i = 0; i < 3; i++) inputs.push({ seq: ++seq, mx: dx * scale, mz: dz * scale, dodge });
+      this.sendRaw({ type: "input", inputs });
+      await sleep(100);
+      // 送った入力が処理されるのを待ってから、次の向きを決める
+      await waitFor(() => this.see(this.id)!.lastSeq === seq);
+    }
+  }
+
+  /**
+   * その場で ms ミリ秒だけ何もしない入力を送り続ける。
+   * 待ち時間は入力の処理とともに減るため（本物の client も止まっている間は送り続ける）
+   */
+  async idle(ms: number): Promise<void> {
+    let seq = this.see(this.id)!.lastSeq;
+    for (let t = 0; t < ms; t += 100) {
+      const inputs: PlayerInput[] = [];
+      for (let i = 0; i < 3; i++) inputs.push({ seq: ++seq, mx: 0, mz: 0, dodge: false });
+      this.sendRaw({ type: "input", inputs });
+      await sleep(100);
+    }
+    await waitFor(() => this.see(this.id)!.lastSeq === seq);
+  }
+
+  /** 1回だけ (mx, mz) を向いて通常攻撃する */
+  attack(mx: number, mz: number): void {
+    const seq = this.see(this.id)!.lastSeq + 1;
+    this.sendRaw({ type: "input", inputs: [{ seq, mx, mz, dodge: false, attack: true }] });
   }
 
   async close(): Promise<void> {
@@ -154,6 +222,40 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     expect(after.lastSeq).toBe(0);
     await a.close();
   });
+
+  it("2人で同じかかしを叩くと、お互いの画面で同じ HP になる", async () => {
+    const a = await TestClient.connect();
+    const b = await TestClient.connect();
+    await waitFor(() => a.see(b.id) !== undefined && b.see(a.id) !== undefined);
+    expect(a.scarecrowHp).toBe(SCARECROW_MAX_HP);
+
+    // 2人ともかかしのそばへ歩く（A は南、B は東）
+    await Promise.all([a.walkTo(SCARECROW_X, SCARECROW_Z - 2), b.walkTo(SCARECROW_X + 2, SCARECROW_Z)]);
+
+    // 2人とも、かかしのほうを向いて1回ずつ攻撃する
+    a.attack(0, 0.01);
+    b.attack(-0.01, 0);
+    const hit = calcDamage(SWORDSMAN_STATS.attack, "none", SCARECROW_STATS);
+    const expected = SCARECROW_MAX_HP - hit * 2;
+    await waitFor(() => a.scarecrowHp === expected && b.scarecrowHp === expected);
+
+    // 当たった知らせ（ダメージの数字）が、2人ともに届く
+    for (const c of [a, b]) {
+      expect(c.hits.map((h) => h.attackerId).sort()).toEqual([a.id, b.id].sort());
+      expect(c.hits.every((h) => h.damage === hit && h.targetId === "scarecrow-1")).toBe(true);
+    }
+    // 相手が攻撃したことも見える（攻撃の動きを見せるため）
+    expect(a.see(b.id)!.attackCount).toBe(1);
+    expect(b.see(a.id)!.attackCount).toBe(1);
+
+    // 待ち時間のあとに A がもう1回叩くと、B の画面でも同じだけ減る
+    await a.idle(ATTACK_COOLDOWN * 1000 + 200);
+    a.attack(0, 0.01);
+    await waitFor(() => a.scarecrowHp === expected - hit && b.scarecrowHp === expected - hit);
+
+    await a.close();
+    await b.close();
+  }, 60_000);
 
   it("メッセージを送りすぎると切断される", async () => {
     const a = await TestClient.connect();
