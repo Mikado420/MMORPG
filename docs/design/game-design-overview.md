@@ -335,9 +335,9 @@
 |---|---|
 | 言語 | TypeScript |
 | 3D描画 | Babylon.js（候補：Three.js） |
-| サーバー | Node.js ＋ Colyseus |
+| サーバー | Cloudflare Workers ＋ Durable Objects |
 | ビルド | Vite |
-| 公開 | GitHub Pages（画面側）／Render・Fly.io など（サーバー） |
+| 公開 | GitHub Pages（画面側）／Cloudflare（サーバー） |
 
 ### リポジトリの構成
 
