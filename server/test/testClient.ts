@@ -1,10 +1,15 @@
 import { fileURLToPath } from "node:url";
 import {
+  CAVE_PATH,
   PLAYER_WALK_SPEED,
   SIM_DT,
   WS_PATH,
   WorldStateCache,
   type EnemySnapshot,
+  type CaveEnterMessage,
+  type CaveLeaveMessage,
+  type CaveStatusMessage,
+  type ChestMessage,
   type CraftResultMessage,
   type CraftStartedMessage,
   type EnhanceResultMessage,
@@ -24,14 +29,17 @@ import { afterAll, beforeAll } from "vitest";
 
 let harness: TestHarness;
 let endpoint: string;
+let origin: string;
 
 /** このテストファイルの最初に Worker を起動し、最後に止める（describe の外で1回呼ぶ） */
 export function useLocalWorker(): void {
   beforeAll(async () => {
     const configPath = fileURLToPath(new URL("../wrangler.jsonc", import.meta.url));
-    harness = createTestHarness({ workers: [{ configPath }] });
+    // テスト用のメッセージ（場所を移す・アイテムを足す）を受け付けるようにする
+    harness = createTestHarness({ workers: [{ configPath, vars: { TEST_HOOKS: "1" } }] });
     const { url } = await harness.listen();
-    endpoint = `${url.origin.replace(/^http/, "ws")}${WS_PATH}`;
+    origin = url.origin.replace(/^http/, "ws");
+    endpoint = `${origin}${WS_PATH}`;
   });
 
   afterAll(async () => {
@@ -59,6 +67,12 @@ export class TestClient {
   /** 最後に届いた、触れた石碑の一覧と、石碑での移動の結果 */
   steles: StelesMessage | null = null;
   warpResult: WarpResultMessage | null = null;
+  /** 最後に届いた、洞窟に入れたか・洞窟の様子・宝箱・洞窟から出られたかの知らせ */
+  caveEnter: CaveEnterMessage | null = null;
+  cave: CaveStatusMessage | null = null;
+  chest: ChestMessage | null = null;
+  caveLeave: CaveLeaveMessage | null = null;
+  caveDenied = false;
   /** server が発行した合言葉と、自分の名前 */
   token = "";
   name = "";
@@ -95,6 +109,11 @@ export class TestClient {
       if (msg.type === "craftResult") this.craftResult = msg;
       if (msg.type === "steles") this.steles = msg;
       if (msg.type === "warpResult") this.warpResult = msg;
+      if (msg.type === "caveEnter") this.caveEnter = msg;
+      if (msg.type === "cave") this.cave = msg;
+      if (msg.type === "chest") this.chest = msg;
+      if (msg.type === "caveLeave") this.caveLeave = msg;
+      if (msg.type === "caveDenied") this.caveDenied = true;
     });
     ws.addEventListener("close", (e) => {
       this.closed = true;
@@ -102,17 +121,45 @@ export class TestClient {
     });
   }
 
-  /** 接続して hello を送り、入室するまで待つ。token を渡すと、その合言葉のキャラで入る */
-  static async connect(token?: string): Promise<TestClient> {
-    const ws = new WebSocket(endpoint);
+  /**
+   * 接続して hello を送り、入室するまで待つ。token を渡すと、その合言葉のキャラで入る。
+   * url を渡すと、そこへつなぐ（洞窟の部屋など。caveUrl で作る）
+   */
+  static async connect(token?: string, url = endpoint): Promise<TestClient> {
+    const client = await TestClient.open(url);
+    client.sendRaw({ type: "hello", ...(token ? { token } : {}) });
+    await waitFor(() => client.id !== "" && client.players.has(client.id));
+    return client;
+  }
+
+  /** 接続だけして、hello はまだ送らない */
+  static async open(url = endpoint): Promise<TestClient> {
+    const ws = new WebSocket(url);
     const client = new TestClient(ws);
     await new Promise<void>((resolve, reject) => {
       ws.addEventListener("open", () => resolve(), { once: true });
       ws.addEventListener("error", () => reject(new Error("接続できませんでした")), { once: true });
     });
-    client.sendRaw({ type: "hello", ...(token ? { token } : {}) });
-    await waitFor(() => client.id !== "" && client.players.has(client.id));
     return client;
+  }
+
+  /** テスト用：その場所へ移る（server がテストのときだけ受け付ける）。届くまで待つ */
+  async teleport(x: number, z: number): Promise<void> {
+    this.sendRaw({ type: "test", op: "teleport", x, z });
+    await waitFor(() => {
+      const me = this.see(this.id);
+      return !!me && Math.hypot(me.x - x, me.z - z) < 0.01;
+    });
+  }
+
+  /** テスト用：持ち物にアイテムを足す */
+  give(item: string, count: number): void {
+    this.sendRaw({ type: "test", op: "item", item, count });
+  }
+
+  /** 持っている数 */
+  count(item: string): number {
+    return this.inventory?.find((e) => e.item === item)?.count ?? 0;
   }
 
   /** 接続先（テストで直接 WebSocket をつなぐときに使う） */
@@ -194,6 +241,11 @@ export class TestClient {
     this.ws.close();
     await waitFor(() => this.closed);
   }
+}
+
+/** その洞窟の部屋の接続先 */
+export function caveUrl(cave: string): string {
+  return `${origin}${CAVE_PATH}?id=${cave}`;
 }
 
 /** 条件を満たすまで待つ（満たさなければ失敗） */

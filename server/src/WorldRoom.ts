@@ -1,143 +1,72 @@
-import { DurableObject } from "cloudflare:workers";
 import {
+  CAVE_ENTER_RANGE,
+  CAVE_ENTRANCE_X,
+  CAVE_ENTRANCE_Z,
+  CAVE_EVICT_TIMEOUT_MS,
+  CAVE_GROUP_RANGE,
+  CAVE_RETURN_WINDOW_MS,
+  CAVE_RETURN_X,
+  CAVE_RETURN_Z,
   CLOSE_CODE_REPLACED,
-  MAX_MESSAGE_LENGTH,
-  SAVE_INTERVAL_MS,
-  SIM_TICK_RATE,
-  STATE_PATCH_INTERVAL_MS,
+  CLOSE_CODE_TO_CAVE,
   WORLD_ROOM_MAX_CLIENTS,
   isSaveToken,
-  type ServerMessage,
+  migrateSave,
+  type PlayerSave,
 } from "@mmorpg/shared";
-import { NetStats } from "./netStats";
+import { CaveLeases } from "./caveLeases";
+import { CaveRegistry } from "./caveRegistry";
+import type { RoomEnv } from "./env";
+import { GameRoom, type RawMessage } from "./gameRoom";
 import { PlayerProgress } from "./playerProgress";
 import { PlayerStore } from "./playerStore";
-import { RateLimiter } from "./rateLimiter";
 import { routeMessage } from "./routeMessage";
 import { loadHeights } from "./terrainData";
-import { ClientView, makeFrame } from "./viewSync";
 import { WorldSim } from "./worldSim";
 
-/**
- * WebSocket ごとに覚えておく情報（Cloudflare が接続に結びつけて保存する）。
- * token は hello を受け取って入室したあとに付く
- */
-interface Attachment {
-  id: string;
-  token?: string;
+/** 接続がまだ開いているか */
+const isOpen = (ws: WebSocket): boolean => ws.readyState === 1;
+
+/** ms ミリ秒たっても終わらなければ null にする */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 }
 
-/** 送りすぎたときの切断の理由コード（WebSocket の決まりで「規則違反」） */
-const CLOSE_POLICY_VIOLATION = 1008;
-
 /**
- * 第1大陸の部屋（1つの部屋＝1つの Durable Object）。
- * 入力を受け取り、server で移動・攻撃・敵の動き・石碑での移動を計算して、一定間隔で、1人ずつその人の近くの人・敵・落ちているアイテム・当たった攻撃の変わったところを配る。
- * プレイヤーの記録はこの部屋の保存領域（SQLite）に、合言葉ごとに保存する。
- * 誰もいなくなったらタイマーを止め、Cloudflare が部屋をメモリから外せるようにする。
+ * 第1大陸の部屋（1つの部屋＝1つの Durable Object）。接続・配信の仕組みは GameRoom。
+ * プレイヤーの記録の持ち主で、記録はこの部屋の保存領域（SQLite）に、合言葉ごとに保存する。
+ * 洞窟に入るときは記録を洞窟に預け、預けている間は自分では読み込まない（server/src/caveLeases.ts）
  */
-export class WorldRoom extends DurableObject {
-  private sim!: WorldSim;
+export class WorldRoom extends GameRoom<WorldSim> {
+  protected readonly roomName = "WorldRoom";
+  protected readonly maxClients = WORLD_ROOM_MAX_CLIENTS;
   private store: PlayerStore;
-  /** 入室している人の id → 合言葉（保存に使う） */
-  private tokens = new Map<string, string>();
-  private lastSaveAt = 0;
-  private rates = new RateLimiter();
-  /** 送りすぎで切断した接続（閉じ終わるまでのメッセージを無視する） */
-  private kicked = new Set<string>();
-  private tickTimer: ReturnType<typeof setInterval> | null = null;
-  private broadcastTimer: ReturnType<typeof setInterval> | null = null;
-  private lastTickAt = 0;
-  /** 接続ごとの、送ったものの記録（近くのものの差分だけを送るため） */
-  private views = new Map<string, ClientView>();
-  /** 送った量の記録 */
-  private netStats = new NetStats();
+  private leases: CaveLeases;
+  private caves = new CaveRegistry();
 
-  constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+  constructor(ctx: DurableObjectState, env: RoomEnv) {
     super(ctx, env);
     this.store = new PlayerStore(ctx.storage.sql);
+    this.leases = new CaveLeases(ctx.storage.sql);
     // 地形を読み込み終わるまで、入室やメッセージの処理を待たせる
     ctx.blockConcurrencyWhile(async () => {
       this.sim = new WorldSim(await loadHeights());
     });
   }
 
-  override async fetch(request: Request): Promise<Response> {
-    if (request.headers.get("Upgrade") !== "websocket") {
-      return new Response("WebSocket で接続してください", { status: 426 });
-    }
-    if (this.ctx.getWebSockets().length >= WORLD_ROOM_MAX_CLIENTS) {
-      return new Response("部屋が満員です", { status: 503 });
-    }
-
-    const { 0: client, 1: server } = new WebSocketPair();
-    const id = crypto.randomUUID();
-    // 休止できる形（Hibernation API）で受け付ける。メッセージは webSocketMessage に届く
-    this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ id } satisfies Attachment);
-    // 部屋に入れるのは、合言葉の入った hello が届いてから
-    return new Response(null, { status: 101, webSocket: client });
-  }
-
-  override webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
-    const att = this.attachmentOf(ws);
-    if (!att || this.kicked.has(att.id)) return;
-    const { id, token } = att;
-    if (!this.rates.allow(id)) {
-      console.warn(`[WorldRoom] 送りすぎのため切断 id=${id}`);
-      this.kicked.add(id);
-      ws.close(CLOSE_POLICY_VIOLATION, "too many messages");
-      this.leave(id);
-      return;
-    }
-
-    if (typeof message !== "string" || message.length > MAX_MESSAGE_LENGTH) return;
-    let data: unknown;
-    try {
-      data = JSON.parse(message);
-    } catch {
-      return;
-    }
-    const msg = data as { type?: unknown; token?: unknown } | null;
-    if (!token) {
-      // まだ入室していない接続は、hello だけを受け付ける
-      if (msg?.type === "hello") this.hello(ws, id, msg.token);
-      return;
-    }
-    // メモリから外れたあとに起こされたときは、保存した記録で入り直したことにする
-    if (!this.sim.has(id)) this.join(ws, id, token, this.loadProgress(token) ?? new PlayerProgress());
-
-    routeMessage(this.sim, id, msg, (reply) => this.send(ws, reply));
-  }
-
-  override webSocketClose(ws: WebSocket, code: number): void {
-    const id = this.idOf(ws);
-    try {
-      ws.close(code === 1005 ? 1000 : code, "bye");
-    } catch {
-      // すでに閉じている
-    }
-    if (id) this.forget(id);
-  }
-
-  override webSocketError(ws: WebSocket): void {
-    const id = this.idOf(ws);
-    if (id) this.forget(id);
-  }
-
-  /** 接続が閉じ終わったら、その接続の記録をすべて消す */
-  private forget(id: string): void {
-    this.leave(id);
-    this.kicked.delete(id);
-  }
-
   /**
    * 合言葉を受け取って入室させる。
+   * - 洞窟に預けている合言葉なら、先に洞窟から記録を返してもらう
    * - 知っている合言葉なら、その記録で入る（同じ合言葉で入っている古い接続は切り、記録を引き継ぐ）
    * - 合言葉がない・知らない合言葉なら、新しい合言葉とはじめての記録を作る
+   * - 洞窟の出口から出てきたところなら、洞窟の入口の前に立つ
    */
-  private hello(ws: WebSocket, id: string, rawToken: unknown): void {
+  protected async hello(ws: WebSocket, id: string, rawToken: unknown): Promise<void> {
     let token = isSaveToken(rawToken) ? rawToken : null;
+    if (token && this.leases.caveOf(token)) {
+      await this.takeBackFromCave(token);
+      if (!isOpen(ws)) return;
+    }
     let progress: PlayerProgress | null = null;
     if (token) progress = this.takeOver(ws, token) ?? this.loadProgress(token);
     if (!token || !progress) {
@@ -146,8 +75,26 @@ export class WorldRoom extends DurableObject {
       this.store.save(token, progress.toSave());
       console.log(`[WorldRoom] 新しい合言葉を発行 id=${id}`);
     }
-    ws.serializeAttachment({ id, token } satisfies Attachment);
-    this.join(ws, id, token, progress);
+    const back = this.leases.takeReturn(token, Date.now(), CAVE_RETURN_WINDOW_MS);
+    this.join(ws, id, token, progress, back ? { x: CAVE_RETURN_X, z: CAVE_RETURN_Z } : undefined);
+  }
+
+  /** 洞窟に預けた記録を返してもらう。洞窟が答えないときは、この部屋に保存してある記録で取り戻す */
+  private async takeBackFromCave(token: string): Promise<void> {
+    const cave = this.leases.caveOf(token);
+    if (!cave) return;
+    let save: PlayerSave | null = null;
+    try {
+      const stub = this.env.CAVE_ROOM.get(this.env.CAVE_ROOM.idFromName(cave));
+      save = await withTimeout(stub.evict(token) as Promise<PlayerSave | null>, CAVE_EVICT_TIMEOUT_MS);
+    } catch (e) {
+      console.error("[WorldRoom] 洞窟が記録を返せませんでした", e);
+    }
+    // 待っているあいだに洞窟が返しに来ていたら、そちらがもう保存してある
+    if (this.leases.caveOf(token) !== cave) return;
+    const clean = save ? migrateSave(save) : null;
+    if (clean) this.store.save(token, clean);
+    this.leases.reclaim(token);
   }
 
   /** 同じ合言葉で入っている古い接続があれば切り、その人の記録（最新）を返す */
@@ -157,13 +104,7 @@ export class WorldRoom extends DurableObject {
       if (other === ws || att?.token !== token) continue;
       const progress = this.sim.progressOf(att.id) ?? null;
       console.log(`[WorldRoom] 同じ合言葉で入り直したため、古い接続を切る id=${att.id}`);
-      this.kicked.add(att.id);
-      this.leave(att.id);
-      try {
-        other.close(CLOSE_CODE_REPLACED, "replaced");
-      } catch {
-        // すでに閉じている
-      }
+      this.kick(other, att.id, CLOSE_CODE_REPLACED, "replaced");
       if (progress) return progress;
     }
     return null;
@@ -174,128 +115,84 @@ export class WorldRoom extends DurableObject {
     return save ? new PlayerProgress(save) : null;
   }
 
-  private join(ws: WebSocket, id: string, token: string, progress: PlayerProgress): void {
-    this.sim.addPlayer(id, undefined, progress);
-    this.tokens.set(id, token);
-    // 入り直したときは、はじめから全部送り直す
-    this.views.delete(id);
-    this.send(ws, { type: "welcome", id, token, name: progress.name });
-    console.log(`[WorldRoom] 入室 id=${id} 人数=${this.sim.size}`);
-    this.startLoop();
-  }
-
-  /** 部屋から出す。記録はすぐ保存する */
-  private leave(id: string): void {
-    if (!this.sim.has(id)) return;
-    this.saveOne(id);
-    this.sim.removePlayer(id);
-    this.tokens.delete(id);
-    this.rates.forget(id);
-    this.views.delete(id);
-    console.log(`[WorldRoom] 退室 id=${id} 人数=${this.sim.size}`);
-    if (this.sim.size === 0) this.stopLoop();
-  }
-
-  /** その人の記録を保存する（変化がなくても書く） */
-  private saveOne(id: string): void {
-    const token = this.tokens.get(id);
-    const progress = this.sim.progressOf(id);
-    if (!token || !progress) return;
-    this.store.save(token, progress.toSave());
-    progress.dirty = false;
-  }
-
-  /** 変化のあった人の記録だけを、まとめて保存する */
-  private saveDirty(): void {
-    for (const id of this.tokens.keys()) {
-      if (this.sim.progressOf(id)?.dirty) this.saveOne(id);
+  /** メモリから外れたあとに起こされたときは、保存した記録で入り直したことにする（洞窟に預けていなければ） */
+  protected lostPlayer(ws: WebSocket, id: string, token: string): void {
+    if (this.leases.caveOf(token)) {
+      this.kick(ws, id, CLOSE_CODE_REPLACED, "in a cave");
+      return;
     }
+    this.join(ws, id, token, this.loadProgress(token) ?? new PlayerProgress());
   }
 
-  private startLoop(): void {
-    if (this.tickTimer) return;
-    this.lastTickAt = Date.now();
-    this.lastSaveAt = this.lastTickAt;
-    this.tickTimer = setInterval(() => {
-      const now = Date.now();
-      this.sim.tick(now - this.lastTickAt);
-      this.lastTickAt = now;
-      if (now - this.lastSaveAt >= SAVE_INTERVAL_MS) {
-        this.lastSaveAt = now;
-        this.saveDirty();
-      }
-    }, 1000 / SIM_TICK_RATE);
-    this.broadcastTimer = setInterval(() => this.broadcast(), STATE_PATCH_INTERVAL_MS);
-  }
-
-  /** 誰もいないときは計算も配信も止める（費用と負荷を抑える） */
-  private stopLoop(): void {
-    if (this.tickTimer) clearInterval(this.tickTimer);
-    if (this.broadcastTimer) clearInterval(this.broadcastTimer);
-    this.tickTimer = null;
-    this.broadcastTimer = null;
-    this.netStats.reset();
-    console.log("[WorldRoom] 誰もいないので止めます");
+  protected route(ws: WebSocket, id: string, msg: RawMessage): void {
+    if (msg?.type === "enterCave") {
+      this.enterCave(ws, id);
+      return;
+    }
+    routeMessage(this.sim, id, msg, (reply) => this.send(ws, reply));
   }
 
   /**
-   * 近くの人・敵・落ちているアイテムの、変わったところだけを、1人ずつ送る。
-   * 名前の一覧は、変わったときに全員に送る
+   * 洞窟の入口で、洞窟に入る。記録を保存してから洞窟に預け、この部屋からは出して接続を切る
+   * （client は洞窟の部屋へつなぎ直す）
    */
-  private broadcast(): void {
-    const sim = this.sim;
-    const frame = makeFrame(sim.tickCount, sim.snapshot(), sim.enemySnapshot(), sim.dropSnapshot(), sim.takeHits(), sim.takePickups());
-    // 送るのは入室している接続だけ
-    const sockets = this.ctx.getWebSockets().filter((ws) => this.attachmentOf(ws)?.token);
-    const names = this.sim.takeNamesUpdate();
-    const namesText = names ? JSON.stringify({ type: "names", names } satisfies ServerMessage) : null;
-    for (const ws of sockets) {
-      if (namesText) this.send(ws, namesText);
-      const id = this.idOf(ws)!;
-      let view = this.views.get(id);
-      if (!view) {
-        view = new ClientView();
-        this.views.set(id, view);
-      }
-      const msg = view.build(id, frame);
-      if (msg) this.send(ws, msg);
+  private enterCave(ws: WebSocket, id: string): void {
+    const token = this.tokens.get(id);
+    const me = this.sim.stateOf(id);
+    if (!token || !me) return;
+    if (me.hp <= 0) return this.send(ws, { type: "caveEnter", ok: false, reason: "dead" });
+    if (Math.hypot(me.x - CAVE_ENTRANCE_X, me.z - CAVE_ENTRANCE_Z) > CAVE_ENTER_RANGE) {
+      return this.send(ws, { type: "caveEnter", ok: false, reason: "far" });
     }
-    this.netStats.tick(Date.now(), sockets.length);
-    // 持ち物・装備が変わった人には、本人にだけ送る
-    const inventory = this.sim.takeInventoryUpdates();
-    const equipment = this.sim.takeEquipmentUpdates();
-    const steles = this.sim.takeSteleUpdates();
-    if (inventory.length === 0 && equipment.length === 0 && steles.length === 0) return;
-    const byId = new Map(sockets.map((ws) => [this.attachmentOf(ws)?.id, ws]));
-    for (const [id, items] of inventory) {
-      const ws = byId.get(id);
-      if (ws) this.send(ws, { type: "inventory", items });
-    }
-    for (const [id, view] of equipment) {
-      const ws = byId.get(id);
-      if (ws) this.send(ws, { type: "equipment", ...view });
-    }
-    for (const { id, ...rest } of steles) {
+    const nearby = this.sim
+      .idsNear(CAVE_ENTRANCE_X, CAVE_ENTRANCE_Z, CAVE_GROUP_RANGE)
+      .map((i) => this.tokens.get(i))
+      .filter((t): t is string => !!t);
+    const cave = this.caves.pick(token, nearby, Date.now());
+    this.send(ws, { type: "caveEnter", ok: true, cave });
+    // 退室で記録を保存してから預ける（このあと、この部屋はその記録を書かない）
+    this.kick(ws, id, CLOSE_CODE_TO_CAVE, "to the cave");
+    this.leases.lend(token, cave);
+    console.log(`[WorldRoom] 洞窟に入る id=${id} cave=${cave}`);
+  }
+
+  protected saveProgress(_id: string, token: string, progress: PlayerProgress): void {
+    this.store.save(token, progress.toSave());
+  }
+
+  protected override sendPrivateUpdates(byId: ReadonlyMap<string, WebSocket>): void {
+    for (const { id, ...rest } of this.sim.takeSteleUpdates()) {
       const ws = byId.get(id);
       if (ws) this.send(ws, { type: "steles", ...rest });
     }
   }
 
-  private send(ws: WebSocket, msg: ServerMessage | string): void {
-    const text = typeof msg === "string" ? msg : JSON.stringify(msg);
-    this.netStats.count(text);
-    try {
-      ws.send(text);
-    } catch {
-      // 閉じかけの接続は webSocketClose で片付く
-    }
+  // ---- 洞窟の部屋から呼ばれる（Durable Object の RPC）。預け先の洞窟からのものだけ受け付ける ----
+
+  /** 洞窟に預けた記録を渡す（その洞窟に預けていなければ null） */
+  caveCheckout(token: string, cave: string): PlayerSave | null {
+    if (!isSaveToken(token) || this.leases.caveOf(token) !== cave) return null;
+    return this.store.load(token);
   }
 
-  private idOf(ws: WebSocket): string | null {
-    return this.attachmentOf(ws)?.id ?? null;
+  /** 洞窟の中で変わった記録を保存する。預け先がもう違えば false（洞窟はその人を出す） */
+  caveSave(token: string, cave: string, save: PlayerSave): boolean {
+    if (this.leases.caveOf(token) !== cave) return false;
+    const clean = migrateSave(save);
+    if (clean) this.store.save(token, clean);
+    return true;
   }
 
-  private attachmentOf(ws: WebSocket): Attachment | null {
-    return (ws.deserializeAttachment() as Attachment | null) ?? null;
+  /** 洞窟から記録を返してもらう。出口から出たとき（exited）は、次に入るとき入口の前に立つ */
+  caveRelease(token: string, cave: string, save: PlayerSave, exited: boolean): boolean {
+    if (this.leases.caveOf(token) !== cave) return false;
+    const clean = migrateSave(save);
+    if (clean) this.store.save(token, clean);
+    return this.leases.giveBack(token, cave, exited, Date.now());
+  }
+
+  /** 洞窟から誰もいなくなり、片付けられた（もう後から入れない） */
+  caveClosed(cave: string): void {
+    this.caves.close(cave);
   }
 }

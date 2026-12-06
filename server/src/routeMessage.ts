@@ -1,24 +1,39 @@
 import { sanitizeName, type EquipSlot, type ServerMessage } from "@mmorpg/shared";
+import type { RawMessage } from "./gameRoom";
+import type { RoomSim } from "./roomSim";
 import type { WorldSim } from "./worldSim";
 
-/** 届いたメッセージ（形は確かめていない） */
-type RawMessage = { type?: unknown; [key: string]: unknown } | null;
-
 /**
- * 入室している人から届いた、遊びのメッセージ（入力・装備・鍛冶・石碑での移動・名前）を部屋の計算に渡す。
- * 結果を本人に返すものは reply で送る
+ * 外の大陸と洞窟のどちらでも受け付ける、遊びのメッセージ（入力・装備・名前）を部屋の計算に渡す。
+ * 受け付けたら true
  */
-export function routeMessage(sim: WorldSim, id: string, msg: RawMessage, reply: (m: ServerMessage) => void): void {
+export function routeCommon(sim: RoomSim, id: string, msg: RawMessage): boolean {
   switch (msg?.type) {
     case "input":
       sim.receiveInputs(id, msg.inputs);
-      return;
+      return true;
     case "equip":
       sim.equip(id, msg.index);
-      return;
+      return true;
     case "unequip":
       sim.unequip(id, msg.slot);
-      return;
+      return true;
+    case "rename": {
+      const name = sanitizeName(msg.name);
+      if (name) sim.rename(id, name);
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 外の大陸の部屋に届いた、遊びのメッセージ（共通のものに加えて、強化・鍛冶・石碑での移動）を部屋の計算に渡す。
+ * 結果を本人に返すものは reply で送る
+ */
+export function routeMessage(sim: WorldSim, id: string, msg: RawMessage, reply: (m: ServerMessage) => void): void {
+  if (routeCommon(sim, id, msg)) return;
+  switch (msg?.type) {
     case "enhance": {
       const out = sim.enhance(id, msg.slot);
       if (out) reply({ type: "enhanceResult", slot: msg.slot as EquipSlot, ...out });
@@ -37,11 +52,6 @@ export function routeMessage(sim: WorldSim, id: string, msg: RawMessage, reply: 
     case "warp": {
       const out = sim.warp(id, msg.to);
       if (out) reply({ type: "warpResult", ...out });
-      return;
-    }
-    case "rename": {
-      const name = sanitizeName(msg.name);
-      if (name) sim.rename(id, name);
       return;
     }
   }

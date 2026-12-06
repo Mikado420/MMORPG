@@ -5,10 +5,17 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "durable_objects": {
-    "bindings": [{ "name": "WORLD_ROOM", "class_name": "WorldRoom" }]
+    "bindings": [
+      { "name": "WORLD_ROOM", "class_name": "WorldRoom" },
+      // 洞窟（入った人たちごとに1つ）
+      { "name": "CAVE_ROOM", "class_name": "CaveRoom" }
+    ]
   },
   // 無料プランで使えるのは SQLite 形式の Durable Object だけ
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WorldRoom"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["WorldRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["CaveRoom"] }
+  ],
   // 高さデータ（.hmp）を、中身そのままの ArrayBuffer として読み込む
   "rules": [{ "type": "Data", "globs": ["**/*.hmp"], "fallthrough": true }],
   // ログ（入室・退室など）を Cloudflare の画面で見られるようにする
