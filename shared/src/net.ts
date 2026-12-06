@@ -43,6 +43,8 @@ export interface PlayerStateView {
   thrustCooldownLeft: number;
   hp: number;
   maxHp: number;
+  /** 倒れているとき、復活までの残り時間（秒）。生きていれば 0 */
+  respawnLeft: number;
   /** レベルと、今のレベルでたまっている経験値 */
   level: number;
   exp: number;

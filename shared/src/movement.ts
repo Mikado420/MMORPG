@@ -5,7 +5,6 @@ import {
   DODGE_DISTANCE,
   DODGE_DURATION,
   PLAYER_WALK_SPEED,
-  MP_REGEN_PER_SEC,
   SWORDSMAN_MAX_MP,
   WORLD_HALF_SIZE,
 } from "./constants.js";
@@ -124,7 +123,6 @@ export function stepMovement(state: MoveState, input: MoveInput, dt: number, wal
   state.attackCooldownLeft = Math.max(0, state.attackCooldownLeft - dt);
   state.slashCooldownLeft = Math.max(0, state.slashCooldownLeft - dt);
   state.thrustCooldownLeft = Math.max(0, state.thrustCooldownLeft - dt);
-  state.mp = Math.min(SWORDSMAN_MAX_MP, state.mp + MP_REGEN_PER_SEC * dt);
   const moving = input.mx !== 0 || input.mz !== 0;
 
   if (input.dodge && state.dodgeTimeLeft <= 0 && state.dodgeCooldownLeft <= 0) {

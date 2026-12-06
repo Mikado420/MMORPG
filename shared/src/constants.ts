@@ -153,8 +153,21 @@ export const SCARECROW_RESET_SEC = 3;
 /** 剣士の MP の最大値 */
 export const SWORDSMAN_MAX_MP = 50;
 
-/** MP が回復する速さ（1秒あたり）。A5 で「戦っていないとき」の回復に作り直す予定 */
-export const MP_REGEN_PER_SEC = 2;
+/** 戦っていないときの MP の回復の速さ（1秒あたり）。server が計算する */
+export const MP_REGEN_PER_SEC = 5;
+
+/** 戦っていないときの HP の回復の速さ（1秒あたり、最大 HP に対する割合） */
+export const HP_REGEN_RATE_PER_SEC = 0.03;
+
+/** 攻撃を当てた・受けたあと、この秒数のあいだは「戦っている」とみなして回復しない */
+export const REGEN_IDLE_SEC = 5;
+
+/** 倒れてから、王都の転移の石碑の前で復活するまでの時間（秒） */
+export const PLAYER_RESPAWN_SEC = 5;
+
+/** 王都の転移の石碑の位置（m）。復活の出現位置（SPAWN_X, SPAWN_Z）のすぐ北。見た目だけで、移動の機能はまだない */
+export const STELE_X = SPAWN_X;
+export const STELE_Z = SPAWN_Z + 6;
 
 /** 斬り払い：MP の消費、待ち時間（秒）、1回ごとの攻撃力の倍率 */
 export const SLASH_MP_COST = 5;

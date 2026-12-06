@@ -1,5 +1,6 @@
 import {
   INPUT_BURST,
+  REGEN_IDLE_SEC,
   SWORDSMAN_MAX_MP,
   SWORDSMAN_STATS,
   createMoveState,
@@ -24,6 +25,12 @@ export interface PlayerSim {
   tokens: number;
   stats: CombatStats;
   hp: number;
+  /** 戦っていない時間（秒）。攻撃を当てた・受けたら 0 に戻る */
+  idleSec: number;
+  /** 回復で、まだ HP に足していない小数ぶん */
+  hpFrac: number;
+  /** 倒れているとき、復活までの残り時間（秒）。0 なら生きている（または倒れた直後） */
+  respawnLeft: number;
   /** これまでに通常攻撃をした回数 */
   attackCount: number;
   /** これまでにスキルを使った回数と、最後に使ったスキル */
@@ -47,6 +54,9 @@ export function createPlayerSim(x: number, z: number): PlayerSim {
     tokens: INPUT_BURST,
     stats,
     hp: stats.maxHp,
+    idleSec: REGEN_IDLE_SEC,
+    hpFrac: 0,
+    respawnLeft: 0,
     attackCount: 0,
     skillCount: 0,
     lastSkill: 1,
@@ -78,6 +88,7 @@ export function playerSnapshot(id: string, sim: PlayerSim): PlayerSnapshot {
     thrustCooldownLeft: move.thrustCooldownLeft,
     hp,
     maxHp: stats.maxHp,
+    respawnLeft: sim.respawnLeft,
     level: progress.level,
     exp: progress.exp,
     lastSeq,

@@ -31,6 +31,7 @@ import {
 import { Drops, type Picker } from "./drops.js";
 import { Enemies, type EnemySim } from "./enemies.js";
 import type { PlayerProgress } from "./playerProgress.js";
+import { markCombat, regenerate, respawn, tickDead } from "./playerVitals.js";
 import { createPlayerSim, playerSnapshot, type PlayerSim } from "./playerSim.js";
 
 /** テストで変えたいときだけ渡すもの */
@@ -83,6 +84,13 @@ export class WorldSim {
    * at はテストで場所を決めたいときだけ使う
    */
   addPlayer(id: string, at?: { x: number; z: number }): void {
+    const spot = at ?? this.spawnPoint();
+    this.players.set(id, createPlayerSim(spot.x, spot.z));
+    this.inventoryDirty.add(id);
+  }
+
+  /** 王都の出現位置のまわりのどこか（入れない場所なら中心） */
+  private spawnPoint(): { x: number; z: number } {
     const angle = Math.random() * Math.PI * 2;
     const r = Math.sqrt(Math.random()) * SPAWN_RADIUS;
     let x = SPAWN_X + Math.cos(angle) * r;
@@ -91,12 +99,7 @@ export class WorldSim {
       x = SPAWN_X;
       z = SPAWN_Z;
     }
-    if (at) {
-      x = at.x;
-      z = at.z;
-    }
-    this.players.set(id, createPlayerSim(x, z));
-    this.inventoryDirty.add(id);
+    return { x, z };
   }
 
   removePlayer(id: string): void {
@@ -141,6 +144,17 @@ export class WorldSim {
       p.hp = this.enemyHit(e, p.id);
     });
     for (const [id, sim] of this.players) {
+      if (sim.hp <= 0) {
+        // 倒れている間は入力を受け付けず、復活の時間が来たら王都で立ち上がる
+        if (sim.queue.length > 0) sim.lastSeq = sim.queue[sim.queue.length - 1]!.seq;
+        sim.queue.length = 0;
+        if (tickDead(sim, deltaMs / 1000)) {
+          const spot = this.spawnPoint();
+          respawn(sim, spot.x, spot.z);
+        }
+        continue;
+      }
+      regenerate(sim, deltaMs / 1000);
       if (sim.slashHitsLeft > 0) {
         sim.slashTimer -= deltaMs / 1000;
         if (sim.slashTimer <= 0) {
@@ -182,6 +196,7 @@ export class WorldSim {
     if (!sim) return 0;
     const damage = calcDamage(enemy.stats.attack * enemy.def.power, enemy.stats.element, sim.stats);
     sim.hp = Math.max(0, sim.hp - damage);
+    markCombat(sim);
     this.hits.push({ attackerId: enemy.id, targetId: playerId, damage, hp: sim.hp });
     return sim.hp;
   }
@@ -190,6 +205,7 @@ export class WorldSim {
   private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number): void {
     const damage = calcDamage(sim.stats.attack * power, "none", enemy.stats);
     const killed = this.enemies.damage(enemy, damage, id);
+    markCombat(sim);
     this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp });
     if (!killed) return;
     this.drops.spawn(enemy.x, enemy.z, enemy.def.drops);

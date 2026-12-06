@@ -1,0 +1,52 @@
+import {
+  HP_REGEN_RATE_PER_SEC,
+  MP_REGEN_PER_SEC,
+  PLAYER_RESPAWN_SEC,
+  REGEN_IDLE_SEC,
+  SWORDSMAN_MAX_MP,
+  createMoveState,
+} from "@mmorpg/shared";
+import type { PlayerSim } from "./playerSim.js";
+
+/** 攻撃を当てた・受けたことを覚える（しばらく回復しなくなる） */
+export function markCombat(sim: PlayerSim): void {
+  sim.idleSec = 0;
+}
+
+/**
+ * 倒れているときの1回ぶんの計算。復活の時間が来たら true を返す（そのあと respawn を呼ぶ）。
+ * 倒れた直後は復活までの時間を決め、動きや攻撃は止める
+ */
+export function tickDead(sim: PlayerSim, dt: number): boolean {
+  if (sim.respawnLeft <= 0) sim.respawnLeft = PLAYER_RESPAWN_SEC;
+  sim.slashHitsLeft = 0;
+  sim.respawnLeft = Math.max(0, sim.respawnLeft - dt);
+  return sim.respawnLeft <= 0;
+}
+
+/** 復活する。(x, z) に、HP・MP を満タンにして立たせる（レベルと持ち物はそのまま） */
+export function respawn(sim: PlayerSim, x: number, z: number): void {
+  sim.move = createMoveState(x, z);
+  sim.queue.length = 0;
+  sim.tokens = 0;
+  sim.hp = sim.stats.maxHp;
+  sim.hpFrac = 0;
+  sim.respawnLeft = 0;
+  sim.idleSec = REGEN_IDLE_SEC;
+  sim.slashHitsLeft = 0;
+}
+
+/** 生きているときの1回ぶんの計算。戦っていないあいだだけ、HP と MP が回復する */
+export function regenerate(sim: PlayerSim, dt: number): void {
+  sim.idleSec += dt;
+  if (sim.idleSec < REGEN_IDLE_SEC) return;
+  sim.move.mp = Math.min(SWORDSMAN_MAX_MP, sim.move.mp + MP_REGEN_PER_SEC * dt);
+  if (sim.hp >= sim.stats.maxHp) {
+    sim.hpFrac = 0;
+    return;
+  }
+  sim.hpFrac += sim.stats.maxHp * HP_REGEN_RATE_PER_SEC * dt;
+  const whole = Math.floor(sim.hpFrac);
+  sim.hpFrac -= whole;
+  sim.hp = Math.min(sim.stats.maxHp, sim.hp + whole);
+}
