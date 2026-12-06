@@ -1,6 +1,6 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { PLAYER_HEIGHT } from "@mmorpg/shared";
+import { PLAYER_HEIGHT, STELES } from "@mmorpg/shared";
 import { CombatOverlay } from "./combatOverlay";
 import { DropView } from "./dropView";
 import { EnemyView } from "./enemyView";
@@ -26,6 +26,7 @@ import { createSteleMeshes } from "./steleMesh";
 import { Ambience } from "./hills/ambience";
 import { createHills } from "./hills";
 import { SkillButtons } from "./skillButtons";
+import { SteleUi } from "./steleUi";
 import { setupTouchControls } from "./touchControls";
 
 // 読み込み中の表示（index.html にある）。最初の1フレームを描いたら消す
@@ -67,6 +68,7 @@ const inventory = new InventoryPanel();
 const nameTags = new NameTags(overlay);
 const npcs = new NpcView(scene, terrain, townLabels, decorQuality());
 const notices = new Notices();
+const steles = new SteleUi();
 // プレイヤーの足元の位置（受けたダメージや、レベルアップの表示に使う）
 const footOf = (id: string): Vector3 | null => {
   if (id !== net.selfId) return remotes.footOf(id);
@@ -102,6 +104,12 @@ net.onCraftResult = (r) => npcs.craft.showResult(r);
 npcs.craft.onStart = (recipe, count) => net.craftStart(recipe, count);
 npcs.craft.onFinish = (scores) => net.craftFinish(scores);
 net.onEnhanceResult = (r) => npcs.enhance.showResult(r);
+net.onSteles = (m) => {
+  steles.setKnown(m.known);
+  if (m.learned) notices.show(`転移の石碑に触れた：${STELES[m.learned].name}`, true);
+};
+net.onWarpResult = (r) => steles.showResult(r);
+steles.onWarp = (to) => net.warp(to);
 inventory.equipment.onEquip = (i) => net.equip(i);
 inventory.equipment.onUnequip = (slot) => net.unequip(slot);
 npcs.enhance.onEnhance = (slot) => net.enhance(slot);
@@ -113,6 +121,7 @@ net.onStatusChange = (status) => {
     inventory.equipment.set(null);
     npcs.enhance.hide();
     npcs.craft.hide();
+    steles.setKnown(null);
     remotes.clear();
     enemies.clear();
     drops.clear();
@@ -131,6 +140,7 @@ engine.runRenderLoop(() => {
   const now = performance.now();
   remotes.update(now, dt);
   npcs.update(dt, player.position);
+  steles.update(player.position.x, player.position.z);
   hills.windmills.update(dt);
   ambience.update(dt, player.position.x, player.position.z);
   drops.update(dt);

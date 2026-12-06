@@ -1,0 +1,73 @@
+/* 転移の石碑：近くにいると出るボタンと、行き先の一覧 */
+#stele-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 126px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border: 2px solid rgba(160, 225, 255, 0.9);
+  border-radius: 20px;
+  background: rgba(20, 50, 80, 0.75);
+  color: #fff;
+  font: bold 15px system-ui, sans-serif;
+  z-index: 7;
+  cursor: pointer;
+}
+
+#stele-prompt.touch {
+  bottom: auto;
+  top: 64px;
+  padding: 10px 20px;
+}
+
+#stele-box {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: min(400px, 56vw);
+  padding: 8px 12px 10px;
+  border: 2px solid rgba(160, 225, 255, 0.9);
+  border-radius: 10px;
+  background: rgba(12, 28, 48, 0.9);
+  color: #fff;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+#stele-box[hidden] {
+  display: none;
+}
+
+#stele-box .stele-title {
+  color: #bfe8ff;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+#stele-box .stele-note {
+  color: #ccd;
+  font-size: 13px;
+  margin: 4px 0;
+}
+
+#stele-box .stele-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+#stele-box button {
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+  background: rgba(40, 90, 140, 0.95);
+  color: #fff;
+  font: bold 14px system-ui, sans-serif;
+}
+
+#stele-box button.stele-close {
+  background: rgba(70, 70, 80, 0.9);
+  font-weight: normal;
+}

@@ -15,6 +15,9 @@ import {
   type InventoryEntry,
   type PlayerInput,
   type ServerMessage,
+  type SteleId,
+  type StelesMessage,
+  type WarpResultMessage,
   type WorldStateView,
 } from "@mmorpg/shared";
 import { loadToken, storeToken } from "./savedToken";
@@ -44,6 +47,9 @@ export class Network {
   onEnhanceResult: (result: EnhanceResultMessage) => void = () => {};
   onCraftStarted: (result: CraftStartedMessage) => void = () => {};
   onCraftResult: (result: CraftResultMessage) => void = () => {};
+  /** 触れた石碑の一覧と、石碑での移動の結果が届いたときに呼ばれる */
+  onSteles: (msg: StelesMessage) => void = () => {};
+  onWarpResult: (result: WarpResultMessage) => void = () => {};
   /** 部屋にいる人の名前の一覧が届いたときに呼ばれる */
   onNames: (names: ReadonlyMap<string, string>) => void = () => {};
   /** 部屋にいる人の名前（id → 名前） */
@@ -99,6 +105,10 @@ export class Network {
         this.onCraftStarted(msg);
       } else if (msg.type === "craftResult") {
         this.onCraftResult(msg);
+      } else if (msg.type === "steles") {
+        this.onSteles(msg);
+      } else if (msg.type === "warpResult") {
+        this.onWarpResult(msg);
       } else if (msg.type === "names") {
         this.names = new Map(msg.names.map((n) => [n.id, n.name]));
         this.onNames(this.names);
@@ -142,6 +152,11 @@ export class Network {
 
   craftFinish(scores: number[]): void {
     if (this.online) this.send({ type: "craftFinish", scores });
+  }
+
+  /** 転移の石碑で、別の石碑へ移動したいと伝える。移動してよいかは server が決める */
+  warp(to: SteleId): void {
+    if (this.online) this.send({ type: "warp", to });
   }
 
   /** 入力をためておき、一定間隔（INPUT_SEND_INTERVAL_MS）でまとめて送る */
