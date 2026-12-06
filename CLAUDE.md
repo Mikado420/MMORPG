@@ -38,9 +38,10 @@
 - `npm run dev`：client（http://localhost:5173）と server（ws://localhost:2567）を同時に起動
 - `npm run build`：shared → server → client の順にビルド（client は client/dist に出力）
 - `npm run typecheck`：3つのワークスペースすべてを型チェック
-- `npm test`：テスト（vitest。今は shared のみ）
+- `npm test`：テスト（vitest。shared と server。server は2人分の接続をまねて同期を確かめる）
 - 1つだけ動かすとき：`npm run dev -w server` のように `-w` を付ける
 - shared は開発中は TypeScript のまま読み込む（条件名 `source`）。server を `node` で動かすときだけ shared のビルドが要る
+- client の接続先：`?server=` → ビルド時の `VITE_SERVER_URL` → 開発中は同じ端末の server。どれもなければ1人で動く（公開手順は docs/deploy.md）
 
 ## コードのルール
 
