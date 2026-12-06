@@ -60,12 +60,6 @@ export class WorldSim extends RoomSim {
     return list;
   }
 
-  /** その人の今の位置と HP（いなければ null） */
-  stateOf(id: string): { x: number; z: number; hp: number } | null {
-    const sim = this.players.get(id);
-    return sim ? { x: sim.move.x, z: sim.move.z, hp: sim.hp } : null;
-  }
-
   /** 鍛冶を始める（鍛冶屋の親方の近くで）。結果を返す（頼んだ人にだけ知らせる） */
   craftStart(id: string, recipe: unknown, count: unknown): CraftStartOutcome | null {
     const sim = this.players.get(id);

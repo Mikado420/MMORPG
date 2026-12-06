@@ -92,6 +92,12 @@ export abstract class RoomSim {
     return this.players.has(id);
   }
 
+  /** その人の今の位置と HP（いなければ null） */
+  stateOf(id: string): { x: number; z: number; hp: number } | null {
+    const sim = this.players.get(id);
+    return sim ? { x: sim.move.x, z: sim.move.z, hp: sim.hp } : null;
+  }
+
   /** ids の一覧（入室している人） */
   ids(): string[] {
     return [...this.players.keys()];
