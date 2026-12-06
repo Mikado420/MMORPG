@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  DROP_PICKUP_DELAY_SEC,
   ENEMY_DEFS,
   HEIGHTMAP_SIZE,
   SIM_DT,
@@ -155,7 +156,7 @@ describe("倒したとき", () => {
     const { sim, a } = killSlime(["a"]);
     expect(sim.dropSnapshot()).toMatchObject([{ item: "slime_jelly", count: 1 }]);
     sim.takeInventoryUpdates();
-    for (let i = 0; i < 1 / SIM_DT; i++) a.step();
+    for (let i = 0; i < (DROP_PICKUP_DELAY_SEC + 0.5) / SIM_DT; i++) a.step();
     expect(sim.dropSnapshot()).toEqual([]);
     expect(sim.takePickups()).toEqual([{ playerId: "a", item: "slime_jelly", count: 1 }]);
     expect(sim.takeInventoryUpdates()).toEqual([["a", [{ item: "slime_jelly", count: 1 }]]]);

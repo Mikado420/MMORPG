@@ -27,7 +27,7 @@ export interface InventoryEntry {
 export const PICKUP_RADIUS = 1.6;
 
 /** 落ちてから拾えるようになるまでの時間（秒。落ちる様子を見せるため） */
-export const DROP_PICKUP_DELAY_SEC = 0.6;
+export const DROP_PICKUP_DELAY_SEC = 1;
 
 /** 拾われないまま、この時間（秒）が過ぎたら消える */
 export const DROP_LIFETIME_SEC = 60;
