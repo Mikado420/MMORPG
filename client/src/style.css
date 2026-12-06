@@ -662,7 +662,8 @@ body {
 }
 
 .equip-row button,
-#enhance-box button {
+#enhance-box button,
+#job-box button {
   padding: 3px 10px;
   border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 6px;
@@ -671,12 +672,14 @@ body {
   font: 13px system-ui, sans-serif;
 }
 
-#enhance-box button:disabled {
+#enhance-box button:disabled,
+#job-box button:disabled {
   opacity: 0.4;
 }
 
 /* 鍛冶屋の親方の、装備の強化 */
-#enhance-box {
+#enhance-box,
+#job-box {
   position: fixed;
   top: 8px;
   left: 50%;
@@ -691,7 +694,8 @@ body {
   font: 14px/1.4 system-ui, sans-serif;
 }
 
-#enhance-box[hidden] {
+#enhance-box[hidden],
+#job-box[hidden] {
   display: none;
 }
 

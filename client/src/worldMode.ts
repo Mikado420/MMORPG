@@ -76,6 +76,8 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
         if (m.learned) notices.show(`転移の石碑に触れた：${STELES[m.learned].name}`, true);
       };
       net.onWarpResult = (r) => steles.showResult(r);
+      net.onJobResult = (r) => npcs.job.showResult(r);
+      npcs.job.onChange = (job) => net.changeJob(job);
       steles.onWarp = (to) => net.warp(to);
       // 洞窟の入口：入れたら、洞窟の部屋へ画面ごと移る（記録は server が洞窟に預けてある）
       gate.onUse = () => net.enterCave();
@@ -93,7 +95,9 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       npcs.enhance.setItems(items);
       npcs.craft.setItems(items);
     },
+    onSelf: (self) => npcs.job.setSelf(self),
     onEquipment(view) {
+      npcs.job.setEquipment(view);
       npcs.enhance.setEquipment(view);
       npcs.craft.setEquipment(view);
     },
@@ -104,6 +108,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       if (!online) {
         npcs.enhance.hide();
         npcs.craft.hide();
+        npcs.job.hide();
         steles.setKnown(null);
       }
     },

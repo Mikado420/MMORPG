@@ -9,6 +9,7 @@ import type { TownLabel } from "./buildingMesh";
 import { createNpcMesh } from "./npcMesh";
 import { CraftUi } from "./craftUi";
 import { EnhanceUi } from "./enhanceUi";
+import { JobUi } from "./jobUi";
 import { TalkUi } from "./talkUi";
 
 /** NPC 1人ぶんの動き（見た目だけ。サーバーでは動かさない） */
@@ -39,6 +40,8 @@ export class NpcView {
   readonly enhance = new EnhanceUi();
   /** 同じ親方の、装備を作る（鍛冶のミニゲーム）の画面。強化の画面と切り替える */
   readonly craft = new CraftUi();
+  /** 転職所の神官に話しかけると開く、転職の画面 */
+  readonly job = new JobUi();
 
   constructor(scene: Scene, private terrain: Terrain, private labels: TownLabel[], quality: number) {
     for (const def of pickByQuality(NPCS, quality)) {
@@ -75,7 +78,7 @@ export class NpcView {
     return best;
   }
 
-  /** 強化の画面を開いている相手（離れたら閉じる） */
+  /** 強化・転職の画面を開いている相手（離れたら閉じる） */
   private enhanceNpc: Npc | null = null;
   private px = 0;
   private pz = 0;
@@ -95,8 +98,14 @@ export class NpcView {
     this.showLine();
     if (n.def.role === "smith") {
       this.enhanceNpc = n;
+      this.job.hide();
       this.craft.hide();
       this.enhance.show();
+    } else if (n.def.role === "priest") {
+      this.enhanceNpc = n;
+      this.enhance.hide();
+      this.craft.hide();
+      this.job.show();
     }
   }
 
@@ -120,6 +129,7 @@ export class NpcView {
     if (e && (e.x - player.x) ** 2 + (e.z - player.z) ** 2 > NPC_CONFIG.closeRange ** 2) {
       this.enhance.hide();
       this.craft.hide();
+      this.job.hide();
       this.enhanceNpc = null;
     }
     for (const n of this.npcs) this.step(n, dt, n === this.talking || n === e ? player : null);
