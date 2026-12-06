@@ -1,6 +1,6 @@
 // client と server の両方で使う数値・名前をここにまとめる
 
-/** Colyseus サーバーの待ち受けポート */
+/** 開発中（npm run dev）に server が待ち受けるポート */
 export const SERVER_PORT = 2567;
 
 /** 第1大陸のルーム名 */
@@ -55,11 +55,26 @@ export const MAX_QUEUED_INPUTS = 30;
 /** 通信のゆれを吸収するため、server が一度に続けて処理できる入力の数 */
 export const INPUT_BURST = 5;
 
-/** 1人の client が1秒に送れるメッセージの上限（超えたら切断） */
-export const MAX_MESSAGES_PER_SECOND = 120;
+/**
+ * server の入力のたまりがこの数を超えたら、1回の計算で2つずつ処理して追いつく。
+ * ふだんは1回に1つだけ処理し、ほかのプレイヤーから見た動きを滑らかにする
+ */
+export const INPUT_CATCHUP_QUEUE = 6;
 
 /**
- * サーバーへの接続を待つ最大の時間（ミリ秒）。
- * Render の無料プランは、しばらく使わないと止まり、起きるまで1分ほどかかる
+ * client が入力をまとめて送る間隔（ミリ秒）。
+ * Cloudflare の無料プランは受け取るメッセージの数に上限があるため、まとめて回数を減らす
  */
-export const CONNECT_TIMEOUT_MS = 90_000;
+export const INPUT_SEND_INTERVAL_MS = 100;
+
+/** 1つのメッセージに入れてよい入力の最大数（超えたメッセージは捨てる） */
+export const MAX_INPUTS_PER_MESSAGE = 10;
+
+/** 1つのメッセージの最大の長さ（文字数。超えたメッセージは捨てる） */
+export const MAX_MESSAGE_LENGTH = 2000;
+
+/** 1人の client が1秒に送れるメッセージの上限（超えたら切断） */
+export const MAX_MESSAGES_PER_SECOND = 40;
+
+/** サーバーへの接続を待つ最大の時間（ミリ秒） */
+export const CONNECT_TIMEOUT_MS = 15_000;
