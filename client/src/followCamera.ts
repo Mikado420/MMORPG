@@ -35,6 +35,8 @@ export class FollowCamera {
 
     const goal = new Vector3(followPos.x, followPos.y + CAMERA.targetHeight, followPos.z);
     const t = 1 - Math.exp(-CAMERA.followSharpness * dt);
-    this.camera.target = Vector3.Lerp(this.camera.target, goal, t);
+    // target に代入すると、Babylon はカメラの位置を動かさずに距離と角度を計算し直してしまう
+    // （キャラから離れていく）。距離と角度はそのままにして、カメラごと動かす
+    this.camera.setTarget(Vector3.Lerp(this.camera.target, goal, t), false, false, true);
   }
 }
