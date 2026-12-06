@@ -1,0 +1,94 @@
+name: server と client を公開
+
+# main に push されたら、server を Cloudflare に、client を GitHub Pages に公開する。
+# Cloudflare の設定（docs/deploy.md）がまだなら、server は飛ばして client だけ公開する（1人で動く）
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - id: check
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::CLOUDFLARE_API_TOKEN が未設定のため、server の公開を飛ばします（docs/deploy.md）"
+          fi
+      - if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+      - if: steps.check.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.check.outputs.enabled == 'true'
+        run: npm ci
+      - id: deploy
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # 未設定なら、トークンから自動で調べる
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # 公開した URL を読み取るため、結果をファイルにも書き出す
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.json
+        run: |
+          npm run deploy -w server | tee "$RUNNER_TEMP/deploy.log"
+          url=$(jq -r 'select(.type == "deploy") | .targets[]?' "$WRANGLER_OUTPUT_FILE_PATH" | grep workers.dev | head -n 1 || true)
+          if [ -z "$url" ]; then
+            url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1 || true)
+          fi
+          if [ -z "$url" ]; then
+            echo "::error::公開した server の URL が見つかりません"
+            exit 1
+          fi
+          echo "url=${url/https:/wss:}" >> "$GITHUB_OUTPUT"
+          echo "::notice::server を公開しました ${url}"
+
+  build:
+    needs: server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w client
+        env:
+          # リポジトリ名に合わせる（例：/MMORPG/）
+          VITE_BASE: /${{ github.event.repository.name }}/
+          # 接続先の server。公開した URL を使い、なければリポジトリの変数 SERVER_URL（どちらもなければ1人で動く）
+          VITE_SERVER_URL: ${{ needs.server.outputs.url || vars.SERVER_URL }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: client/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
