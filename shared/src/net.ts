@@ -139,18 +139,34 @@ export interface NamesMessage {
   names: Array<{ id: string; name: string }>;
 }
 
-/** 一定間隔で届く、部屋にいる全員と敵と落ちているアイテムの状態 */
+/** 1人ぶんの、前回から変わったところ（はじめて送るときは全部。ほかの人には見た目に使うものだけ） */
+export type PlayerPatch = { id: string } & Partial<PlayerStateView>;
+
+/** 敵1体ぶんの、前回から変わったところ（はじめて送るときは全部） */
+export type EnemyPatch = { id: string } & Partial<Omit<EnemySnapshot, "id">>;
+
+/**
+ * 一定間隔で届く、近くの人・敵・落ちているアイテムの状態（その人ごとに作る）。
+ * 送る量を減らすため、近く（VIEW_RADIUS_M 以内）のものの、前回から変わったところだけが入る。
+ * 何も変わっていなければ届かない。client は shared の WorldStateCache で組み立て直す
+ */
 export interface StateMessage {
   type: "state";
   /** server の計算の回数（同じ配信かどうかを見分けるのに使う） */
   tick: number;
-  players: PlayerSnapshot[];
-  enemies: EnemySnapshot[];
-  drops: DropSnapshot[];
-  /** 前回の配信のあとに当たった攻撃 */
-  hits: HitEvent[];
-  /** 前回の配信のあとに拾われたアイテム */
-  pickups: PickupEvent[];
+  /** true なら、これまでに受け取った状態を捨てて、これだけで作り直す（入室した直後など） */
+  full?: true;
+  /** 新しく見えた人と、変わった人（変わったところだけ） */
+  players?: PlayerPatch[];
+  enemies?: EnemyPatch[];
+  /** 新しく見えた落ちているアイテム（落ちたアイテムは動かないので、はじめの1回だけ） */
+  drops?: DropSnapshot[];
+  /** 見えなくなった（遠くへ行った・いなくなった・拾われた）人・敵・アイテムの id */
+  gone?: string[];
+  /** 前回の配信のあとに当たった攻撃（当たった相手が見えているものだけ） */
+  hits?: HitEvent[];
+  /** 前回の配信のあとに拾われたアイテム（拾った人が見えているものだけ） */
+  pickups?: PickupEvent[];
 }
 
 /** 自分の持ち物の一覧（自分にだけ届く。入室したときと、変わったときに届く） */

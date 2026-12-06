@@ -4,6 +4,7 @@ import {
   DROP_SCATTER_M,
   MAX_DROPS,
   PICKUP_RADIUS,
+  roundNet,
   type DropRule,
   type DropSnapshot,
   type ItemId,
@@ -34,8 +35,6 @@ export interface Picked {
   item: ItemId;
   count: number;
 }
-
-const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /**
  * 地面に落ちているアイテム。落とす・拾う・消えるのは server だけで決める。
@@ -92,6 +91,6 @@ export class Drops {
   }
 
   snapshot(): DropSnapshot[] {
-    return this.list.map((d) => ({ id: d.id, item: d.item, count: d.count, x: round2(d.x), z: round2(d.z) }));
+    return this.list.map((d) => ({ id: d.id, item: d.item, count: d.count, x: roundNet(d.x), z: roundNet(d.z) }));
   }
 }

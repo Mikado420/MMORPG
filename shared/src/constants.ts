@@ -86,6 +86,18 @@ export const MAX_MESSAGE_LENGTH = 2000;
 /** 1人の client が1秒に送れるメッセージの上限（超えたら切断） */
 export const MAX_MESSAGES_PER_SECOND = 40;
 
+/** この距離（m）以内のもの（ほかのプレイヤー・敵・落ちたアイテム）だけを、その人に送る */
+export const VIEW_RADIUS_M = 120;
+
+/**
+ * 一度送り始めたものは、VIEW_RADIUS_M よりこの距離（m）だけ遠くなるまで送り続ける。
+ * 境目を行ったり来たりして、出たり消えたりしないように
+ */
+export const VIEW_HYSTERESIS_M = 10;
+
+/** ほかの人・敵・落ちたアイテムの位置と向きを、小数第何位まで送るか（自分の状態は予測に使うので丸めない） */
+export const NET_ROUND_DIGITS = 2;
+
 /** server が送っている量（1秒あたりのバイト数）を記録に出す間隔（ミリ秒） */
 export const NET_STATS_INTERVAL_MS = 10_000;
 

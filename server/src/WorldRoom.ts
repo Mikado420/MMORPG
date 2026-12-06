@@ -15,6 +15,7 @@ import { PlayerProgress } from "./playerProgress";
 import { PlayerStore } from "./playerStore";
 import { RateLimiter } from "./rateLimiter";
 import { loadHeights } from "./terrainData";
+import { ClientView, makeFrame } from "./viewSync";
 import { WorldSim } from "./worldSim";
 
 /**
@@ -31,7 +32,7 @@ const CLOSE_POLICY_VIOLATION = 1008;
 
 /**
  * 第1大陸の部屋（1つの部屋＝1つの Durable Object）。
- * 入力を受け取り、server で移動・攻撃・敵の動きを計算して、一定間隔で全員の位置・敵・落ちているアイテム・当たった攻撃を配る。
+ * 入力を受け取り、server で移動・攻撃・敵の動きを計算して、一定間隔で、1人ずつその人の近くの人・敵・落ちているアイテム・当たった攻撃の変わったところを配る。
  * プレイヤーの記録はこの部屋の保存領域（SQLite）に、合言葉ごとに保存する。
  * 誰もいなくなったらタイマーを止め、Cloudflare が部屋をメモリから外せるようにする。
  */
@@ -47,6 +48,8 @@ export class WorldRoom extends DurableObject {
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private broadcastTimer: ReturnType<typeof setInterval> | null = null;
   private lastTickAt = 0;
+  /** 接続ごとの、送ったものの記録（近くのものの差分だけを送るため） */
+  private views = new Map<string, ClientView>();
   /** 送った量の記録 */
   private netStats = new NetStats();
 
@@ -178,6 +181,8 @@ export class WorldRoom extends DurableObject {
   private join(ws: WebSocket, id: string, token: string, progress: PlayerProgress): void {
     this.sim.addPlayer(id, undefined, progress);
     this.tokens.set(id, token);
+    // 入り直したときは、はじめから全部送り直す
+    this.views.delete(id);
     this.send(ws, { type: "welcome", id, token, name: progress.name });
     console.log(`[WorldRoom] 入室 id=${id} 人数=${this.sim.size}`);
     this.startLoop();
@@ -190,6 +195,7 @@ export class WorldRoom extends DurableObject {
     this.sim.removePlayer(id);
     this.tokens.delete(id);
     this.rates.forget(id);
+    this.views.delete(id);
     console.log(`[WorldRoom] 退室 id=${id} 人数=${this.sim.size}`);
     if (this.sim.size === 0) this.stopLoop();
   }
@@ -236,23 +242,27 @@ export class WorldRoom extends DurableObject {
     console.log("[WorldRoom] 誰もいないので止めます");
   }
 
+  /**
+   * 近くの人・敵・落ちているアイテムの、変わったところだけを、1人ずつ送る。
+   * 名前の一覧は、変わったときに全員に送る
+   */
   private broadcast(): void {
-    const text = JSON.stringify({
-      type: "state",
-      tick: this.sim.tickCount,
-      players: this.sim.snapshot(),
-      enemies: this.sim.enemySnapshot(),
-      drops: this.sim.dropSnapshot(),
-      hits: this.sim.takeHits(),
-      pickups: this.sim.takePickups(),
-    } satisfies ServerMessage);
+    const sim = this.sim;
+    const frame = makeFrame(sim.tickCount, sim.snapshot(), sim.enemySnapshot(), sim.dropSnapshot(), sim.takeHits(), sim.takePickups());
     // 送るのは入室している接続だけ
     const sockets = this.ctx.getWebSockets().filter((ws) => this.attachmentOf(ws)?.token);
     const names = this.sim.takeNamesUpdate();
     const namesText = names ? JSON.stringify({ type: "names", names } satisfies ServerMessage) : null;
     for (const ws of sockets) {
       if (namesText) this.send(ws, namesText);
-      this.send(ws, text);
+      const id = this.idOf(ws)!;
+      let view = this.views.get(id);
+      if (!view) {
+        view = new ClientView();
+        this.views.set(id, view);
+      }
+      const msg = view.build(id, frame);
+      if (msg) this.send(ws, msg);
     }
     this.netStats.tick(Date.now(), sockets.length);
     // 持ち物が変わった人には、本人にだけ一覧を送る

@@ -4,10 +4,10 @@ import {
   INPUT_SEND_INTERVAL_MS,
   MAX_INPUTS_PER_MESSAGE,
   WS_PATH,
+  WorldStateCache,
   type ClientMessage,
   type InventoryEntry,
   type PlayerInput,
-  type PlayerStateView,
   type ServerMessage,
   type WorldStateView,
 } from "@mmorpg/shared";
@@ -37,6 +37,8 @@ export class Network {
   /** 部屋にいる人の名前（id → 名前） */
   names = new Map<string, string>();
   private ws: WebSocket | null = null;
+  /** 届いた差分を重ねて、近くの人・敵・アイテムの状態を組み立て直す */
+  private cache = new WorldStateCache();
   /** 自分の id（入室するまでは空） */
   selfId = "";
   /** まだ送っていない入力（まとめて送る） */
@@ -68,17 +70,13 @@ export class Network {
       if (msg.type === "welcome") {
         clearTimeout(timer);
         this.selfId = msg.id;
+        this.cache.clear();
         storeToken(msg.token);
         this.names = new Map([[msg.id, msg.name]]);
         this.onNames(this.names);
         this.setStatus("online");
       } else if (msg.type === "state" && this.selfId) {
-        const players = new Map<string, PlayerStateView>();
-        for (const p of msg.players) players.set(p.id, p);
-        this.onState(
-          { players, enemies: msg.enemies ?? [], drops: msg.drops ?? [], hits: msg.hits ?? [], pickups: msg.pickups ?? [] },
-          this.selfId,
-        );
+        this.onState(this.cache.apply(msg), this.selfId);
       } else if (msg.type === "inventory") {
         this.onInventory(msg.items);
       } else if (msg.type === "names") {
@@ -123,6 +121,7 @@ export class Network {
   private fail(status: "failed" | "replaced" = "failed"): void {
     this.ws = null;
     this.outbox = [];
+    this.cache.clear();
     this.names = new Map();
     this.onNames(this.names);
     this.setStatus(status);

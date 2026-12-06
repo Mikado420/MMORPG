@@ -11,7 +11,11 @@ import {
   SPAWN_X,
   SPAWN_Z,
   SWORDSMAN_STATS,
+  NET_ROUND_DIGITS,
+  VIEW_HYSTERESIS_M,
+  VIEW_RADIUS_M,
   calcDamage,
+  type EnemySnapshot,
 } from "@mmorpg/shared";
 import { describe, expect, it } from "vitest";
 import { TestClient, sleep, useLocalWorker, waitFor } from "../test/testClient.js";
@@ -20,6 +24,10 @@ import { TestClient, sleep, useLocalWorker, waitFor } from "../test/testClient.j
 // 2人分の WebSocket 接続をまねて、位置が同期されることを確かめる
 
 useLocalWorker();
+
+/** 敵の動きを見比べる場所（かかしの先の草原。スライムの群れと角兎が見える） */
+const WATCH_X = 0;
+const WATCH_Z = -600;
 
 describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
   it("2人が入ると、お互いの位置が見え、動きが相手に届き、抜けると消える", async () => {
@@ -30,6 +38,7 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     await waitFor(() => a.see(b.id) !== undefined && b.see(a.id) !== undefined);
     const startX = b.see(a.id)!.x;
     const startZ = b.see(a.id)!.z;
+    const selfStartX = a.see(a.id)!.x;
     // 出現位置は王都（Worker が地形を読み込めていれば、ここに現れる）
     expect(Math.hypot(startX - SPAWN_X, startZ - SPAWN_Z)).toBeLessThanOrEqual(SPAWN_RADIUS);
 
@@ -38,11 +47,14 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     await waitFor(() => a.see(a.id)?.lastSeq === 30);
     await waitFor(() => b.see(a.id)!.x > startX + PLAYER_WALK_SPEED * 0.99);
 
-    // B から見た A の位置が、server の計算どおり
+    // B から見た A の位置が、server の計算どおり（ほかの人の位置と向きは小数第2位までに丸めて届く）
     const seenByB = b.see(a.id)!;
-    expect(seenByB.x).toBeCloseTo(startX + 30 * SIM_DT * PLAYER_WALK_SPEED, 3);
-    expect(seenByB.z).toBeCloseTo(startZ, 3);
-    expect(seenByB.facing).toBeCloseTo(Math.PI / 2, 3);
+    const step = 10 ** -NET_ROUND_DIGITS;
+    expect(Math.abs(seenByB.x - (startX + 30 * SIM_DT * PLAYER_WALK_SPEED))).toBeLessThanOrEqual(step);
+    expect(Math.abs(seenByB.z - startZ)).toBeLessThanOrEqual(step);
+    expect(Math.abs(seenByB.facing - Math.PI / 2)).toBeLessThanOrEqual(step);
+    // 自分の状態は丸めずに届く（予測のやり直しに使うため）
+    expect(a.see(a.id)!.x).toBeCloseTo(selfStartX + 30 * SIM_DT * PLAYER_WALK_SPEED, 6);
 
     // A が抜けると、B の画面から消える
     await a.close();
@@ -83,14 +95,24 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     await a.close();
   });
 
-  it("2人で同じかかしを叩くと、お互いの画面で同じ HP になる", async () => {
+  it("遠くの敵や人は送られず、近づくと送られる。2人で同じかかしを叩くと、お互いの画面で同じ HP になる", async () => {
     const a = await TestClient.connect();
     const b = await TestClient.connect();
     await waitFor(() => a.see(b.id) !== undefined && b.see(a.id) !== undefined);
-    expect(a.scarecrowHp).toBe(SCARECROW_MAX_HP);
+    // 王都からかかしまでは VIEW_RADIUS_M より遠いので、かかしは送られてこない
+    expect(Math.hypot(SCARECROW_X - SPAWN_X, SCARECROW_Z - SPAWN_Z)).toBeGreaterThan(VIEW_RADIUS_M + SPAWN_RADIUS);
+    expect(a.scarecrowHp).toBeUndefined();
+    expect(b.scarecrowHp).toBeUndefined();
 
-    // 2人ともかかしのそばへ歩く（A は南、B は東）
-    await Promise.all([a.walkTo(SCARECROW_X, SCARECROW_Z - 2), b.walkTo(SCARECROW_X + 2, SCARECROW_Z)]);
+    // B だけがかかしのそば（東）へ歩くと、B にはかかしが見え、王都に残った A からは B が見えなくなる
+    await b.walkTo(SCARECROW_X + 2, SCARECROW_Z);
+    await waitFor(() => b.scarecrowHp === SCARECROW_MAX_HP && b.see(a.id) === undefined);
+    await waitFor(() => a.see(b.id) === undefined);
+    expect(a.scarecrowHp).toBeUndefined();
+
+    // A も近づく（南）と、A にもかかしと B が見えるようになる
+    await a.walkTo(SCARECROW_X, SCARECROW_Z - 2);
+    await waitFor(() => a.scarecrowHp === SCARECROW_MAX_HP && a.see(b.id) !== undefined && b.see(a.id) !== undefined);
 
     // 2人とも、かかしのほうを向いて1回ずつ攻撃する
     a.attack(0, 0.01);
@@ -115,7 +137,7 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
 
     await a.close();
     await b.close();
-  }, 60_000);
+  }, 90_000);
 
   it("2人で同じ敵を見ると、お互いの画面で同じ動きをする", async () => {
     const a = await TestClient.connect();
@@ -124,22 +146,35 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     await waitFor(() => a.inventory !== null && b.inventory !== null);
     expect(a.inventory).toEqual([]);
 
-    // 敵が歩き出すまで見ている
-    await sleep(6000);
+    // 2人とも、かかしの先の草原（スライムと角兎が見える所）へ歩く
+    await Promise.all([a.walkTo(SCARECROW_X, SCARECROW_Z - 2), b.walkTo(SCARECROW_X + 2, SCARECROW_Z)]);
+    await Promise.all([a.walkTo(WATCH_X, WATCH_Z), b.walkTo(WATCH_X + 2, WATCH_Z)]);
+
+    // 敵が歩き出すまで見ている（その場で入力は送り続ける）
+    a.enemyHistory.clear();
+    b.enemyHistory.clear();
+    await Promise.all([a.idle(6000), b.idle(6000)]);
     const common = [...a.enemyHistory.keys()].filter((t) => b.enemyHistory.has(t)).sort((x, y) => x - y);
     expect(common.length).toBeGreaterThan(50);
-    // 同じ回の配信では、2人に同じ敵の位置・動き・HP が届く
-    for (const t of common) expect(a.enemyHistory.get(t)).toEqual(b.enemyHistory.get(t));
+    // 同じ回の配信では、2人に同じ敵の位置・動き・HP が届く（見える範囲の境目にいる敵は、2人で違うことがあるので除く）
+    const inner = (list: readonly EnemySnapshot[]) =>
+      list.filter((e) => Math.hypot(e.x - WATCH_X, e.z - WATCH_Z) < VIEW_RADIUS_M - 20).sort((x, y) => x.id.localeCompare(y.id));
+    for (const t of common) expect(inner(a.enemyHistory.get(t)!)).toEqual(inner(b.enemyHistory.get(t)!));
     // 草原の敵がいて、そのうちどれかは動いている
-    const first = a.enemyHistory.get(common[0]!)!;
-    const last = a.enemyHistory.get(common[common.length - 1]!)!;
+    const first = inner(a.enemyHistory.get(common[0]!)!);
+    const last = inner(a.enemyHistory.get(common[common.length - 1]!)!);
     expect(first.some((e) => e.kind === "slime") && first.some((e) => e.kind === "rabbit")).toBe(true);
-    const moved = last.filter((e, i) => e.x !== first[i]!.x || e.z !== first[i]!.z);
+    const moved = last.filter((e) => {
+      const before = first.find((f) => f.id === e.id);
+      return before && (e.x !== before.x || e.z !== before.z);
+    });
     expect(moved.length).toBeGreaterThan(0);
+    // 遠くの敵（見える範囲の外）は届いていない
+    for (const e of a.enemies) expect(Math.hypot(e.x - a.see(a.id)!.x, e.z - a.see(a.id)!.z)).toBeLessThan(VIEW_RADIUS_M + VIEW_HYSTERESIS_M + 1);
 
     await a.close();
     await b.close();
-  }, 30_000);
+  }, 90_000);
 
   it("メッセージを送りすぎると切断される", async () => {
     const a = await TestClient.connect();

@@ -1,10 +1,7 @@
-import { ENEMY_DEFS, enemyStats, expandCamps, type EnemySnapshot, type EnemySpawn, type WalkableFn } from "@mmorpg/shared";
+import { ENEMY_DEFS, enemyStats, expandCamps, roundNet, type EnemySnapshot, type EnemySpawn, type WalkableFn } from "@mmorpg/shared";
 import { actOf, engage, startIdle, stepEnemy, type AiPlayer, type EnemySim } from "./enemyAi.js";
 
 export type { EnemySim } from "./enemyAi.js";
-
-/** 小数を2けたに丸める（送る量を減らすため。見た目にしか使わない値だけに使う） */
-const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /**
  * 部屋の中の敵（かかし・草原スライム・角兎）。
@@ -149,9 +146,9 @@ export class Enemies {
       id: e.id,
       kind: e.kind,
       level: e.level,
-      x: round2(e.x),
-      z: round2(e.z),
-      facing: round2(e.facing),
+      x: roundNet(e.x),
+      z: roundNet(e.z),
+      facing: roundNet(e.facing),
       act: actOf(e),
       hp: e.hp,
       maxHp: e.stats.maxHp,

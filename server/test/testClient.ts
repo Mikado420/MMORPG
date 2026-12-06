@@ -3,6 +3,7 @@ import {
   PLAYER_WALK_SPEED,
   SIM_DT,
   WS_PATH,
+  WorldStateCache,
   type EnemySnapshot,
   type HitEvent,
   type InventoryEntry,
@@ -48,6 +49,10 @@ export class TestClient {
   name = "";
   /** 部屋にいる人の名前（id → 名前） */
   names = new Map<string, string>();
+  /** 届いた差分を重ねて、近くの状態を組み立て直す */
+  private cache = new WorldStateCache();
+  /** 届いた状態のメッセージの数と、全部 */
+  stateCount = 0;
   closed = false;
   /** 切られたときの理由コード */
   closeCode = 0;
@@ -61,10 +66,12 @@ export class TestClient {
       }
       if (msg.type === "names") this.names = new Map(msg.names.map((n) => [n.id, n.name]));
       if (msg.type === "state") {
-        this.players = new Map(msg.players.map((p) => [p.id, p]));
-        this.enemies = msg.enemies;
-        this.hits.push(...msg.hits);
-        this.enemyHistory.set(msg.tick, msg.enemies);
+        const view = this.cache.apply(msg);
+        this.players = new Map(this.cache.players);
+        this.enemies = [...view.enemies];
+        this.hits.push(...view.hits);
+        this.enemyHistory.set(msg.tick, this.enemies);
+        this.stateCount++;
       }
       if (msg.type === "inventory") this.inventory = msg.items;
     });
