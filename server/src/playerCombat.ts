@@ -1,13 +1,20 @@
 import {
+  SHOT_DEFS,
   SKILL_DEFS,
   SLASH_HITS,
   SLASH_HIT_INTERVAL,
+  advanceShot,
   calcDamage,
   enemyExp,
+  inBlast,
   isInAttackFan,
-  tryStartAttack,
-  tryStartSkill,
+  launchShot,
+  tryStartJobAttack,
+  tryStartJobSkill,
+  type Element,
   type HitEvent,
+  type ShotKind,
+  type ShotState,
   type SkillId,
   type WalkableFn,
 } from "@mmorpg/shared";
@@ -16,12 +23,22 @@ import type { Enemies, EnemySim } from "./enemies.js";
 import { markCombat } from "./playerVitals.js";
 import type { PlayerSim } from "./playerSim.js";
 
+/** 飛んでいる魔法の弾（魔道士が撃ったもの） */
+interface LiveShot {
+  /** 撃った人の id */
+  owner: string;
+  kind: ShotKind;
+  state: ShotState;
+}
+
 /**
  * プレイヤーと敵の攻撃のやりとり（当たり判定・ダメージ・倒したときのドロップと経験値）。
  * 当たった攻撃は覚えておき、配信のたびに takeHits() で取り出す
  */
 export class PlayerCombat {
   private hits: HitEvent[] = [];
+  /** 飛んでいる魔法の弾 */
+  private shots: LiveShot[] = [];
 
   constructor(
     private enemies: Enemies,
@@ -56,11 +73,19 @@ export class PlayerCombat {
     this.skillHit(id, sim, 1);
   }
 
-  /** スキル（MP・待ち時間の判定と、踏み込みの移動は client と同じ式。当たりとダメージは server が決める） */
+  /**
+   * スキル（MP・待ち時間の判定と、踏み込み・瞬間移動の移動は client と同じ式。当たりとダメージは server が決める）。
+   * 剣士は斬る、魔道士は火球を撃つ（瞬間移動は移るだけ）
+   */
   skill(id: string, sim: PlayerSim, skill: SkillId): void {
-    if (!tryStartSkill(sim.move, skill, this.enemies.alive(), this.walkable)) return;
+    const job = sim.progress.job;
+    if (!tryStartJobSkill(job, sim.move, skill, this.enemies.alive(), this.walkable)) return;
     sim.skillCount++;
     sim.lastSkill = skill;
+    if (job === "mage") {
+      if (skill === 1) this.launch(id, sim, "fireball");
+      return;
+    }
     this.skillHit(id, sim, skill);
     if (skill === 1) {
       sim.slashHitsLeft = SLASH_HITS - 1;
@@ -68,14 +93,69 @@ export class PlayerCombat {
     }
   }
 
-  /** 通常攻撃（client と同じ式で向きを補正し、扇形に入った敵すべてにダメージを与える） */
+  /** 通常攻撃（client と同じ式で向きを補正し、剣士は扇形に入った敵すべてに、魔道士は魔力弾を撃つ） */
   attack(id: string, sim: PlayerSim): void {
-    if (!tryStartAttack(sim.move, this.enemies.alive())) return;
+    const job = sim.progress.job;
+    if (!tryStartJobAttack(job, sim.move, this.enemies.alive())) return;
     sim.attackCount++;
+    if (job === "mage") {
+      this.launch(id, sim, "bolt");
+      return;
+    }
     const { x, z, facing } = sim.move;
     for (const enemy of [...this.enemies.alive()]) {
       if (isInAttackFan(x, z, facing, enemy)) this.hitEnemy(id, sim, enemy, 1);
     }
+  }
+
+  /** 魔法の弾を、向いている方へ撃ち出す（飛ばすのは tickShots） */
+  private launch(id: string, sim: PlayerSim, kind: ShotKind): void {
+    const { x, z, facing } = sim.move;
+    this.shots.push({ owner: id, kind, state: launchShot(x, z, facing, SHOT_DEFS[kind].range) });
+  }
+
+  /**
+   * 飛んでいる弾を進める（tick ごとに呼ぶ）。魔力弾は、最初に触れた敵1体に当たって消える。
+   * 火球は、最初に触れた敵・壁・飛びきった所で爆発し、爆発に届く敵すべてにダメージを与える。
+   * 撃った人が部屋を出ていたら、弾は消える
+   */
+  tickShots(dt: number): void {
+    if (this.shots.length === 0) return;
+    const alive = [...this.enemies.alive()];
+    const rest: LiveShot[] = [];
+    for (const shot of this.shots) {
+      const sim = this.players.get(shot.owner);
+      if (!sim) continue;
+      const def = SHOT_DEFS[shot.kind];
+      const end = advanceShot(shot.state, def.speed * dt, def.radius, alive.filter((e) => e.hp > 0), this.walkable);
+      if (!end) {
+        rest.push(shot);
+        continue;
+      }
+      if (def.blast > 0) {
+        for (const enemy of inBlast(end.x, end.z, def.blast, alive)) {
+          if (enemy.hp > 0) this.hitEnemy(shot.owner, sim, enemy, def.power, def.element);
+        }
+      } else if (end.kind === "hit") {
+        this.hitEnemy(shot.owner, sim, end.target, def.power, def.element);
+      }
+    }
+    this.shots = rest;
+  }
+
+  /** その人が撃った、飛んでいる弾をすべて消す（部屋を出たとき） */
+  clearShots(owner: string): void {
+    this.shots = this.shots.filter((s) => s.owner !== owner);
+  }
+
+  /** 飛んでいる弾の数（テスト用） */
+  get shotCount(): number {
+    return this.shots.length;
+  }
+
+  /** 当たった攻撃を、取り出さずに見る（テスト用） */
+  peekHits(): readonly HitEvent[] {
+    return this.hits;
   }
 
   /** 前回呼んでから当たった攻撃を取り出す（配信のたびに呼ぶ） */
@@ -95,8 +175,8 @@ export class PlayerCombat {
   }
 
   /** プレイヤーの攻撃1回ぶんを敵に当てる。倒したら、アイテムを落とし、経験値を配る */
-  private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number): void {
-    const damage = calcDamage(sim.stats.attack * power, "none", enemy.stats);
+  private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element = "none"): void {
+    const damage = calcDamage(sim.stats.attack * power, element, enemy.stats);
     const killed = this.enemies.damage(enemy, damage, id);
     markCombat(sim);
     this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp });

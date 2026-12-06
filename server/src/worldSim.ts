@@ -9,13 +9,15 @@ import {
   type CraftStartOutcome,
   type EnhanceOutcome,
   type EquipSlot,
+  type JobChangeOutcome,
+  type NpcRole,
 } from "@mmorpg/shared";
 import { CraftSessions } from "./craftSession.js";
 import { spawnPoint } from "./playerVitals.js";
 import type { SteleUpdate } from "./playerUpdates.js";
 import { RoomSim, type RoomSimOptions } from "./roomSim.js";
 import { touchSteles, warp, type WarpOutcome } from "./steleTravel.js";
-import type { PlayerSim } from "./playerSim.js";
+import { applyJobChange, type PlayerSim } from "./playerSim.js";
 
 export type WorldSimOptions = RoomSimOptions;
 
@@ -65,7 +67,7 @@ export class WorldSim extends RoomSim {
     const sim = this.players.get(id);
     if (!sim) return null;
     if (sim.hp <= 0) return { ok: false, reason: "dead" };
-    return this.crafts.start(id, sim.progress, this.nearSmith(sim.move.x, sim.move.z), recipe, count);
+    return this.crafts.start(id, sim.progress, this.nearNpc("smith", sim.move.x, sim.move.z), recipe, count);
   }
 
   /** ミニゲームの成績を受け取って作る。作ったら持ち物・装備を送り直す */
@@ -76,7 +78,7 @@ export class WorldSim extends RoomSim {
       this.crafts.cancel(id);
       return { ok: false, reason: "dead" };
     }
-    const out = this.crafts.finish(id, sim.progress, this.nearSmith(sim.move.x, sim.move.z), scores);
+    const out = this.crafts.finish(id, sim.progress, this.nearNpc("smith", sim.move.x, sim.move.z), scores);
     if (out.ok) {
       this.updates.inventoryChanged(id);
       this.equipmentChanged(id, sim);
@@ -88,7 +90,7 @@ export class WorldSim extends RoomSim {
   enhance(id: string, slot: unknown): EnhanceOutcome | null {
     const sim = this.players.get(id);
     if (!sim || !isEquipSlot(slot) || sim.hp <= 0) return null;
-    if (!this.nearSmith(sim.move.x, sim.move.z)) return { ok: false, reason: "far" };
+    if (!this.nearNpc("smith", sim.move.x, sim.move.z)) return { ok: false, reason: "far" };
     const out = sim.progress.enhance(slot, this.rng());
     if (out.ok) {
       this.updates.inventoryChanged(id);
@@ -97,11 +99,28 @@ export class WorldSim extends RoomSim {
     return out;
   }
 
-  /** 鍛冶屋の親方に話しかけられる距離にいるか（歩いてずれるぶんを少し許す） */
-  private nearSmith(x: number, z: number): boolean {
-    const smith = NPCS.find((n) => n.role === "smith");
-    if (!smith) return false;
-    return Math.hypot(PLAZA_X + smith.dx - x, PLAZA_Z + smith.dz - z) <= NPC_CONFIG.talkRange + ENHANCE_RANGE_SLACK;
+  /** その役割の NPC（鍛冶屋の親方・転職所の神官）に話しかけられる距離にいるか（歩いてずれるぶんを少し許す） */
+  private nearNpc(role: NpcRole, x: number, z: number): boolean {
+    const npc = NPCS.find((n) => n.role === role);
+    if (!npc) return false;
+    return Math.hypot(PLAZA_X + npc.dx - x, PLAZA_Z + npc.dz - z) <= NPC_CONFIG.talkRange + ENHANCE_RANGE_SLACK;
+  }
+
+  /**
+   * 転職所の神官の近くで、職業を変える。結果を返す（頼んだ人にだけ知らせる）。
+   * 変えられたら、レベル・経験値は職業ごとのものに切り替わり、装備は新しい職業に合わせて入れ替わる
+   */
+  changeJob(id: string, job: unknown): JobChangeOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    if (sim.hp <= 0) return { ok: false, reason: "dead" };
+    if (!this.nearNpc("priest", sim.move.x, sim.move.z)) return { ok: false, reason: "far" };
+    const out = sim.progress.changeJob(job);
+    if (out.ok) {
+      applyJobChange(sim);
+      this.updates.equipmentChanged(id);
+    }
+    return out;
   }
 
   /** 転移の石碑で、触れたことのある別の石碑へ移る。結果を返す（頼んだ人にだけ知らせる） */

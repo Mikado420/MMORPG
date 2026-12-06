@@ -49,6 +49,11 @@ export function routeMessage(sim: WorldSim, id: string, msg: RawMessage, reply: 
       if (out) reply({ type: "craftResult", ...out });
       return;
     }
+    case "changeJob": {
+      const out = sim.changeJob(id, msg.job);
+      if (out) reply({ type: "jobResult", ...out });
+      return;
+    }
     case "warp": {
       const out = sim.warp(id, msg.to);
       if (out) reply({ type: "warpResult", ...out });

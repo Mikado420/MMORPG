@@ -4,8 +4,8 @@ import {
   MAX_QUEUED_INPUTS,
   sanitizeMoveInput,
   REGEN_IDLE_SEC,
-  SWORDSMAN_MAX_MP,
-  SWORDSMAN_STATS,
+  jobMaxMp,
+  jobStats,
   withEquipBonus,
   createMoveState,
   type CombatStats,
@@ -47,16 +47,16 @@ export interface PlayerSim {
   progress: PlayerProgress;
 }
 
-/** 職業の強さに、装備が足す攻撃力・防御力を足した強さ（今は剣士の強さが土台） */
+/** 今の職業の強さに、装備が足す攻撃力・防御力を足した強さ */
 export function statsWithEquipment(progress: PlayerProgress): CombatStats {
-  return withEquipBonus(SWORDSMAN_STATS, progress.equipBonus());
+  return withEquipBonus(jobStats(progress.job), progress.equipBonus());
 }
 
-/** (x, z) に立つ剣士を作る。progress は保存されていた記録（なければ、はじめての人） */
+/** (x, z) に立つプレイヤーを作る（職業は progress の今の職業）。progress は保存されていた記録（なければ、はじめての人） */
 export function createPlayerSim(x: number, z: number, progress = new PlayerProgress()): PlayerSim {
   const stats = statsWithEquipment(progress);
   return {
-    move: createMoveState(x, z),
+    move: createMoveState(x, z, jobMaxMp(progress.job)),
     queue: [],
     lastReceivedSeq: 0,
     lastSeq: 0,
@@ -92,12 +92,13 @@ export function playerSnapshot(id: string, sim: PlayerSim): PlayerSnapshot {
     skillCount,
     lastSkill,
     mp: move.mp,
-    maxMp: SWORDSMAN_MAX_MP,
+    maxMp: jobMaxMp(progress.job),
     slashCooldownLeft: move.slashCooldownLeft,
     thrustCooldownLeft: move.thrustCooldownLeft,
     hp,
     maxHp: stats.maxHp,
     respawnLeft: sim.respawnLeft,
+    job: progress.job,
     level: progress.level,
     exp: progress.exp,
     lastSeq,
@@ -119,4 +120,21 @@ export function queueInputs(sim: PlayerSim, raw: unknown): void {
   if (sim.queue.length > MAX_QUEUED_INPUTS) {
     sim.queue.splice(0, sim.queue.length - MAX_QUEUED_INPUTS);
   }
+}
+
+/**
+ * 転職したあとの、強さ・HP・MP・スキルの待ち時間を整える（記録の職業と装備は変え終わっているものとする）。
+ * HP は割合を保ち、MP は新しい職業の最大値まで満たす。スキルは別のものになるので、待ち時間は消す
+ */
+export function applyJobChange(sim: PlayerSim): void {
+  const oldMax = sim.stats.maxHp;
+  sim.stats = statsWithEquipment(sim.progress);
+  sim.hp = Math.min(sim.stats.maxHp, Math.max(1, Math.round((sim.hp / oldMax) * sim.stats.maxHp)));
+  sim.hpFrac = 0;
+  sim.move.mp = jobMaxMp(sim.progress.job);
+  sim.move.slashCooldownLeft = 0;
+  sim.move.thrustCooldownLeft = 0;
+  sim.move.attackCooldownLeft = 0;
+  sim.slashHitsLeft = 0;
+  sim.slashTimer = 0;
 }

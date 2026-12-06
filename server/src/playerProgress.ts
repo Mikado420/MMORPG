@@ -13,6 +13,7 @@ import {
   EQUIP_MAX_PLUS,
   EQUIP_SLOTS,
   MAX_GEAR_BAG,
+  adaptEquipmentToJob,
   canEquip,
   enhanceCost,
   enhanceRate,
@@ -31,6 +32,7 @@ import {
   type EquipSlot,
   type InventoryEntry,
   type ItemId,
+  type JobChangeOutcome,
   type JobId,
   type LevelSave,
   type PlayerSave,
@@ -107,6 +109,29 @@ export class PlayerProgress {
     return ups;
   }
 
+  /** すべての職業のレベル・経験値（今の職業のぶんも含む） */
+  jobLevels(): Record<JobId, LevelSave> {
+    return Object.fromEntries(JOB_IDS.map((j) => [j, { ...this.jobs[j] }])) as Record<JobId, LevelSave>;
+  }
+
+  /**
+   * 転職する。レベル・経験値は職業ごとに残り、変わるのは今の職業だけ。
+   * 今の装備が新しい職業に合わなければ外して袋に入れ、その職業の装備を持っていれば（一番強いものを）着ける。
+   * 持っていなければ最初の武器を渡す。外す装備を入れる袋がなければ、何も変えずに断る
+   */
+  changeJob(job: unknown): JobChangeOutcome {
+    if (!JOB_IDS.includes(job as JobId)) return { ok: false, reason: "unknown" };
+    if (job === this.job) return { ok: false, reason: "same" };
+    const next = job as JobId;
+    const adapted = adaptEquipmentToJob(next, this.equipment, this.gear, true, MAX_GEAR_BAG);
+    if (!adapted) return { ok: false, reason: "bag_full" };
+    this.job = next;
+    this.equipment = adapted.equipment;
+    this.gear = adapted.gear;
+    this.dirty = true;
+    return { ok: true, job: next };
+  }
+
   /** 持ち物に足す（上限を超えたぶんは捨てる） */
   addItem(item: ItemId, count: number): void {
     this.items.set(item, Math.min(MAX_ITEM_STACK, (this.items.get(item) ?? 0) + count));
@@ -150,6 +175,8 @@ export class PlayerProgress {
       equipment: { weapon: copyEquip(this.equipment.weapon), armor: copyEquip(this.equipment.armor) },
       gear: this.gear.map((g) => ({ ...g })),
       enhanceFails: this.enhanceFails,
+      job: this.job,
+      jobs: this.jobLevels(),
       smithing: this.craftLevel("smithing"),
       recipes: this.knownRecipes(),
     };

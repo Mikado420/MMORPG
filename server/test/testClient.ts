@@ -16,6 +16,7 @@ import {
   type EquipmentView,
   type HitEvent,
   type InventoryEntry,
+  type JobResultMessage,
   type PlayerInput,
   type PlayerSnapshot,
   type ServerMessage,
@@ -67,6 +68,8 @@ export class TestClient {
   /** 最後に届いた、触れた石碑の一覧と、石碑での移動の結果 */
   steles: StelesMessage | null = null;
   warpResult: WarpResultMessage | null = null;
+  /** 最後に届いた、転職の結果 */
+  jobResult: JobResultMessage | null = null;
   /** 最後に届いた、洞窟に入れたか・洞窟の様子・宝箱・洞窟から出られたかの知らせ */
   caveEnter: CaveEnterMessage | null = null;
   cave: CaveStatusMessage | null = null;
@@ -109,6 +112,7 @@ export class TestClient {
       if (msg.type === "craftResult") this.craftResult = msg;
       if (msg.type === "steles") this.steles = msg;
       if (msg.type === "warpResult") this.warpResult = msg;
+      if (msg.type === "jobResult") this.jobResult = msg;
       if (msg.type === "caveEnter") this.caveEnter = msg;
       if (msg.type === "cave") this.cave = msg;
       if (msg.type === "chest") this.chest = msg;

@@ -4,6 +4,7 @@ import {
   SIM_DT,
   SIM_TICK_RATE,
   stepMovement,
+  type CombatStats,
   type DropSnapshot,
   type EquipSlot,
   type EquipmentView,
@@ -115,6 +116,7 @@ export abstract class RoomSim {
 
   removePlayer(id: string): void {
     if (!this.players.delete(id)) return;
+    this.combat.clearShots(id);
     this.updates.leave(id);
     this.onPlayerRemoved(id);
   }
@@ -152,6 +154,27 @@ export abstract class RoomSim {
   /** 入室・退室・名前の変更があれば、全員の名前の一覧を返す（なければ null） */
   takeNamesUpdate(): Array<{ id: string; name: string }> | null {
     return this.updates.takeNames();
+  }
+
+  /** テスト用：その人の戦闘の強さ（装備込み） */
+  stats(id: string): CombatStats | null {
+    return this.players.get(id)?.stats ?? null;
+  }
+
+  /** テスト用：飛んでいる魔法の弾の数 */
+  get shotCount(): number {
+    return this.combat.shotCount;
+  }
+
+  /** テスト用：当たった攻撃を取り出さずに見る */
+  takeHitsPeek(): readonly HitEvent[] {
+    return this.combat.peekHits();
+  }
+
+  /** テスト用：その人の MP を変える */
+  setMp(id: string, mp: number): void {
+    const sim = this.players.get(id);
+    if (sim) sim.move.mp = mp;
   }
 
   /** テスト用：その人の HP を変える */
@@ -222,6 +245,7 @@ export abstract class RoomSim {
       }
       this.afterPlayerStep(id, sim);
     }
+    this.combat.tickShots(dt);
     for (const p of this.drops.tick(dt, this.targets())) {
       this.players.get(p.playerId)?.progress.addItem(p.item, p.count);
       this.updates.inventoryChanged(p.playerId);

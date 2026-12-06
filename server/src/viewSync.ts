@@ -34,6 +34,7 @@ export function publicView(p: PlayerSnapshot): PlayerPatch {
     facing: roundNet(p.facing),
     hp: p.hp,
     maxHp: p.maxHp,
+    job: p.job,
     level: p.level,
     attackCount: p.attackCount,
     skillCount: p.skillCount,
