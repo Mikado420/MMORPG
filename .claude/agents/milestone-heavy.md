@@ -5,7 +5,7 @@ model: opus
 effort: high
 ---
 
-docs/alpha-plan.md の、指示されたマイルストーンを実装する。CLAUDE.md のルールに従う。
+今の計画ファイル（CLAUDE.md の「今の段階」に書かれたもの）の、指示されたマイルストーンを実装する。計画の「先に決めておくこと」に従う。CLAUDE.md のルールに従う。
 
 - 読む資料は、計画のそのマイルストーンに書いてあるものだけにする
 - build・typecheck・test がすべて通るまで直す
