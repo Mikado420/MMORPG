@@ -65,3 +65,32 @@ export const TERRAIN = {
   /** 湖の水面の粗さ（マス数） */
   lakeStep: 4,
 } as const;
+
+// 通常攻撃の見た目（当たり判定には関係しない）
+export const ATTACK_FX = {
+  color: "#FFF4D6",
+  /** 出す高さ（足元から、m） */
+  height: 0.9,
+  /** 出している時間（秒） */
+  duration: 0.2,
+  /** 最初の不透明さ（0〜1） */
+  alpha: 0.6,
+} as const;
+
+// HP のバーとダメージの数字の見た目
+export const COMBAT_UI = {
+  /** 敵の頭の上に出す HP のバーの高さ（足元から、m） */
+  enemyBarHeight: 2.4,
+  /** これより遠い敵の HP のバーは出さない（m） */
+  enemyBarDistance: 40,
+  /** ダメージの数字が出ている時間（秒） */
+  damageNumberSec: 0.9,
+  /** ダメージの数字が上へ動く量（px） */
+  damageNumberRise: 40,
+  /** ダメージの数字を出す高さ（足元から、m） */
+  damageNumberHeight: 2.0,
+  /** 当たったときに敵が揺れる時間（秒） */
+  hitShakeSec: 0.25,
+  /** HP が 0 になった敵が倒れる角度（ラジアン） */
+  downTilt: 1.3,
+} as const;

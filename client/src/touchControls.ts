@@ -1,7 +1,7 @@
 import type { InputState } from "./input";
 import { TOUCH } from "./sceneConfig";
 
-/** スマホ用の操作（左下スティック・右側スワイプ・回避ボタン・縦画面の案内）。PCでは何も出さない */
+/** スマホ用の操作（左下スティック・右側スワイプ・攻撃ボタン・回避ボタン・縦画面の案内）。PCでは何も出さない */
 export function setupTouchControls(input: InputState): void {
   if (!window.matchMedia("(pointer: coarse)").matches) return;
 
@@ -10,6 +10,7 @@ export function setupTouchControls(input: InputState): void {
   root.innerHTML = `
     <div id="swipe-zone"></div>
     <div id="stick"><div id="stick-knob"></div></div>
+    <button id="attack-btn">攻撃</button>
     <button id="dodge-btn">回避</button>
     <div id="rotate-hint"><div>端末を横にしてください</div></div>`;
   document.body.appendChild(root);
@@ -18,6 +19,7 @@ export function setupTouchControls(input: InputState): void {
   const knob = root.querySelector<HTMLElement>("#stick-knob")!;
   const zone = root.querySelector<HTMLElement>("#swipe-zone")!;
   const dodge = root.querySelector<HTMLElement>("#dodge-btn")!;
+  const attack = root.querySelector<HTMLElement>("#attack-btn")!;
 
   // スティック：外円の中心からの傾きで移動方向と速さを決める
   let stickId: number | null = null;
@@ -90,4 +92,20 @@ export function setupTouchControls(input: InputState): void {
     e.preventDefault();
     input.queueDodge();
   });
+
+  // 攻撃ボタン：押している間は続けて攻撃する
+  let attackId: number | null = null;
+  attack.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    attackId = e.pointerId;
+    attack.setPointerCapture(e.pointerId);
+    input.pressAttack();
+  });
+  const endAttack = (e: PointerEvent): void => {
+    if (e.pointerId !== attackId) return;
+    attackId = null;
+    input.releaseAttack();
+  };
+  attack.addEventListener("pointerup", endAttack);
+  attack.addEventListener("pointercancel", endAttack);
 }

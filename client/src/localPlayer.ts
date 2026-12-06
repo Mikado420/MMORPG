@@ -5,14 +5,18 @@ import {
   SIM_DT,
   SPAWN_X,
   SPAWN_Z,
+  SWORDSMAN_STATS,
   copyMoveState,
   createMoveState,
   isWalkable,
   moveDirection,
   stepMovement,
+  tryStartAttack,
+  type CombatTarget,
   type PlayerInput,
   type PlayerStateView,
 } from "@mmorpg/shared";
+import { SwingEffect } from "./attackFx";
 import type { InputState } from "./input";
 import { createPlayerColors, createPlayerMesh, lerpAngle } from "./playerMesh";
 import { NET_VIEW } from "./sceneConfig";
@@ -22,6 +26,7 @@ import type { Terrain } from "./terrain/terrain";
  * 自分のキャラ。
  * 入力をすぐ自分の画面に反映し（予測）、同じ入力をサーバーへ送る。
  * サーバーの結果が届いたら、その位置からまだ届いていない入力をやり直す（補正）。
+ * 通常攻撃も同じで、攻撃の動きはすぐ見せ、当たったかどうかはサーバーの知らせを待つ。
  */
 export class LocalPlayer {
   readonly mesh: Mesh;
@@ -35,13 +40,23 @@ export class LocalPlayer {
   /** 補正で生じたずれ。少しずつ 0 に戻して、ワープに見えないようにする */
   private offsetX = 0;
   private offsetZ = 0;
+  private swing: SwingEffect;
+  /** HP（サーバーから届いた値。つながっていないときは最大値のまま） */
+  hp = SWORDSMAN_STATS.maxHp;
+  maxHp = SWORDSMAN_STATS.maxHp;
 
   /** 入れない場所の判定（server と同じ式） */
   private walkable = (x: number, z: number): boolean => isWalkable(this.terrain.heights, x, z);
 
-  constructor(scene: Scene, private terrain: Terrain) {
+  /** targets は向きの補正に使う、攻撃できる敵の一覧 */
+  constructor(
+    scene: Scene,
+    private terrain: Terrain,
+    private targets: () => Iterable<CombatTarget>,
+  ) {
     const colors = createPlayerColors(scene, "self", "#E8B84A", "#C0392B");
     this.mesh = createPlayerMesh(scene, "player", colors);
+    this.swing = new SwingEffect(scene, "selfSwing");
   }
 
   /** 足元の位置（表示上） */
@@ -61,6 +76,13 @@ export class LocalPlayer {
       const dir = moveDirection(input.forward, input.right, cameraAlpha);
       const cmd: PlayerInput = { seq: ++this.seq, mx: dir.x, mz: dir.z, dodge: input.consumeDodge() };
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
+      // 攻撃できるときだけ攻撃を送る（待ち時間はサーバーと同じ計算なので、ふつうは食い違わない）
+      if (input.consumeAttack() && tryStartAttack(this.cur, this.targets())) {
+        cmd.attack = true;
+        this.swing.play(this.cur.x, this.terrain.standHeight(this.cur.x, this.cur.z), this.cur.z, this.cur.facing);
+        // 攻撃の向きはすぐ見せる（向きの補正で振り向くとき、補間でゆっくり回らないように）
+        this.prev.facing = this.cur.facing;
+      }
       if (send) {
         this.pending.push(cmd);
         send(cmd);
@@ -78,17 +100,23 @@ export class LocalPlayer {
     // 地面の高さに沿って歩く（足元の高さ＋カプセルの半分）
     this.mesh.position.y = this.terrain.standHeight(this.mesh.position.x, this.mesh.position.z) + PLAYER_HEIGHT / 2;
     this.mesh.rotation.y = lerpAngle(this.prev.facing, this.cur.facing, a);
+    this.swing.update(dt);
   }
 
   /** サーバーから自分の状態が届いたら呼ぶ */
   reconcile(server: PlayerStateView): void {
+    this.hp = server.hp;
+    this.maxHp = server.maxHp;
     const ack = server.lastSeq ?? 0;
     while (this.pending.length > 0 && this.pending[0]!.seq <= ack) this.pending.shift();
 
     const oldX = this.cur.x;
     const oldZ = this.cur.z;
     copyMoveState(server, this.cur);
-    for (const cmd of this.pending) stepMovement(this.cur, cmd, SIM_DT, this.walkable);
+    for (const cmd of this.pending) {
+      stepMovement(this.cur, cmd, SIM_DT, this.walkable);
+      if (cmd.attack) tryStartAttack(this.cur, this.targets());
+    }
 
     const dx = oldX - this.cur.x;
     const dz = oldZ - this.cur.z;

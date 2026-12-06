@@ -1,4 +1,6 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
+import { CombatOverlay } from "./combatOverlay";
+import { EnemyView } from "./enemyView";
 import { FollowCamera } from "./followCamera";
 import { Hud } from "./hud";
 import { InputState } from "./input";
@@ -31,7 +33,9 @@ const lodParam = Number(new URLSearchParams(window.location.search).get("lod"));
 const heights = await loadHeightmap();
 const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
 
-const player = new LocalPlayer(scene, terrain);
+const overlay = new CombatOverlay(scene);
+const enemies = new EnemyView(scene, terrain, overlay);
+const player = new LocalPlayer(scene, terrain, () => enemies.targets());
 const remotes = new RemotePlayers(scene, terrain);
 // 先にキャラを地面の高さに置いてからカメラを作る（カメラが地面の下から始まらないように）
 player.update(0, input, -Math.PI / 2, null);
@@ -45,9 +49,13 @@ net.onState = (state, selfId) => {
   const self = state.players.get(selfId);
   if (self) player.reconcile(self);
   remotes.onState(state, selfId, performance.now());
+  enemies.onState(state.enemies, state.hits, selfId);
 };
 net.onStatusChange = (status) => {
-  if (status !== "online") remotes.clear();
+  if (status !== "online") {
+    remotes.clear();
+    enemies.clear();
+  }
 };
 const serverUrl = resolveServerUrl();
 if (serverUrl) net.connect(serverUrl);
@@ -58,11 +66,16 @@ engine.runRenderLoop(() => {
   // 一時停止などで大きく飛ばないよう、1フレームの経過時間に上限をつける
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
   player.update(dt, input, followCamera.alpha, net.online ? sendInput : null);
-  remotes.update(performance.now());
+  remotes.update(performance.now(), dt);
   followCamera.update(dt, input, player.position);
   terrain.update(followCamera.camera.position.x, followCamera.camera.position.z);
   hud.show(net.status, remotes.count + 1);
+  hud.showHp(player.hp, player.maxHp);
   scene.render();
+  // 描いたあとのカメラで、HP のバーとダメージの数字の位置を合わせる
+  overlay.begin();
+  enemies.update(dt, followCamera.camera.position);
+  overlay.end(dt);
   loading?.remove();
   loading = null;
 });

@@ -5,6 +5,10 @@ export class InputState {
   touchForward = 0;
   touchRight = 0;
   private dodgeQueued = false;
+  /** 攻撃ボタン（左クリック・画面の攻撃ボタン）を押している間 true */
+  attackHeld = false;
+  /** 押してすぐ離しても1回は攻撃するよう、押したことを覚えておく */
+  private attackQueued = false;
   /** カメラ回転の未処理ぶん（px） */
   private dragX = 0;
   private dragY = 0;
@@ -18,11 +22,20 @@ export class InputState {
       this.keys.add(e.code);
     });
     window.addEventListener("keyup", (e) => this.keys.delete(e.code));
-    window.addEventListener("blur", () => this.keys.clear());
+    window.addEventListener("blur", () => {
+      this.keys.clear();
+      this.attackHeld = false;
+    });
 
-    // マウス：クリックで視点固定（ポインターロック）。固定中は動かすだけで回る
-    canvas.addEventListener("click", () => {
+    // マウス：左クリックで通常攻撃（押し続けると続けて攻撃）。
+    // 同時に視点固定（ポインターロック）する。固定中はマウスを動かすだけでカメラが回る
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      this.pressAttack();
       if (!document.pointerLockElement) void canvas.requestPointerLock?.();
+    });
+    window.addEventListener("pointerup", (e) => {
+      if (e.pointerType === "mouse" && e.button === 0) this.releaseAttack();
     });
     canvas.addEventListener("pointermove", (e) => {
       const locked = document.pointerLockElement === canvas;
@@ -56,6 +69,24 @@ export class InputState {
 
   queueDodge(): void {
     this.dodgeQueued = true;
+  }
+
+  /** 攻撃ボタンを押した */
+  pressAttack(): void {
+    this.attackHeld = true;
+    this.attackQueued = true;
+  }
+
+  /** 攻撃ボタンを離した */
+  releaseAttack(): void {
+    this.attackHeld = false;
+  }
+
+  /** 攻撃したいか（押している間、または前回から一度でも押されたら true。読むと押された記録は消える） */
+  consumeAttack(): boolean {
+    const a = this.attackQueued || this.attackHeld;
+    this.attackQueued = false;
+    return a;
   }
 
   /** スワイプなどでカメラ回転ぶん（px）を足す */

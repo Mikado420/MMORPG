@@ -1,6 +1,7 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { PLAYER_HEIGHT, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type WorldStateView } from "@mmorpg/shared";
+import { SwingEffect } from "./attackFx";
 import type { Terrain } from "./terrain/terrain";
 import { createPlayerColors, createPlayerMesh, lerpAngle, type PlayerColors } from "./playerMesh";
 
@@ -10,12 +11,17 @@ interface Snapshot {
   x: number;
   z: number;
   facing: number;
+  /** その時点までに通常攻撃をした回数 */
+  attackCount: number;
 }
 
 interface Remote {
   mesh: Mesh;
   /** 古い順 */
   buf: Snapshot[];
+  swing: SwingEffect;
+  /** 攻撃の動きを見せ終わった回数 */
+  shownAttackCount: number;
 }
 
 /**
@@ -43,7 +49,7 @@ export class RemotePlayers {
     state.players.forEach((p, id) => {
       if (id === selfId) return;
       seen.add(id);
-      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing };
+      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing, attackCount: p.attackCount };
       const remote = this.remotes.get(id);
       if (!remote) {
         this.remotes.set(id, this.create(id, snap));
@@ -61,38 +67,51 @@ export class RemotePlayers {
     for (const [id, remote] of this.remotes) {
       if (!seen.has(id)) {
         remote.mesh.dispose();
+        remote.swing.dispose();
         this.remotes.delete(id);
       }
     }
   }
 
-  /** 毎フレーム呼ぶ */
-  update(now: number): void {
+  /** 毎フレーム呼ぶ（dt は秒） */
+  update(now: number, dt: number): void {
     const renderT = now - REMOTE_INTERP_DELAY_MS;
-    for (const { mesh, buf } of this.remotes.values()) {
+    for (const remote of this.remotes.values()) {
+      const { mesh, buf } = remote;
       // 表示する時刻より前の、いらない位置を捨てる
       while (buf.length >= 2 && buf[1]!.t <= renderT) buf.shift();
       const a = buf[0]!;
       const b = buf[1];
       if (!b || renderT <= a.t) {
         this.place(mesh, a.x, a.z, a.facing);
-        continue;
+      } else {
+        const k = (renderT - a.t) / (b.t - a.t);
+        this.place(mesh, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, lerpAngle(a.facing, b.facing, k));
       }
-      const k = (renderT - a.t) / (b.t - a.t);
-      this.place(mesh, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, lerpAngle(a.facing, b.facing, k));
+      // 表示している時点までに攻撃が増えていたら、攻撃の動きを見せる
+      if (a.attackCount !== remote.shownAttackCount) {
+        remote.shownAttackCount = a.attackCount;
+        mesh.rotation.y = a.facing;
+        remote.swing.play(mesh.position.x, mesh.position.y - PLAYER_HEIGHT / 2, mesh.position.z, a.facing);
+      }
+      remote.swing.update(dt);
     }
   }
 
   /** 全員を消す（切断したとき） */
   clear(): void {
-    for (const remote of this.remotes.values()) remote.mesh.dispose();
+    for (const remote of this.remotes.values()) {
+      remote.mesh.dispose();
+      remote.swing.dispose();
+    }
     this.remotes.clear();
   }
 
   private create(id: string, snap: Snapshot): Remote {
     const mesh = createPlayerMesh(this.scene, `remote-${id}`, this.colors);
     this.place(mesh, snap.x, snap.z, snap.facing);
-    return { mesh, buf: [snap] };
+    const swing = new SwingEffect(this.scene, `remoteSwing-${id}`);
+    return { mesh, buf: [snap], swing, shownAttackCount: snap.attackCount };
   }
 
   /** 位置と向きを決める。高さは地面に合わせる */
