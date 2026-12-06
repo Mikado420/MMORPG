@@ -1,16 +1,9 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  resolve: {
-    // shared はビルドせず TypeScript のまま読み込む
-    conditions: ["source"],
-  },
-  ssr: {
-    resolve: {
-      conditions: ["source"],
-    },
-  },
   test: {
-    testTimeout: 15000,
+    // wrangler で Worker をローカルに起動するため、時間に余裕を持たせる
+    testTimeout: 20000,
+    hookTimeout: 60000,
   },
 });

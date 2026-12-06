@@ -1,0 +1,110 @@
+import {
+  INPUT_BURST,
+  INPUT_CATCHUP_QUEUE,
+  MAX_INPUTS_PER_MESSAGE,
+  MAX_QUEUED_INPUTS,
+  SIM_DT,
+  SIM_TICK_RATE,
+  SPAWN_RADIUS,
+  createMoveState,
+  sanitizeMoveInput,
+  stepMovement,
+  type MoveInput,
+  type MoveState,
+  type PlayerSnapshot,
+} from "@mmorpg/shared";
+
+/** server だけが持つ1人ぶんの情報 */
+interface PlayerSim {
+  move: MoveState;
+  /** まだ処理していない入力 */
+  queue: Array<MoveInput & { seq: number }>;
+  /** 最後に受け取った入力の seq（古い・重複した入力を捨てるため） */
+  lastReceivedSeq: number;
+  /** 最後に処理した入力の seq（client の補正に使う） */
+  lastSeq: number;
+  /** 処理してよい入力の数。時間とともに増える（速く動きすぎるのを防ぐ） */
+  tokens: number;
+}
+
+/**
+ * 部屋の中の移動の計算（通信には関わらない）。
+ * client から受け取った入力をためておき、tick ごとに shared の移動計算で進める。
+ */
+export class WorldSim {
+  private players = new Map<string, PlayerSim>();
+
+  get size(): number {
+    return this.players.size;
+  }
+
+  has(id: string): boolean {
+    return this.players.has(id);
+  }
+
+  /** 出現の中心のまわりに、少しずらして置く */
+  addPlayer(id: string): void {
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.random() * SPAWN_RADIUS;
+    const move = createMoveState(Math.cos(angle) * r, Math.sin(angle) * r);
+    this.players.set(id, { move, queue: [], lastReceivedSeq: 0, lastSeq: 0, tokens: INPUT_BURST });
+  }
+
+  removePlayer(id: string): void {
+    this.players.delete(id);
+  }
+
+  /** client から届いた入力の配列を受け取る。おかしなものは捨てる */
+  receiveInputs(id: string, raw: unknown): void {
+    const sim = this.players.get(id);
+    if (!sim || !Array.isArray(raw) || raw.length > MAX_INPUTS_PER_MESSAGE) return;
+    for (const item of raw) {
+      const seq = (item as { seq?: unknown } | null)?.seq;
+      if (typeof seq !== "number" || !Number.isInteger(seq) || seq <= sim.lastReceivedSeq) continue;
+      const input = sanitizeMoveInput(item);
+      if (!input) continue;
+      sim.lastReceivedSeq = seq;
+      sim.queue.push({ ...input, seq });
+    }
+    // ためすぎたら古いものから捨てる（client はあとで正しい位置に直される）
+    if (sim.queue.length > MAX_QUEUED_INPUTS) {
+      sim.queue.splice(0, sim.queue.length - MAX_QUEUED_INPUTS);
+    }
+  }
+
+  /** 決まった間隔で呼び、たまった入力を処理する */
+  tick(deltaMs: number): void {
+    const gained = (deltaMs / 1000) * SIM_TICK_RATE;
+    for (const sim of this.players.values()) {
+      sim.tokens = Math.min(INPUT_BURST, sim.tokens + gained);
+      // 入力はまとめて届くが、ふだんは1回に1つずつ進めて動きを滑らかにする
+      let steps = sim.queue.length > INPUT_CATCHUP_QUEUE ? 2 : 1;
+      while (steps > 0 && sim.tokens >= 1 && sim.queue.length > 0) {
+        const input = sim.queue.shift()!;
+        stepMovement(sim.move, input, SIM_DT);
+        sim.tokens -= 1;
+        sim.lastSeq = input.seq;
+        steps--;
+      }
+    }
+  }
+
+  /** 全員の今の状態 */
+  snapshot(): PlayerSnapshot[] {
+    const list: PlayerSnapshot[] = [];
+    for (const [id, { move, lastSeq }] of this.players) {
+      list.push({
+        id,
+        x: move.x,
+        z: move.z,
+        facing: move.facing,
+        dodgeTimeLeft: move.dodgeTimeLeft,
+        dodgeCooldownLeft: move.dodgeCooldownLeft,
+        dodgeDirX: move.dodgeDirX,
+        dodgeDirZ: move.dodgeDirZ,
+        lastSeq,
+      });
+    }
+    return list;
+  }
+}

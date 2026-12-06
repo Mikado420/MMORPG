@@ -1,36 +1,86 @@
-import type { AddressInfo } from "node:net";
-import type { Server } from "@colyseus/core";
-import type { WebSocketTransport } from "@colyseus/ws-transport";
-import { Client, type Room } from "@colyseus/sdk";
+import { fileURLToPath } from "node:url";
 import {
-  MSG_INPUT,
+  MAX_MESSAGES_PER_SECOND,
   PLAYER_WALK_SPEED,
   SIM_DT,
-  WORLD_ROOM_NAME,
+  WS_PATH,
   type PlayerInput,
-  type WorldStateView,
+  type PlayerSnapshot,
+  type ServerMessage,
 } from "@mmorpg/shared";
+import { createTestHarness, type TestHarness } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createGameServer } from "./app.js";
 
-// 2人分の接続をまねて、位置が同期されることを確かめる
+// wrangler で Worker（Durable Object を含む）をローカルに起動し、
+// 2人分の WebSocket 接続をまねて、位置が同期されることを確かめる
 
-let server: Server;
+let harness: TestHarness;
 let endpoint: string;
 
 beforeAll(async () => {
-  server = createGameServer();
-  await server.listen(0);
-  const address = (server.transport as WebSocketTransport).server!.address() as AddressInfo;
-  endpoint = `ws://localhost:${address.port}`;
+  const configPath = fileURLToPath(new URL("../wrangler.jsonc", import.meta.url));
+  harness = createTestHarness({ workers: [{ configPath }] });
+  const { url } = await harness.listen();
+  endpoint = `${url.origin.replace(/^http/, "ws")}${WS_PATH}`;
 });
 
 afterAll(async () => {
-  await server.gracefullyShutdown(false);
+  await harness?.close();
 });
 
+/** テスト用の1人ぶんの接続 */
+class TestClient {
+  id = "";
+  players = new Map<string, PlayerSnapshot>();
+  closed = false;
+  private constructor(private ws: WebSocket) {
+    ws.addEventListener("message", (e) => {
+      const msg = JSON.parse(String(e.data)) as ServerMessage;
+      if (msg.type === "welcome") this.id = msg.id;
+      if (msg.type === "state") this.players = new Map(msg.players.map((p) => [p.id, p]));
+    });
+    ws.addEventListener("close", () => {
+      this.closed = true;
+    });
+  }
+
+  static async connect(): Promise<TestClient> {
+    const ws = new WebSocket(endpoint);
+    const client = new TestClient(ws);
+    await new Promise<void>((resolve, reject) => {
+      ws.addEventListener("open", () => resolve(), { once: true });
+      ws.addEventListener("error", () => reject(new Error("接続できませんでした")), { once: true });
+    });
+    await waitFor(() => client.id !== "" && client.players.has(client.id));
+    return client;
+  }
+
+  /** 見えている id の人の状態 */
+  see(id: string): PlayerSnapshot | undefined {
+    return this.players.get(id);
+  }
+
+  sendRaw(data: unknown): void {
+    this.ws.send(JSON.stringify(data));
+  }
+
+  /** seq が from から count 個の入力を、10個ずつまとめて送る */
+  sendInputs(from: number, count: number, mx: number, mz: number): void {
+    const inputs: PlayerInput[] = [];
+    for (let i = 0; i < count; i++) inputs.push({ seq: from + i, mx, mz, dodge: false });
+    for (let i = 0; i < inputs.length; i += 10) {
+      this.sendRaw({ type: "input", inputs: inputs.slice(i, i + 10) });
+    }
+  }
+
+  async close(): Promise<void> {
+    this.ws.close();
+    await waitFor(() => this.closed);
+  }
+}
+
 /** 条件を満たすまで待つ（満たさなければ失敗） */
-async function waitFor(check: () => boolean, timeoutMs = 3000): Promise<void> {
+async function waitFor(check: () => boolean, timeoutMs = 5000): Promise<void> {
   const start = Date.now();
   while (!check()) {
     if (Date.now() - start > timeoutMs) throw new Error("時間内に条件を満たしませんでした");
@@ -38,76 +88,71 @@ async function waitFor(check: () => boolean, timeoutMs = 3000): Promise<void> {
   }
 }
 
-function playerOf(room: Room, sessionId: string) {
-  // 入った直後は、まだ最初の状態が届いていないことがある
-  return (room.state as WorldStateView | undefined)?.players?.get(sessionId);
-}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function sendInputs(room: Room, from: number, count: number, mx: number, mz: number): void {
-  for (let i = 0; i < count; i++) {
-    const input: PlayerInput = { seq: from + i, mx, mz, dodge: false };
-    room.send(MSG_INPUT, input);
-  }
-}
-
-describe("マルチプレイの同期", () => {
+describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
   it("2人が入ると、お互いの位置が見え、動きが相手に届き、抜けると消える", async () => {
-    const a = await new Client(endpoint).joinOrCreate(WORLD_ROOM_NAME);
-    const b = await new Client(endpoint).joinOrCreate(WORLD_ROOM_NAME);
-    expect(a.roomId).toBe(b.roomId);
+    const a = await TestClient.connect();
+    const b = await TestClient.connect();
 
-    // お互いが見える
-    await waitFor(() => playerOf(a, b.sessionId) !== undefined && playerOf(b, a.sessionId) !== undefined);
-    const startX = playerOf(b, a.sessionId)!.x;
-    const startZ = playerOf(b, a.sessionId)!.z;
+    // お互いが見える（同じ部屋に入っている）
+    await waitFor(() => a.see(b.id) !== undefined && b.see(a.id) !== undefined);
+    const startX = b.see(a.id)!.x;
+    const startZ = b.see(a.id)!.z;
 
     // A が東へ1秒ぶん（30回）歩く
-    sendInputs(a, 1, 30, 1, 0);
-    await waitFor(() => playerOf(a, a.sessionId)?.lastSeq === 30);
-    await waitFor(() => playerOf(b, a.sessionId)!.x > startX + PLAYER_WALK_SPEED * 0.99);
+    a.sendInputs(1, 30, 1, 0);
+    await waitFor(() => a.see(a.id)?.lastSeq === 30);
+    await waitFor(() => b.see(a.id)!.x > startX + PLAYER_WALK_SPEED * 0.99);
 
     // B から見た A の位置が、server の計算どおり
-    const seenByB = playerOf(b, a.sessionId)!;
+    const seenByB = b.see(a.id)!;
     expect(seenByB.x).toBeCloseTo(startX + 30 * SIM_DT * PLAYER_WALK_SPEED, 3);
     expect(seenByB.z).toBeCloseTo(startZ, 3);
     expect(seenByB.facing).toBeCloseTo(Math.PI / 2, 3);
 
     // A が抜けると、B の画面から消える
-    await a.leave();
-    await waitFor(() => playerOf(b, a.sessionId) === undefined);
-    await b.leave();
+    await a.close();
+    await waitFor(() => b.see(a.id) === undefined);
+    await b.close();
   });
 
   it("入力を一度に大量に送っても、速く動きすぎない", async () => {
-    const a = await new Client(endpoint).joinOrCreate(WORLD_ROOM_NAME);
-    await waitFor(() => playerOf(a, a.sessionId) !== undefined);
-    const startZ = playerOf(a, a.sessionId)!.z;
+    const a = await TestClient.connect();
+    const startZ = a.see(a.id)!.z;
 
     // 100回ぶん（3秒強ぶん）を一度に送り、0.5秒だけ待つ
-    // （1秒に送れる数の上限より少なくする。超えると切断される）
-    sendInputs(a, 1, 100, 0, 1);
-    await new Promise((r) => setTimeout(r, 500));
+    a.sendInputs(1, 100, 0, 1);
+    await sleep(500);
 
     // 0.5秒で進めるのは、およそ「0.5秒ぶん＋ゆれの吸収ぶん」まで
-    const moved = playerOf(a, a.sessionId)!.z - startZ;
+    const moved = a.see(a.id)!.z - startZ;
     expect(moved).toBeGreaterThan(0);
     expect(moved).toBeLessThan(PLAYER_WALK_SPEED * 1.0);
-    await a.leave();
+    await a.close();
   });
 
   it("おかしな入力は無視する", async () => {
-    const a = await new Client(endpoint).joinOrCreate(WORLD_ROOM_NAME);
-    await waitFor(() => playerOf(a, a.sessionId) !== undefined);
-    const beforeX = playerOf(a, a.sessionId)!.x;
+    const a = await TestClient.connect();
+    const beforeX = a.see(a.id)!.x;
 
-    a.send(MSG_INPUT, { seq: 1, mx: "fast", mz: 0, dodge: false });
-    a.send(MSG_INPUT, { seq: 2, mx: Number.NaN, mz: 0, dodge: false });
-    a.send(MSG_INPUT, { seq: 3.5, mx: 1, mz: 0, dodge: false });
-    await new Promise((r) => setTimeout(r, 300));
+    a.sendRaw({ type: "input", inputs: [{ seq: 1, mx: "fast", mz: 0, dodge: false }] });
+    a.sendRaw({ type: "input", inputs: [{ seq: 2, mx: Number.NaN, mz: 0, dodge: false }] });
+    a.sendRaw({ type: "input", inputs: [{ seq: 3.5, mx: 1, mz: 0, dodge: false }] });
+    a.sendRaw({ type: "input", inputs: "not array" });
+    a.sendRaw({ type: "input", inputs: Array.from({ length: 50 }, (_, i) => ({ seq: 10 + i, mx: 1, mz: 0, dodge: false })) });
+    a.sendRaw("壊れたメッセージ");
+    await sleep(300);
 
-    const after = playerOf(a, a.sessionId)!;
+    const after = a.see(a.id)!;
     expect(after.x).toBe(beforeX);
     expect(after.lastSeq).toBe(0);
-    await a.leave();
+    await a.close();
+  });
+
+  it("メッセージを送りすぎると切断される", async () => {
+    const a = await TestClient.connect();
+    for (let i = 0; i < MAX_MESSAGES_PER_SECOND + 10; i++) a.sendRaw({ type: "input", inputs: [] });
+    await waitFor(() => a.closed);
   });
 });

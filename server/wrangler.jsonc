@@ -1,0 +1,16 @@
+// Cloudflare Workers の設定（公開の手順は docs/deploy.md）
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "mmorpg-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [{ "name": "WORLD_ROOM", "class_name": "WorldRoom" }]
+  },
+  // 無料プランで使えるのは SQLite 形式の Durable Object だけ
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WorldRoom"] }],
+  // ログ（入室・退室など）を Cloudflare の画面で見られるようにする
+  "observability": { "enabled": true },
+  // 開発中（npm run dev）の待ち受け。ポートは shared の SERVER_PORT と同じにする
+  "dev": { "port": 2567, "ip": "0.0.0.0" }
+}
