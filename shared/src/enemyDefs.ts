@@ -4,9 +4,10 @@
 import { SCARECROW_DEFENSE, SCARECROW_MAX_HP, SCARECROW_RADIUS, SCARECROW_RESET_SEC } from "./constants.js";
 import type { CombatStats, Element } from "./combat.js";
 import type { ItemId } from "./items.js";
+import { HILL_ENEMY_DEFS, type HillEnemyKind } from "./hillEnemies.js";
 
-/** 敵の種類 */
-export type EnemyKind = "scarecrow" | "slime" | "rabbit";
+/** 敵の種類（風車の丘の敵は hillEnemies.ts） */
+export type EnemyKind = "scarecrow" | "slime" | "rabbit" | HillEnemyKind;
 
 /**
  * 敵の今の動き（見た目に使う）
@@ -66,6 +67,18 @@ export interface EnemyDef {
   exp: number;
   expPerLevel: number;
   drops: DropRule[];
+  /**
+   * 群れで囲む（野犬）：追うとき、相手のまわりの自分の持ち場（出現位置ごとの角度）へ回り込む。
+   * 1回の計算で回り込む角度の上限（ラジアン）。なければ、まっすぐ近づく
+   */
+  surround?: number;
+  /**
+   * 広い範囲の突進（猪王）：突進が、通り道のこの幅（m。体の半径に足す）にいる全員に当たり、当たっても止まらない。
+   * なければ、最初に触れた1人に当たって止まる
+   */
+  sweep?: number;
+  /** フィールドボス（頭の上の名前を目立たせる。見た目だけ） */
+  boss?: boolean;
 }
 
 export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
@@ -156,6 +169,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
       { item: "beast_meat", chance: 0.5, min: 1, max: 1 },
     ],
   },
+  ...HILL_ENEMY_DEFS,
 };
 
 /** 体当たり・突進が当たる距離の余裕（m。敵とプレイヤーの体の半径の和に足す） */
@@ -163,6 +177,9 @@ export const ENEMY_HIT_REACH = 0.3;
 
 /** 追いかけている相手が aggroRange のこの倍より遠くへ離れたら、あきらめて戻る */
 export const ENEMY_GIVE_UP_MULT = 2;
+
+/** 囲む敵（surround）は、持ち場の向きとの差がこの角度（ラジアン）以内になってから構える */
+export const ENEMY_SURROUND_ATTACK_RAD = 0.4;
 
 /** 戻るときの速さ（追いかける速さの倍率） */
 export const ENEMY_RETURN_SPEED_MULT = 1.2;

@@ -29,6 +29,8 @@ export interface EnemySpawn {
   facing: number;
   /** 群れの番号（同じ群れは一緒に動く） */
   camp: number;
+  /** 群れの中の持ち場の角度（ラジアン。囲む敵が回り込む向きに使う） */
+  slot: number;
 }
 
 /** 第1大陸・草原の敵の群れ（王都に近いほど弱い） */
@@ -46,6 +48,25 @@ export const ENEMY_CAMPS: readonly EnemyCamp[] = [
   { kind: "rabbit", level: 4, x: 70, z: -510, count: 1, spread: 0 },
   { kind: "rabbit", level: 5, x: -15, z: -450, count: 1, spread: 0 },
   { kind: "rabbit", level: 6, x: 100, z: -460, count: 1, spread: 0 },
+  // ---- 風車の丘（B6）。草原の東の外れから丘の奥へ、だんだん強くなる ----
+  // 野犬（草原の外れと丘。群れで囲む）
+  { kind: "wild_dog", level: 5, x: 200, z: -560, count: 3, spread: 3 },
+  { kind: "wild_dog", level: 6, x: 250, z: -400, count: 3, spread: 3 },
+  { kind: "wild_dog", level: 7, x: 330, z: -320, count: 4, spread: 3.5 },
+  { kind: "wild_dog", level: 8, x: 530, z: -570, count: 3, spread: 3 },
+  // 大猪（1頭ずつ。畑のまわり）
+  { kind: "boar", level: 7, x: 300, z: -480, count: 1, spread: 0 },
+  { kind: "boar", level: 8, x: 480, z: -520, count: 1, spread: 0 },
+  { kind: "boar", level: 9, x: 570, z: -380, count: 1, spread: 0 },
+  { kind: "boar", level: 9, x: 460, z: -310, count: 1, spread: 0 },
+  { kind: "boar", level: 10, x: 640, z: -320, count: 1, spread: 0 },
+  // ゴブリン（丘の北東。洞窟の岩山へ向かう道のまわり）
+  { kind: "goblin", level: 8, x: 590, z: -220, count: 3, spread: 3 },
+  { kind: "goblin", level: 9, x: 680, z: -200, count: 3, spread: 3 },
+  { kind: "goblin", level: 10, x: 620, z: -140, count: 3, spread: 3 },
+  { kind: "goblin", level: 11, x: 700, z: -260, count: 4, spread: 3.5 },
+  // フィールドボス「猪王」（丘の東をうろつく）
+  { kind: "boar_king", level: 14, x: 760, z: -330, count: 1, spread: 0 },
 ];
 
 /** 群れの一覧を、1体ずつの出現位置に直す（いつも同じ結果になる） */
@@ -67,6 +88,7 @@ export function expandCamps(camps: readonly EnemyCamp[] = ENEMY_CAMPS): EnemySpa
         // 向きが決まっていなければ、外側を向かせる
         facing: c.facing ?? a,
         camp,
+        slot: a,
       });
     }
   });

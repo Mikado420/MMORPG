@@ -6,6 +6,8 @@ import {
   ITEM_IDS,
   SPAWN_X,
   SPAWN_Z,
+  STELES,
+  hillsWeight,
   enemyExp,
   enemyStats,
   expandCamps,
@@ -26,6 +28,30 @@ describe("敵の出現位置", () => {
   it("草原スライムと角兎がいる", () => {
     expect(spawns.filter((s) => s.kind === "slime").length).toBeGreaterThanOrEqual(6);
     expect(spawns.filter((s) => s.kind === "rabbit").length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("風車の丘には、野犬・大猪・ゴブリンと、猪王が1体いる。どれも丘の区間の中か境目にいる", () => {
+    for (const kind of ["wild_dog", "boar", "goblin"] as const) {
+      expect(spawns.filter((s) => s.kind === kind).length, kind).toBeGreaterThanOrEqual(3);
+    }
+    expect(spawns.filter((s) => s.kind === "boar_king")).toHaveLength(1);
+    for (const s of spawns.filter((s) => ["boar", "goblin", "boar_king"].includes(s.kind))) {
+      expect(hillsWeight(s.x, s.z), s.id).toBeGreaterThan(0.3);
+    }
+  });
+
+  it("農村の石碑のまわりには、襲ってくる敵が来ない", () => {
+    const farm = STELES.farm;
+    for (const s of spawns) {
+      const d = ENEMY_DEFS[s.kind];
+      if (d.aggroRange <= 0) continue;
+      expect(Math.hypot(s.x - farm.x, s.z - farm.z), s.id).toBeGreaterThan(d.leashRange + d.aggroRange + 20);
+    }
+  });
+
+  it("群れの中の持ち場は、ばらばらの向き", () => {
+    const dogs = spawns.filter((s) => s.kind === "wild_dog" && s.camp === spawns.find((x) => x.kind === "wild_dog")!.camp);
+    expect(new Set(dogs.map((d) => d.slot.toFixed(2))).size).toBe(dogs.length);
   });
 
   it("どれも入れる場所にあり、うろつく範囲も入れる場所が多い", () => {
@@ -59,6 +85,17 @@ describe("敵の強さ", () => {
       expect(lv3.attack).toBeGreaterThan(lv1.attack);
       expect(enemyExp(kind, 3)).toBeGreaterThan(enemyExp(kind, 1));
     }
+  });
+
+  it("大猪は野犬より硬く、猪王はどの敵よりも強い。猪王は広い突進をする", () => {
+    expect(enemyStats("boar", 8).defense).toBeGreaterThan(enemyStats("wild_dog", 8).defense);
+    for (const kind of ["wild_dog", "boar", "goblin"] as const) {
+      expect(enemyStats("boar_king", 14).maxHp).toBeGreaterThan(enemyStats(kind, 14).maxHp * 2);
+    }
+    expect(ENEMY_DEFS.boar_king.sweep).toBeGreaterThan(0);
+    expect(ENEMY_DEFS.boar.dashDistance).toBeGreaterThan(ENEMY_DEFS.rabbit.dashDistance);
+    expect(ENEMY_DEFS.wild_dog.pack && ENEMY_DEFS.goblin.pack).toBe(true);
+    expect(ENEMY_DEFS.wild_dog.surround).toBeGreaterThan(0);
   });
 
   it("落とすアイテムは決まった種類で、確率は 0〜1", () => {

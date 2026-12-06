@@ -10,6 +10,7 @@ import {
   PLAZA_X,
   PLAZA_Z,
   RECIPE_DEFS,
+  RECIPE_IDS,
   craftExp,
   expToNext,
   migrateSave,
@@ -48,8 +49,9 @@ describe("鍛冶で作る（PlayerProgress）", () => {
     const out = p.finishCraft("copper_sword", 1, PERFECT(4));
     expect(out).toMatchObject({ ok: true, recipe: "copper_sword", count: 1, raw: 5, quality: 1, capped: true });
     // 銅の剣のぶんだけ減る（革の防具用に持たせたぶんは残る）
+    expect(p.count("crude_iron")).toBe(0);
+    expect(p.count("beast_fang")).toBe(0);
     expect(p.count("slime_jelly")).toBe(2);
-    expect(p.count("beast_meat")).toBe(0);
     expect(p.count("rabbit_fur")).toBe(8);
     const gear = p.equipmentView().gear;
     expect(gear).toEqual([{ id: "copper_sword", quality: 1, plus: 0 }]);
@@ -118,7 +120,7 @@ describe("鍛冶で作る（PlayerProgress）", () => {
     (RECIPE_DEFS.copper_sword as { starter: boolean }).starter = false;
     try {
       expect(p.checkCraft("copper_sword", 1)).toBe("locked");
-      expect(p.knownRecipes()).toEqual(["leather_armor"]);
+      expect(p.knownRecipes()).toEqual(RECIPE_IDS.filter((id) => id !== "copper_sword"));
       expect(p.learnRecipe("copper_sword")).toBe(true);
       expect(p.learnRecipe("copper_sword")).toBe(false);
       expect(p.checkCraft("copper_sword", 1)).toBeNull();
@@ -162,7 +164,7 @@ describe("鍛冶のミニゲーム（WorldSim：場所・時間・成績の確�
     const { sim, progress, wait } = setup();
     expect(sim.craftStart("a", "copper_sword", 2)).toEqual({ ok: true, recipe: "copper_sword", count: 2, rings: COPPER.rings });
     // 始めただけでは素材は減らない
-    expect(progress.count("slime_jelly")).toBe(60 + 20);
+    expect(progress.count("crude_iron")).toBe(COPPER.materials.find((m) => m.item === "crude_iron")!.count * 10);
     const scores = PERFECT(COPPER.rings);
     wait(minCraftSec(scores) + 0.5);
     expect(sim.craftFinish("a", scores)).toMatchObject({ ok: true, count: 2, quality: 1, raw: 5 });
@@ -266,7 +268,7 @@ describe("鍛冶のミニゲーム（WorldSim：場所・時間・成績の確�
     const { sim, progress, wait } = setup(crafter(1, 1));
     sim.craftStart("a", "copper_sword", 1);
     // 始めたあとに、ほかのことで素材を使ってしまったことにする
-    (progress as unknown as { items: Map<string, number> }).items.set("slime_jelly", 0);
+    (progress as unknown as { items: Map<string, number> }).items.set("crude_iron", 0);
     wait(10);
     expect(sim.craftFinish("a", PERFECT(COPPER.rings))).toEqual({ ok: false, reason: "no_material" });
   });
@@ -293,7 +295,7 @@ describe("鍛冶のミニゲーム（WorldSim：場所・時間・成績の確�
 
 describe("レシピの型", () => {
   it("RecipeId はレシピの一覧と合っている", () => {
-    const ids: RecipeId[] = ["copper_sword", "leather_armor"];
+    const ids: RecipeId[] = ["copper_sword", "leather_armor", "tusk_sword", "hide_armor"];
     expect(Object.keys(RECIPE_DEFS).sort()).toEqual(ids.sort());
   });
 });

@@ -4,7 +4,7 @@ import { actOf, engage, startIdle, stepEnemy, type AiPlayer, type EnemySim } fro
 export type { EnemySim } from "./enemyAi.js";
 
 /**
- * 部屋の中の敵（かかし・草原スライム・角兎）。
+ * 部屋の中の敵（かかし・草原の敵・風車の丘の敵と猪王）。
  * 出現・動き・攻撃・HP の増減は server だけで行い、全員に同じ値を配る。
  * 倒されると、しばらくして同じ場所に戻ってくる
  */
@@ -27,6 +27,7 @@ export class Enemies {
         def: ENEMY_DEFS[s.kind],
         level: s.level,
         camp: s.camp,
+        slot: s.slot,
         homeX: s.x,
         homeZ: s.z,
         homeFacing: s.facing,
@@ -44,6 +45,7 @@ export class Enemies {
         dashDirX: 0,
         dashDirZ: 1,
         dashLeft: 0,
+        dashHit: new Set(),
         respawnLeft: 0,
         attackers: new Set(),
       };

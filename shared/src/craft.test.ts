@@ -33,8 +33,8 @@ import {
 } from "./index.js";
 
 describe("レシピ", () => {
-  it("最初のレシピは銅の剣と革の防具。どれも最初から使え、リングの回数は 3〜5", () => {
-    expect(RECIPE_IDS.sort()).toEqual(["copper_sword", "leather_armor"]);
+  it("レシピは銅の剣・革の防具と、風車の丘の素材の2つ。どれも最初から使え、リングの回数は 3〜5", () => {
+    expect([...RECIPE_IDS].sort()).toEqual(["copper_sword", "hide_armor", "leather_armor", "tusk_sword"]);
     for (const id of RECIPE_IDS) {
       const def = RECIPE_DEFS[id];
       expect(def.starter).toBe(true);
@@ -47,9 +47,19 @@ describe("レシピ", () => {
     expect(EQUIP_DEFS.leather_armor.slot).toBe("armor");
   });
 
-  it("作った装備は、最初の装備より強い", () => {
+  it("作った装備は、最初の装備より強い。丘の素材で作るものは、さらに強い", () => {
     expect(EQUIP_DEFS.copper_sword.attack).toBeGreaterThan(EQUIP_DEFS.wood_sword.attack);
     expect(EQUIP_DEFS.leather_armor.defense).toBeGreaterThan(EQUIP_DEFS.cloth_clothes.defense);
+    expect(EQUIP_DEFS.tusk_sword.attack).toBeGreaterThan(EQUIP_DEFS.copper_sword.attack);
+    expect(EQUIP_DEFS.hide_armor.defense).toBeGreaterThan(EQUIP_DEFS.leather_armor.defense);
+  });
+
+  it("丘のレシピは丘の素材を使う。猪牙の剣は猪王の牙が要る", () => {
+    const hill = ["beast_fang", "boar_meat", "hard_hide", "crude_iron", "boar_king_tusk"];
+    for (const id of ["tusk_sword", "hide_armor"] as const) {
+      expect(RECIPE_DEFS[id].materials.some((m) => hill.includes(m.item)), id).toBe(true);
+    }
+    expect(RECIPE_DEFS.tusk_sword.materials.map((m) => m.item)).toContain("boar_king_tusk");
   });
 
   it("レシピ書の枠：最初から使えるものは常に見え、そうでないものは覚えるまで見えない", () => {

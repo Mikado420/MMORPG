@@ -1,13 +1,27 @@
 // アイテム（素材）の種類と、地面に落ちたアイテムを拾う決まり。入手を決めるのは server
 
 /** アイテムの種類 */
-export type ItemId = "slime_jelly" | "rabbit_fur" | "beast_meat";
+export type ItemId =
+  | "slime_jelly"
+  | "rabbit_fur"
+  | "beast_meat"
+  | "beast_fang"
+  | "boar_meat"
+  | "hard_hide"
+  | "crude_iron"
+  | "boar_king_tusk";
 
 /** アイテムの名前（持ち物の一覧や、拾ったときの表示に使う） */
 export const ITEM_NAMES: Record<ItemId, string> = {
   slime_jelly: "スライムゼリー",
   rabbit_fur: "兎の毛皮",
   beast_meat: "獣肉",
+  // 風車の丘（B6）
+  beast_fang: "獣の牙",
+  boar_meat: "猪の肉",
+  hard_hide: "硬い皮",
+  crude_iron: "粗末な鉄片",
+  boar_king_tusk: "猪王の牙",
 };
 
 /** アイテムの種類の一覧（持ち物の並び順にも使う） */

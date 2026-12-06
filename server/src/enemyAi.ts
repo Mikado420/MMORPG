@@ -7,6 +7,7 @@ import {
   ENEMY_IDLE_MIN_SEC,
   ENEMY_RETURN_SPEED_MULT,
   ENEMY_RETURN_TIMEOUT_SEC,
+  ENEMY_SURROUND_ATTACK_RAD,
   PLAYER_RADIUS,
   type CombatStats,
   type CombatTarget,
@@ -15,6 +16,7 @@ import {
   type EnemyKind,
   type WalkableFn,
 } from "@mmorpg/shared";
+import { moveToward } from "./enemyMove.js";
 
 /**
  * 敵の考えている状態
@@ -31,6 +33,8 @@ export interface EnemySim extends CombatTarget {
   level: number;
   /** 群れの番号 */
   camp: number;
+  /** 群れの中の持ち場の角度（ラジアン。囲む敵が回り込む向き） */
+  slot: number;
   homeX: number;
   homeZ: number;
   homeFacing: number;
@@ -49,6 +53,8 @@ export interface EnemySim extends CombatTarget {
   dashDirX: number;
   dashDirZ: number;
   dashLeft: number;
+  /** 広い突進（sweep）で、今の突進のあいだにもう当てたプレイヤー（1回の突進で同じ人に2度当てない） */
+  dashHit: Set<string>;
   /** HP が 0 になってから戻ってくるまでの残り時間（秒）。生きている間は 0 */
   respawnLeft: number;
   /** 今の命のあいだにダメージを与えたプレイヤー（倒したときに経験値を配る） */
@@ -129,6 +135,7 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
         e.dashDirX = Math.sin(e.facing);
         e.dashDirZ = Math.cos(e.facing);
         e.dashLeft = d.dashDistance;
+        e.dashHit.clear();
       }
       return;
     }
@@ -181,15 +188,40 @@ function chase(e: EnemySim, dt: number, ctx: AiContext): void {
   }
   e.facing = facingTo(e, t.x, t.z);
   const gap = Math.hypot(t.x - e.x, t.z - e.z) - e.radius - PLAYER_RADIUS;
-  if (gap <= d.attackRange) {
+  // 囲む敵は、自分の持ち場の近くまで回り込んでから構える
+  if (gap <= d.attackRange && (!d.surround || Math.abs(slotDiff(e, t)) <= ENEMY_SURROUND_ATTACK_RAD)) {
     e.state = "windup";
     e.timer = d.windupSec;
     return;
   }
+  if (d.surround) {
+    const [gx, gz] = surroundPoint(e, t, d.surround, d.attackRange * 0.5);
+    if (ctx.walkable(gx, gz)) {
+      moveToward(e, gx, gz, d.chaseSpeed * dt, 0, ctx.walkable);
+      return;
+    }
+  }
   moveToward(e, t.x, t.z, d.chaseSpeed * dt, e.radius + PLAYER_RADIUS, ctx.walkable);
 }
 
-/** 体当たり・突進。最初に触れたプレイヤー1人に当たり、そこで止まる */
+/**
+ * 囲む敵が向かう点：相手のまわりの円の上で、今いる向きから持ち場（slot）の向きへ maxTurn だけ回った所。
+ * 円の半径は、体が触れる距離に gap を足したもの。少しずつ回り込みながら近づき、群れが相手を囲む
+ */
+export function surroundPoint(e: EnemySim, t: { x: number; z: number }, maxTurn: number, gap: number): [number, number] {
+  const diff = slotDiff(e, t);
+  const a = Math.atan2(e.x - t.x, e.z - t.z) + Math.max(-maxTurn, Math.min(maxTurn, diff));
+  const dist = Math.hypot(e.x - t.x, e.z - t.z);
+  const ring = e.radius + PLAYER_RADIUS + gap;
+  // 遠いうちは近づくことを優先し、近づくほど円にそって回る
+  const r = Math.max(ring, dist - 2.5);
+  return [t.x + Math.sin(a) * r, t.z + Math.cos(a) * r];
+}
+
+/**
+ * 体当たり・突進。ふつうは最初に触れたプレイヤー1人に当たり、そこで止まる。
+ * 広い突進（sweep）は、通り道の広い幅にいる全員に1回ずつ当たり、最後まで走り抜ける
+ */
 function dash(e: EnemySim, dt: number, ctx: AiContext): void {
   const d = e.def;
   const step = Math.min(e.dashLeft, (d.dashDistance / d.dashSec) * dt);
@@ -201,10 +233,20 @@ function dash(e: EnemySim, dt: number, ctx: AiContext): void {
     e.z = nz;
   }
   e.dashLeft -= step;
-  const reach = e.radius + PLAYER_RADIUS + ENEMY_HIT_REACH;
-  const hit = ctx.players.find((p) => p.hp > 0 && Math.hypot(p.x - e.x, p.z - e.z) <= reach);
-  if (hit) ctx.hitPlayer(e, hit);
-  if (hit || blocked || e.dashLeft <= 1e-6) {
+  const reach = e.radius + PLAYER_RADIUS + ENEMY_HIT_REACH + (d.sweep ?? 0);
+  let stop = false;
+  if (d.sweep) {
+    for (const p of ctx.players) {
+      if (p.hp <= 0 || e.dashHit.has(p.id) || Math.hypot(p.x - e.x, p.z - e.z) > reach) continue;
+      e.dashHit.add(p.id);
+      ctx.hitPlayer(e, p);
+    }
+  } else {
+    const hit = ctx.players.find((p) => p.hp > 0 && Math.hypot(p.x - e.x, p.z - e.z) <= reach);
+    if (hit) ctx.hitPlayer(e, hit);
+    stop = !!hit;
+  }
+  if (stop || blocked || e.dashLeft <= 1e-6) {
     e.state = "recover";
     e.timer = d.recoverSec;
   }
@@ -231,39 +273,16 @@ function startReturn(e: EnemySim): void {
   e.timer = ENEMY_RETURN_TIMEOUT_SEC;
 }
 
+/** 相手から見た今の向きと、持ち場の向きの差（ラジアン。-π〜π） */
+function slotDiff(e: EnemySim, t: { x: number; z: number }): number {
+  const diff = e.slot - Math.atan2(e.x - t.x, e.z - t.z);
+  return Math.atan2(Math.sin(diff), Math.cos(diff));
+}
+
 function targetOf(e: EnemySim, ctx: AiContext): AiPlayer | undefined {
   return ctx.players.find((p) => p.id === e.targetId && p.hp > 0);
 }
 
 function facingTo(e: EnemySim, tx: number, tz: number): number {
   return Math.atan2(tx - e.x, tz - e.z);
-}
-
-/**
- * (tx, tz) へ step（m）だけ進み、stop（m）の距離で止まる。着いたか、進めなかったら true。
- * 入れない場所なら、片方の軸だけ進む（壁にそって滑る）
- */
-export function moveToward(e: EnemySim, tx: number, tz: number, step: number, stop: number, walkable: WalkableFn): boolean {
-  const dx = tx - e.x;
-  const dz = tz - e.z;
-  const dist = Math.hypot(dx, dz);
-  if (dist <= stop + 1e-3) return true;
-  e.facing = Math.atan2(dx, dz);
-  const move = Math.min(step, dist - stop);
-  const mx = (dx / dist) * move;
-  const mz = (dz / dist) * move;
-  const tries: Array<[number, number]> = [
-    [e.x + mx, e.z + mz],
-    ...(Math.abs(mx) >= Math.abs(mz)
-      ? ([[e.x + mx, e.z], [e.x, e.z + mz]] as Array<[number, number]>)
-      : ([[e.x, e.z + mz], [e.x + mx, e.z]] as Array<[number, number]>)),
-  ];
-  for (const [x, z] of tries) {
-    if (walkable(x, z)) {
-      e.x = x;
-      e.z = z;
-      return move >= dist - stop - 1e-3;
-    }
-  }
-  return true;
 }

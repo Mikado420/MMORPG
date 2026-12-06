@@ -7,7 +7,7 @@ import type { ItemId } from "./items.js";
 import type { CraftId } from "./save.js";
 
 /** レシピの種類 */
-export type RecipeId = "copper_sword" | "leather_armor";
+export type RecipeId = "copper_sword" | "leather_armor" | "tusk_sword" | "hide_armor";
 
 export interface RecipeDef {
   id: RecipeId;
@@ -28,16 +28,27 @@ export interface RecipeDef {
 }
 
 export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
-  // 銅の鉱石は B6 で入る。それまでは草原で手に入る素材で作る（仮）
+  // 刃は丘のゴブリンが落とす金属片、柄の飾りに野犬の牙
   copper_sword: {
     id: "copper_sword", name: "銅の剣", craft: "smithing", result: "copper_sword",
-    materials: [{ item: "slime_jelly", count: 6 }, { item: "beast_meat", count: 3 }],
+    materials: [{ item: "crude_iron", count: 2 }, { item: "beast_fang", count: 2 }],
     rings: 4, exp: 12, minLevel: 1, starter: true,
   },
   leather_armor: {
     id: "leather_armor", name: "革の防具", craft: "smithing", result: "leather_armor",
     materials: [{ item: "rabbit_fur", count: 8 }, { item: "slime_jelly", count: 2 }],
     rings: 3, exp: 10, minLevel: 1, starter: true,
+  },
+  // 風車の丘の素材で作る（B6）。猪王の牙を刃にした剣
+  tusk_sword: {
+    id: "tusk_sword", name: "猪牙の剣", craft: "smithing", result: "tusk_sword",
+    materials: [{ item: "boar_king_tusk", count: 1 }, { item: "crude_iron", count: 4 }, { item: "hard_hide", count: 1 }],
+    rings: 5, exp: 25, minLevel: 3, starter: true,
+  },
+  hide_armor: {
+    id: "hide_armor", name: "硬革の鎧", craft: "smithing", result: "hide_armor",
+    materials: [{ item: "hard_hide", count: 4 }, { item: "beast_fang", count: 2 }],
+    rings: 4, exp: 18, minLevel: 2, starter: true,
   },
 };
 
