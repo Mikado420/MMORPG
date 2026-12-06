@@ -48,10 +48,6 @@ export class RemotePlayers {
     this.colors = createPlayerColors(scene, "remote", "#4A90E2", "#1F3A93");
   }
 
-  get count(): number {
-    return this.remotes.size;
-  }
-
   /** サーバーから全員の状態が届いたら呼ぶ（now は performance.now()） */
   onState(state: WorldStateView, selfId: string, now: number): void {
     const seen = new Set<string>();

@@ -104,7 +104,8 @@ engine.runRenderLoop(() => {
   drops.update(dt);
   followCamera.update(dt, input, player.position);
   terrain.update(followCamera.camera.position.x, followCamera.camera.position.z);
-  hud.show(net.status, remotes.count + 1);
+  // 部屋にいる人数（近くにいない人も含む。名前の一覧は全員ぶん届く）
+  hud.show(net.status, Math.max(1, net.names.size));
   hud.showHp(player.hp, player.maxHp);
   hud.showDeath(player.respawnLeft);
   hud.showMp(player.mp, player.maxMp);
