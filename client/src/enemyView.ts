@@ -1,23 +1,44 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { ENEMY_DEFS, type CombatTarget, type EnemySnapshot, type HitEvent } from "@mmorpg/shared";
+import {
+  ENEMY_DEFS,
+  REMOTE_INTERP_DELAY_MS,
+  type CombatTarget,
+  type EnemyAct,
+  type EnemySnapshot,
+  type HitEvent,
+} from "@mmorpg/shared";
 import type { CombatOverlay } from "./combatOverlay";
-import { createScarecrowMesh } from "./scarecrowMesh";
+import { animateEnemy, type AnimState } from "./enemyAnim";
+import { createEnemyMesh } from "./enemyMeshes";
+import { lerpAngle } from "./playerMesh";
 import { COMBAT_UI } from "./sceneConfig";
 import type { Terrain } from "./terrain/terrain";
 
+/** ある時刻に受け取った敵の位置と動き */
+interface Frame {
+  t: number;
+  x: number;
+  z: number;
+  facing: number;
+  act: EnemyAct;
+}
+
 interface EnemyEntry {
+  /** 最後に届いた状態 */
   snap: EnemySnapshot;
-  mesh: Mesh;
-  /** 当たって揺れている残り時間（秒） */
-  shake: number;
-  /** 倒れ具合（0：立っている〜1：倒れている） */
-  down: number;
+  mesh: AbstractMesh;
+  /** 届いた位置（古い順）。少し遅らせて、2つの間を補って動かす */
+  buf: Frame[];
+  anim: AnimState;
+  /** 頭の上に出す名前（例：草原スライム Lv2） */
+  label: string;
 }
 
 /**
- * 敵の表示（server から届いた位置と HP をそのまま見せる）。
+ * 敵の表示。server から届いた位置・動き・HP を、ほかのプレイヤーと同じく
+ * 少し遅らせて（REMOTE_INTERP_DELAY_MS）なめらかに見せる。誰の画面でも同じ動きになる。
  * HP のバーとダメージの数字は CombatOverlay に出す
  */
 export class EnemyView {
@@ -30,21 +51,32 @@ export class EnemyView {
     private overlay: CombatOverlay,
   ) {}
 
-  /** 向きの補正に使う、攻撃できる敵の一覧（client の予測用） */
+  /** 向きの補正に使う、攻撃できる敵の一覧（client の予測用。server に近い、最新の位置を使う） */
   *targets(): Iterable<CombatTarget> {
     for (const { snap } of this.enemies.values()) {
-      if (snap.hp > 0) yield { x: snap.x, z: snap.z, radius: radiusOf(snap) };
+      if (snap.hp > 0) yield { x: snap.x, z: snap.z, radius: ENEMY_DEFS[snap.kind].radius };
     }
   }
 
-  /** server から状態が届いたら呼ぶ */
-  onState(enemies: readonly EnemySnapshot[], hits: readonly HitEvent[], selfId: string): void {
+  /** server から状態が届いたら呼ぶ（now は performance.now()） */
+  onState(enemies: readonly EnemySnapshot[], hits: readonly HitEvent[], selfId: string, now: number): void {
     const seen = new Set<string>();
     for (const snap of enemies) {
       seen.add(snap.id);
+      const frame: Frame = { t: now, x: snap.x, z: snap.z, facing: snap.facing, act: snap.act };
       const e = this.enemies.get(snap.id);
-      if (e) e.snap = snap;
-      else this.enemies.set(snap.id, { snap, mesh: createScarecrowMesh(this.scene, `enemy-${snap.id}`), shake: 0, down: 0 });
+      if (!e) {
+        this.enemies.set(snap.id, this.create(snap, frame));
+        continue;
+      }
+      // 倒れていた敵が戻ってきたら、元の場所へ一気に移す（間を補わない）
+      if (e.snap.hp <= 0 && snap.hp > 0) {
+        e.buf = [frame];
+        e.anim.down = 0;
+      } else {
+        e.buf.push(frame);
+      }
+      e.snap = snap;
     }
     for (const [id, e] of this.enemies) {
       if (!seen.has(id)) {
@@ -52,36 +84,42 @@ export class EnemyView {
         this.enemies.delete(id);
       }
     }
-    // 当たった攻撃：ダメージの数字を出し、敵を揺らす
+    // 敵に当たった攻撃：ダメージの数字を出し、敵を揺らす
     for (const hit of hits) {
       const e = this.enemies.get(hit.targetId);
       if (!e) continue;
-      e.shake = COMBAT_UI.hitShakeSec;
-      const ground = this.terrain.standHeight(e.snap.x, e.snap.z);
-      this.overlay.addDamage(
-        new Vector3(e.snap.x, ground + COMBAT_UI.damageNumberHeight, e.snap.z),
-        hit.damage,
-        hit.attackerId === selfId,
-      );
+      e.anim.shake = COMBAT_UI.hitShakeSec;
+      const pos = this.positionOf(e);
+      pos.y += COMBAT_UI.damageNumberHeight;
+      this.overlay.addFloat(pos, String(hit.damage), hit.attackerId === selfId ? "mine" : "other");
     }
   }
 
-  /** 毎フレーム呼ぶ（cameraPos から遠い敵の HP のバーは出さない） */
-  update(dt: number, cameraPos: Vector3): void {
+  /** 毎フレーム呼ぶ（now は performance.now()。cameraPos から遠い敵の HP のバーは出さない） */
+  update(now: number, dt: number, cameraPos: Vector3): void {
+    const renderT = now - REMOTE_INTERP_DELAY_MS;
     for (const e of this.enemies.values()) {
-      const { snap, mesh } = e;
-      const ground = this.terrain.standHeight(snap.x, snap.z);
-      e.shake = Math.max(0, e.shake - dt);
-      // HP が 0 の間は後ろへ倒れ、戻ったら起き上がる
-      const goal = snap.hp > 0 ? 0 : 1;
-      e.down += Math.sign(goal - e.down) * Math.min(Math.abs(goal - e.down), dt * 4);
-      const wobble = e.shake > 0 ? Math.sin(e.shake * 60) * 0.12 * (e.shake / COMBAT_UI.hitShakeSec) : 0;
-      mesh.position.set(snap.x, ground, snap.z);
-      mesh.rotation.set(-COMBAT_UI.downTilt * e.down, snap.facing, wobble);
+      const { buf, snap, mesh } = e;
+      // 表示する時刻より前の、いらない位置を捨てる
+      while (buf.length >= 2 && buf[1]!.t <= renderT) buf.shift();
+      const a = buf[0]!;
+      const b = buf[1];
+      let x = a.x;
+      let z = a.z;
+      let facing = a.facing;
+      if (b && renderT > a.t) {
+        const k = (renderT - a.t) / (b.t - a.t);
+        x = a.x + (b.x - a.x) * k;
+        z = a.z + (b.z - a.z) * k;
+        facing = lerpAngle(a.facing, b.facing, k);
+      }
+      const ground = this.terrain.standHeight(x, z);
+      animateEnemy(mesh, snap.kind, a.act, e.anim, x, z, ground, facing, snap.hp > 0, dt);
 
-      this.tmp.set(snap.x, ground + COMBAT_UI.enemyBarHeight, snap.z);
+      if (snap.hp <= 0) continue;
+      this.tmp.set(x, ground + barHeight(snap), z);
       if (Vector3.Distance(this.tmp, cameraPos) < COMBAT_UI.enemyBarDistance) {
-        this.overlay.showBar(snap.id, this.tmp, snap.hp, snap.maxHp);
+        this.overlay.showBar(snap.id, this.tmp, snap.hp, snap.maxHp, e.label);
       }
     }
   }
@@ -91,9 +129,24 @@ export class EnemyView {
     for (const e of this.enemies.values()) e.mesh.dispose();
     this.enemies.clear();
   }
+
+  private create(snap: EnemySnapshot, frame: Frame): EnemyEntry {
+    const mesh = createEnemyMesh(this.scene, snap.kind, `enemy-${snap.id}`);
+    const name = ENEMY_DEFS[snap.kind].name;
+    const label = snap.kind === "scarecrow" ? name : `${name} Lv${snap.level}`;
+    // 倒れている敵は、倒れた姿から始める
+    const down = snap.hp > 0 ? 0 : 1;
+    return { snap, mesh, buf: [frame], anim: { time: Math.random() * 10, shake: 0, down }, label };
+  }
+
+  /** 今見えている足元の位置 */
+  private positionOf(e: EnemyEntry): Vector3 {
+    const p = e.mesh.position;
+    return new Vector3(p.x, this.terrain.standHeight(p.x, p.z), p.z);
+  }
 }
 
-/** 敵の種類ごとの体の半径 */
-function radiusOf(snap: EnemySnapshot): number {
-  return ENEMY_DEFS[snap.kind].radius;
+/** HP のバーを出す高さ（足元から、m） */
+function barHeight(snap: EnemySnapshot): number {
+  return snap.kind === "scarecrow" ? COMBAT_UI.enemyBarHeight : COMBAT_UI.smallEnemyBarHeight;
 }

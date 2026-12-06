@@ -2,29 +2,37 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
 import { COMBAT_UI } from "./sceneConfig";
 
-/** 画面に浮かべる HP のバー1本 */
+/** 画面に浮かべる HP のバー1本（上に名前を出せる） */
 interface Bar {
   el: HTMLDivElement;
   fill: HTMLDivElement;
+  label: HTMLDivElement;
   /** 最後に使ったフレーム（使われなくなったら消す） */
   frame: number;
 }
 
-/** 画面に浮かべるダメージの数字1つ */
-interface DamageNumber {
+/**
+ * 浮かぶ文字の種類（CSS のクラス名）
+ * - mine：自分が与えたダメージ　- other：ほかの人が与えたダメージ　- taken：受けたダメージ
+ * - exp：入った経験値　- levelup：レベルアップ
+ */
+export type FloatKind = "mine" | "other" | "taken" | "exp" | "levelup";
+
+/** 画面に浮かべる文字（ダメージの数字など）1つ */
+interface FloatText {
   el: HTMLDivElement;
   pos: Vector3;
   age: number;
 }
 
 /**
- * 3D の位置に合わせて画面に重ねる表示（敵の HP のバーと、ダメージの数字）。
+ * 3D の位置に合わせて画面に重ねる表示（敵の HP のバーと名前、ダメージの数字、経験値など）。
  * 文字は HTML で描き、Babylon の GUI ライブラリは使わない（軽くするため）
  */
 export class CombatOverlay {
   private root: HTMLDivElement;
   private bars = new Map<string, Bar>();
-  private numbers: DamageNumber[] = [];
+  private numbers: FloatText[] = [];
   private frame = 0;
   private tmp = new Vector3();
   private transform = Matrix.Identity();
@@ -57,8 +65,8 @@ export class CombatOverlay {
     return { x: this.tmp.x * scale, y: this.tmp.y * scale };
   }
 
-  /** 敵の頭の上に HP のバーを出す（毎フレーム、出したい敵の数だけ呼ぶ） */
-  showBar(id: string, pos: Vector3, hp: number, maxHp: number): void {
+  /** 敵の頭の上に HP のバーと名前を出す（毎フレーム、出したい敵の数だけ呼ぶ） */
+  showBar(id: string, pos: Vector3, hp: number, maxHp: number, name = ""): void {
     const p = this.toScreen(pos);
     let bar = this.bars.get(id);
     if (!bar) {
@@ -66,9 +74,12 @@ export class CombatOverlay {
       el.className = "enemy-hp";
       const fill = document.createElement("div");
       fill.className = "enemy-hp-fill";
-      el.appendChild(fill);
+      const label = document.createElement("div");
+      label.className = "enemy-name";
+      label.textContent = name;
+      el.append(fill, label);
       this.root.appendChild(el);
-      bar = { el, fill, frame: 0 };
+      bar = { el, fill, label, frame: 0 };
       this.bars.set(id, bar);
     }
     bar.frame = this.frame;
@@ -81,11 +92,11 @@ export class CombatOverlay {
     bar.fill.style.width = `${(100 * Math.max(0, hp)) / maxHp}%`;
   }
 
-  /** ダメージの数字を出す。mine が true なら自分の攻撃（色を変える） */
-  addDamage(pos: Vector3, damage: number, mine: boolean): void {
+  /** 浮かぶ文字（ダメージの数字など）を出す。kind で色を変える */
+  addFloat(pos: Vector3, text: string, kind: FloatKind): void {
     const el = document.createElement("div");
-    el.className = mine ? "damage-number mine" : "damage-number";
-    el.textContent = String(damage);
+    el.className = `damage-number ${kind}`;
+    el.textContent = text;
     this.root.appendChild(el);
     // 数字が重ならないよう、少し左右にずらす
     const jitter = new Vector3((Math.random() - 0.5) * 0.6, 0, (Math.random() - 0.5) * 0.6);
@@ -102,7 +113,7 @@ export class CombatOverlay {
     }
     this.numbers = this.numbers.filter((n) => {
       n.age += dt;
-      const t = n.age / COMBAT_UI.damageNumberSec;
+      const t = n.age / (n.el.classList.contains("levelup") ? COMBAT_UI.levelUpSec : COMBAT_UI.damageNumberSec);
       if (t >= 1) {
         n.el.remove();
         return false;

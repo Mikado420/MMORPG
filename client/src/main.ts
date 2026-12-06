@@ -51,7 +51,7 @@ net.onState = (state, selfId) => {
   const self = state.players.get(selfId);
   if (self) player.reconcile(self);
   remotes.onState(state, selfId, performance.now());
-  enemies.onState(state.enemies, state.hits, selfId);
+  enemies.onState(state.enemies, state.hits, selfId, performance.now());
 };
 net.onStatusChange = (status) => {
   if (status !== "online") {
@@ -78,7 +78,7 @@ engine.runRenderLoop(() => {
   scene.render();
   // 描いたあとのカメラで、HP のバーとダメージの数字の位置を合わせる
   overlay.begin();
-  enemies.update(dt, followCamera.camera.position);
+  enemies.update(performance.now(), dt, followCamera.camera.position);
   overlay.end(dt);
   loading?.remove();
   loading = null;

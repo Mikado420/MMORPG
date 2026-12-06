@@ -81,10 +81,14 @@ export const ATTACK_FX = {
 export const COMBAT_UI = {
   /** 敵の頭の上に出す HP のバーの高さ（足元から、m） */
   enemyBarHeight: 2.4,
+  /** 小さな敵（スライム・角兎）の HP のバーの高さ（足元から、m） */
+  smallEnemyBarHeight: 1.6,
   /** これより遠い敵の HP のバーは出さない（m） */
   enemyBarDistance: 40,
   /** ダメージの数字が出ている時間（秒） */
   damageNumberSec: 0.9,
+  /** レベルアップの文字が出ている時間（秒） */
+  levelUpSec: 2,
   /** ダメージの数字が上へ動く量（px） */
   damageNumberRise: 40,
   /** ダメージの数字を出す高さ（足元から、m） */
@@ -99,4 +103,45 @@ export const COMBAT_UI = {
 export const SKILL_FX = {
   slashColor: "#9FE3FF",
   thrustColor: "#FFD27A",
+} as const;
+
+/** 敵の色 */
+export const ENEMY_LOOK = {
+  slime: { body: "#6ED8A8", shine: "#F0FFF6", eye: "#1E2A24" },
+  rabbit: { body: "#C9A27A", ear: "#B98E66", horn: "#FFF3C4", eye: "#201810", tail: "#FFFFFF" },
+} as const;
+
+/** 敵の動きの見た目（当たり判定には関係しない） */
+export const ENEMY_ANIM = {
+  /** 歩くときに跳ねる速さ（1秒あたりの回数×2π）と高さ（m） */
+  slimeHopSpeed: 8,
+  slimeHopHeight: 0.22,
+  rabbitHopSpeed: 13,
+  rabbitHopHeight: 0.25,
+  /** 倒れて消えるまでの時間（秒） */
+  deathSec: 0.6,
+} as const;
+
+/** 落ちているアイテムの見た目 */
+export const DROP_LOOK = {
+  slime_jelly: "#7EE8B8",
+  rabbit_fur: "#E2CCA8",
+  beast_meat: "#B5452F",
+  bone: "#F4EEDD",
+  /** 自分で光る強さ（0〜1。目立たせるため） */
+  glow: 0.35,
+  /** 浮かぶ高さ（m）、上下に揺れる幅（m）、回る速さ（ラジアン/秒） */
+  height: 0.35,
+  bob: 0.08,
+  spin: 2,
+} as const;
+
+/** 画面のお知らせ（拾った・レベルが上がった）の見た目 */
+export const NOTICE_UI = {
+  /** お知らせを出している時間（秒） */
+  sec: 2.5,
+  /** 一度に出しておくお知らせの最大数 */
+  max: 4,
+  /** 経験値やレベルアップの文字を出す高さ（足元から、m） */
+  floatHeight: 2.3,
 } as const;

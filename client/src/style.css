@@ -318,3 +318,30 @@ body {
 #skill-bar.touch .skill-time {
   line-height: 64px;
 }
+
+/* 敵の名前（HP のバーの上） */
+.enemy-name {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  margin-bottom: 2px;
+  transform: translateX(-50%);
+  color: #fff;
+  font: bold 11px system-ui, sans-serif;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+  white-space: nowrap;
+}
+
+.damage-number.taken {
+  color: #ff5a4a;
+}
+
+.damage-number.exp {
+  color: #b9f0ff;
+  font-size: 16px;
+}
+
+.damage-number.levelup {
+  color: #ffe066;
+  font-size: 28px;
+}
