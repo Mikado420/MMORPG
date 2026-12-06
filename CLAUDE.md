@@ -34,13 +34,13 @@
 
 ## コマンド
 
-（骨組みを作ったら、実際のコマンドに合わせてこの欄を更新する）
-
-- `npm install`：依存関係を入れる
-- `npm run dev`：client と server を同時に起動
-- `npm run build`：すべてビルド
-- `npm run typecheck`：型チェック
-- `npm test`：テスト
+- `npm install`：依存関係を入れる（Node.js 22 以上）
+- `npm run dev`：client（http://localhost:5173）と server（ws://localhost:2567）を同時に起動
+- `npm run build`：shared → server → client の順にビルド（client は client/dist に出力）
+- `npm run typecheck`：3つのワークスペースすべてを型チェック
+- `npm test`：テスト（vitest。今は shared のみ）
+- 1つだけ動かすとき：`npm run dev -w server` のように `-w` を付ける
+- shared は開発中は TypeScript のまま読み込む（条件名 `source`）。server を `node` で動かすときだけ shared のビルドが要る
 
 ## コードのルール
 
