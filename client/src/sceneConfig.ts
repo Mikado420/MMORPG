@@ -1,10 +1,19 @@
 // 見た目だけに使う仮の数値（ゲームの仕組みに関わる数値は shared/ に置く）
 export const SCENE = {
-  skyColor: "#8EC5EA",
+  /** 草原らしい、柔らかな朝の空。霧は地平線に近い淡い色にして、遠くを空に溶かす */
+  skyColor: "#A8D2EE",
+  fogColor: "#D9E8EA",
   groundColor: "#5E8C46",
   groundSize: 2000,
-  fogStart: 300,
-  fogEnd: 1200,
+  fogStart: 220,
+  fogEnd: 1150,
+  /** 空からの光（上は青白く、下は草の照り返し）と、朝の低い太陽（暖かい色） */
+  skyLight: "#FFFFFF",
+  skyLightGround: "#8FA874",
+  skyLightIntensity: 0.85,
+  sunColor: "#FFE8C2",
+  sunIntensity: 0.85,
+  sunDirection: [-0.55, -0.6, 0.4],
   cameraDistance: 40,
   cameraBeta: 1.3,
 } as const;

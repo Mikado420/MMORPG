@@ -1,4 +1,6 @@
 import { LAKE_LEVEL } from "@mmorpg/shared";
+import { CITY, ROAD } from "../decor/decorConfig";
+import { cityRatio, roadDistance } from "../decor/layout";
 
 type Rgb = readonly [number, number, number];
 
@@ -13,6 +15,12 @@ const GRASS_LOW = hex("#6FA14F");
 const GRASS_HIGH = hex("#4A7A3A");
 const ROCK = hex("#8B867B");
 const SNOW = hex("#F1F4F8");
+const MEADOW_SUN = hex("#8DBB55"); // 日だまりの明るい黄緑
+const MEADOW_DEEP = hex("#5E9A4A");
+const FLOWER_TINT = hex("#9CC25C");
+const DIRT = hex("#B59A6B");
+const COBBLE = hex("#CFC9B9");
+const COBBLE_DARK = hex("#B3AD9D");
 
 function mix(a: Rgb, b: Rgb, t: number): Rgb {
   const k = Math.min(1, Math.max(0, t));
@@ -28,14 +36,25 @@ function smooth(a: number, b: number, v: number): number {
  * 高さと傾き（法線の y 成分。1 で平ら）から地面の色を決める。
  * 海岸は砂、低い所は明るい緑、高い所は暗い緑・岩・雪。
  */
-export function groundColor(height: number, normalY: number): Rgb {
+export function groundColor(height: number, normalY: number, x = 0, z = 0): Rgb {
   let c = mix(GRASS_LOW, GRASS_HIGH, smooth(30, 160, height));
+  // 草原は、明るい黄緑と少し濃い緑をゆるやかな模様で混ぜる（のっぺり見えないように）
+  const patch = 0.5 + 0.5 * Math.sin(x * 0.021 + Math.sin(z * 0.017) * 2) * Math.cos(z * 0.019 + x * 0.006);
+  const meadow = mix(MEADOW_DEEP, MEADOW_SUN, patch);
+  c = mix(c, mix(meadow, FLOWER_TINT, 0.25 * smooth(0.6, 0.9, patch)), 1 - smooth(60, 110, height));
   c = mix(SEABED, c, smooth(-2, 0, height)); // 海の底
   c = mix(SAND, c, smooth(2, 7, height)); // 浜辺
   if (height > LAKE_LEVEL - 8 && height < LAKE_LEVEL + 2) {
     c = mix(SAND, c, smooth(LAKE_LEVEL - 2, LAKE_LEVEL + 3, height)); // 湖畔
   }
   c = mix(c, ROCK, Math.max(smooth(0.9, 0.7, normalY), smooth(170, 260, height) * 0.8));
+  // 街道（土）と王都の石畳。急な斜面には敷かない
+  const flat = smooth(0.8, 0.93, normalY);
+  const road = (1 - smooth(ROAD.halfWidth * 0.6, ROAD.halfWidth, roadDistance(x, z))) * flat;
+  c = mix(c, DIRT, road * 0.9);
+  const city = 1 - smooth(CITY.pavedRatio - 0.06, CITY.pavedRatio, cityRatio(x, z));
+  const brick = 0.5 + 0.5 * Math.sin(x * 0.9) * Math.sin(z * 0.9);
+  c = mix(c, mix(COBBLE, COBBLE_DARK, brick * 0.6), city * flat);
   c = mix(c, SNOW, smooth(300, 340, height) * smooth(0.55, 0.85, normalY));
   return c;
 }

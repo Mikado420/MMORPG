@@ -43,7 +43,7 @@ export function buildChunkData(
     normals[idx * 3] = -dhx / len;
     normals[idx * 3 + 1] = ny;
     normals[idx * 3 + 2] = -dhz / len;
-    const [r, g, b] = groundColor(h, ny);
+    const [r, g, b] = groundColor(h, ny, colToWorld(col), rowToWorld(row));
     // マスごとに少しだけ明るさを変えて、のっぺり見えないようにする
     const v = 1 + (hash(col, row) - 0.5) * 0.08;
     colors[idx * 4] = r * v;
