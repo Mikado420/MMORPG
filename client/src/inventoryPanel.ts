@@ -1,12 +1,20 @@
-import { ITEM_NAMES, type InventoryEntry } from "@mmorpg/shared";
+import { ITEM_NAMES, PLAYER_NAME_MAX, sanitizeName, type InventoryEntry } from "@mmorpg/shared";
+import { isTyping } from "./input";
 
 /**
- * 持ち物の一覧（名前と個数だけ）。右上の「持ち物」ボタンか、I キーで開け閉めする。
- * 中身は server から届いた一覧をそのまま見せる
+ * 持ち物の画面（自分の名前と、持ち物の名前と個数）。右上の「持ち物」ボタンか、I キーで開け閉めする。
+ * 中身は server から届いた一覧をそのまま見せる。名前はここで変えられる（変えてよいかは server が決める）
  */
 export class InventoryPanel {
+  /** 名前を変えたいとき呼ばれる（確かめ済みの名前が渡る） */
+  onRename: (name: string) => void = () => {};
   private panel: HTMLDivElement;
   private list: HTMLUListElement;
+  private nameText: HTMLSpanElement;
+  private editBtn: HTMLButtonElement;
+  private form: HTMLFormElement;
+  private input: HTMLInputElement;
+  private error: HTMLDivElement;
   private items: readonly InventoryEntry[] = [];
 
   constructor() {
@@ -22,13 +30,37 @@ export class InventoryPanel {
     this.panel = document.createElement("div");
     this.panel.id = "bag-panel";
     this.panel.hidden = true;
-    this.panel.innerHTML = `<div class="bag-title">持ち物</div><ul class="bag-list"></ul>`;
-    this.list = this.panel.querySelector<HTMLUListElement>(".bag-list")!;
+    this.panel.innerHTML = `
+      <div class="bag-name"><span class="bag-name-text"></span><button type="button" class="bag-name-edit">名前を変える</button></div>
+      <form class="bag-rename" hidden>
+        <input type="text" maxlength="${PLAYER_NAME_MAX}" enterkeyhint="done" autocomplete="off" />
+        <div class="bag-rename-buttons"><button type="submit">決定</button><button type="button" class="bag-rename-cancel">やめる</button></div>
+        <div class="bag-rename-error"></div>
+      </form>
+      <div class="bag-title">持ち物</div><ul class="bag-list"></ul>`;
+    const q = <T extends Element>(sel: string) => this.panel.querySelector<T>(sel)!;
+    this.list = q<HTMLUListElement>(".bag-list");
+    this.nameText = q<HTMLSpanElement>(".bag-name-text");
+    this.editBtn = q<HTMLButtonElement>(".bag-name-edit");
+    this.form = q<HTMLFormElement>(".bag-rename");
+    this.input = q<HTMLInputElement>(".bag-rename input");
+    this.error = q<HTMLDivElement>(".bag-rename-error");
     document.body.append(btn, this.panel);
 
-    window.addEventListener("keydown", (e) => {
-      if (e.code === "KeyI" && !e.repeat) this.toggle();
+    this.editBtn.addEventListener("click", () => this.startEdit());
+    q<HTMLButtonElement>(".bag-rename-cancel").addEventListener("click", () => this.endEdit());
+    this.form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      this.submit();
     });
+    this.input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") this.endEdit();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "KeyI" && !e.repeat && !isTyping(e)) this.toggle();
+    });
+    this.setName("", false);
     this.render();
   }
 
@@ -42,8 +74,48 @@ export class InventoryPanel {
     this.render();
   }
 
+  /** 自分の名前を出す。online でないときは名前を変えられない */
+  setName(name: string, online: boolean): void {
+    this.nameText.textContent = name || "（オフライン）";
+    if (!online) this.endEdit();
+    this.editBtn.hidden = !online || !this.form.hidden;
+  }
+
   toggle(): void {
     this.panel.hidden = !this.panel.hidden;
+    if (this.panel.hidden) {
+      this.endEdit();
+    } else if (document.pointerLockElement) {
+      // ボタンを押せるように、視点の固定を外す
+      document.exitPointerLock();
+    }
+  }
+
+  private startEdit(): void {
+    this.form.hidden = false;
+    this.editBtn.hidden = true;
+    this.error.textContent = "";
+    this.input.value = this.nameText.textContent ?? "";
+    this.input.focus();
+    this.input.select();
+  }
+
+  private endEdit(): void {
+    if (this.form.hidden) return;
+    this.form.hidden = true;
+    this.editBtn.hidden = false;
+    this.input.blur();
+  }
+
+  private submit(): void {
+    const name = sanitizeName(this.input.value);
+    if (!name) {
+      this.error.textContent = `1〜${PLAYER_NAME_MAX}文字で入力してください`;
+      return;
+    }
+    this.onRename(name);
+    this.nameText.textContent = name;
+    this.endEdit();
   }
 
   private render(): void {

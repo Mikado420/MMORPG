@@ -13,6 +13,7 @@ import { LocalPlayer } from "./localPlayer";
 import { Network } from "./net/network";
 import { resolveServerUrl } from "./net/serverUrl";
 import { RemotePlayers } from "./remotePlayers";
+import { NameTags } from "./nameTags";
 import { Notices } from "./notices";
 import { createEmptyScene } from "./scene";
 import { Terrain } from "./terrain/terrain";
@@ -55,6 +56,7 @@ const followCamera = new FollowCamera(scene, player.position);
 const hud = new Hud();
 const skillButtons = new SkillButtons(input);
 const inventory = new InventoryPanel();
+const nameTags = new NameTags(overlay);
 const notices = new Notices();
 // プレイヤーの足元の位置（受けたダメージや、レベルアップの表示に使う）
 const footOf = (id: string): Vector3 | null => {
@@ -77,7 +79,10 @@ net.onState = (state, selfId) => {
   feedback.onState(state, selfId);
 };
 net.onInventory = (items) => inventory.set(items);
+net.onNames = () => inventory.setName(net.selfName, net.online);
+inventory.onRename = (name) => net.rename(name);
 net.onStatusChange = (status) => {
+  inventory.setName(net.selfName, status === "online");
   if (status !== "online") {
     remotes.clear();
     enemies.clear();
@@ -110,6 +115,13 @@ engine.runRenderLoop(() => {
   overlay.begin();
   enemies.update(now, dt, followCamera.camera.position);
   overlay.end(dt);
+  // 頭の上の名前（自分とほかの人）
+  nameTags.begin();
+  for (const [id, name] of net.names) {
+    const foot = footOf(id);
+    if (foot) nameTags.show(id, foot, name, id === net.selfId, followCamera.camera.position);
+  }
+  nameTags.end();
   loading?.remove();
   loading = null;
 });

@@ -407,6 +407,59 @@ body {
   display: none;
 }
 
+.bag-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-weight: bold;
+  pointer-events: auto;
+}
+
+.bag-name button,
+.bag-rename button {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(90, 70, 40, 0.9);
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+}
+
+.bag-name button[hidden],
+.bag-rename[hidden] {
+  display: none;
+}
+
+.bag-rename {
+  margin: 0 0 8px;
+  pointer-events: auto;
+}
+
+.bag-rename input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  /* 16px 未満だと、スマホ（iOS）が入力のたびに画面を拡大してしまう */
+  font: 16px system-ui, sans-serif;
+}
+
+.bag-rename-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.bag-rename-error {
+  color: #ff9a8a;
+  font-size: 12px;
+}
+
 .bag-title {
   margin-bottom: 4px;
   font-weight: bold;
@@ -490,4 +543,28 @@ body {
 
 #death-screen[hidden] {
   display: none;
+}
+
+/* プレイヤーの頭の上の名前 */
+#name-tags {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.name-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #cfe6ff;
+  font: bold 13px system-ui, sans-serif;
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+  white-space: nowrap;
+}
+
+.name-tag.self {
+  color: #fff3c4;
 }

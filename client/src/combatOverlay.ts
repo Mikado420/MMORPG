@@ -52,7 +52,7 @@ export class CombatOverlay {
   /**
    * 3D の位置を画面の位置（CSS の px）に直す。カメラの後ろなら null
    */
-  private toScreen(pos: Vector3): { x: number; y: number } | null {
+  toScreen(pos: Vector3): { x: number; y: number } | null {
     const engine = this.scene.getEngine();
     const w = engine.getRenderWidth();
     const h = engine.getRenderHeight();

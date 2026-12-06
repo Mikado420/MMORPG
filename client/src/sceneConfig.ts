@@ -102,6 +102,10 @@ export const COMBAT_UI = {
   damageNumberRise: 40,
   /** ダメージの数字を出す高さ（足元から、m） */
   damageNumberHeight: 2.0,
+  /** プレイヤーの頭の上に出す名前の高さ（足元から、m） */
+  nameTagHeight: 2.25,
+  /** これより遠いプレイヤーの名前は出さない（m） */
+  nameTagDistance: 40,
   /** 当たったときに敵が揺れる時間（秒） */
   hitShakeSec: 0.25,
   /** HP が 0 になった敵が倒れる角度（ラジアン） */

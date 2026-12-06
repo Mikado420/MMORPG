@@ -17,6 +17,8 @@ export class InputState {
 
   constructor(canvas: HTMLCanvasElement) {
     window.addEventListener("keydown", (e) => {
+      // 名前の入力欄などで文字を打っているときは、キャラを動かさない
+      if (isTyping(e)) return;
       if (e.code === "Space") {
         e.preventDefault();
         if (!e.repeat) this.dodgeQueued = true;
@@ -118,6 +120,12 @@ export class InputState {
     this.dragY = 0;
     return r;
   }
+}
+
+/** 文字の入力欄に打っている最中のキーか */
+export function isTyping(e: KeyboardEvent): boolean {
+  const t = e.target;
+  return t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement;
 }
 
 function clamp(v: number): number {
