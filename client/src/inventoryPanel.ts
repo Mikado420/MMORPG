@@ -1,4 +1,5 @@
 import { ITEM_NAMES, PLAYER_NAME_MAX, sanitizeName, type InventoryEntry } from "@mmorpg/shared";
+import { EquipmentList } from "./equipmentList";
 import { isTyping } from "./input";
 
 /**
@@ -8,6 +9,8 @@ import { isTyping } from "./input";
 export class InventoryPanel {
   /** 名前を変えたいとき呼ばれる（確かめ済みの名前が渡る） */
   onRename: (name: string) => void = () => {};
+  /** 装備の部分（着ける・外す） */
+  readonly equipment = new EquipmentList();
   private panel: HTMLDivElement;
   private list: HTMLUListElement;
   private nameText: HTMLSpanElement;
@@ -37,6 +40,7 @@ export class InventoryPanel {
         <div class="bag-rename-buttons"><button type="submit">決定</button><button type="button" class="bag-rename-cancel">やめる</button></div>
         <div class="bag-rename-error"></div>
       </form>
+      <div class="bag-equip"></div>
       <div class="bag-title">持ち物</div><ul class="bag-list"></ul>`;
     const q = <T extends Element>(sel: string) => this.panel.querySelector<T>(sel)!;
     this.list = q<HTMLUListElement>(".bag-list");
@@ -45,6 +49,7 @@ export class InventoryPanel {
     this.form = q<HTMLFormElement>(".bag-rename");
     this.input = q<HTMLInputElement>(".bag-rename input");
     this.error = q<HTMLDivElement>(".bag-rename-error");
+    q<HTMLDivElement>(".bag-equip").appendChild(this.equipment.el);
     document.body.append(btn, this.panel);
 
     this.editBtn.addEventListener("click", () => this.startEdit());

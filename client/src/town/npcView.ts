@@ -7,6 +7,7 @@ import { lerpAngle } from "../playerMesh";
 import type { Terrain } from "../terrain/terrain";
 import type { TownLabel } from "./buildingMesh";
 import { createNpcMesh } from "./npcMesh";
+import { EnhanceUi } from "./enhanceUi";
 import { TalkUi } from "./talkUi";
 
 /** NPC 1人ぶんの動き（見た目だけ。サーバーでは動かさない） */
@@ -33,6 +34,8 @@ export class NpcView {
   private talking: Npc | null = null;
   private line = 0;
   private ui = new TalkUi();
+  /** 鍛冶屋の親方に話しかけると開く、装備の強化の画面 */
+  readonly enhance = new EnhanceUi();
 
   constructor(scene: Scene, private terrain: Terrain, private labels: TownLabel[], quality: number) {
     for (const def of pickByQuality(NPCS, quality)) {
@@ -61,6 +64,8 @@ export class NpcView {
     return best;
   }
 
+  /** 強化の画面を開いている相手（離れたら閉じる） */
+  private enhanceNpc: Npc | null = null;
   private px = 0;
   private pz = 0;
 
@@ -77,6 +82,10 @@ export class NpcView {
     this.talking = n;
     this.line = 0;
     this.showLine();
+    if (n.def.role === "smith") {
+      this.enhanceNpc = n;
+      this.enhance.show();
+    }
   }
 
   private showLine(): void {
@@ -95,7 +104,12 @@ export class NpcView {
     this.px = player.x;
     this.pz = player.z;
     if (this.talking && (this.talking.x - player.x) ** 2 + (this.talking.z - player.z) ** 2 > NPC_CONFIG.closeRange ** 2) this.close();
-    for (const n of this.npcs) this.step(n, dt, n === this.talking ? player : null);
+    const e = this.enhanceNpc;
+    if (e && (e.x - player.x) ** 2 + (e.z - player.z) ** 2 > NPC_CONFIG.closeRange ** 2) {
+      this.enhance.hide();
+      this.enhanceNpc = null;
+    }
+    for (const n of this.npcs) this.step(n, dt, n === this.talking || n === e ? player : null);
     if (!this.talking) this.ui.setPrompt(this.nearest(player.x, player.z)?.def.name ?? null);
   }
 

@@ -638,3 +638,92 @@ body {
     line-height: 1.4;
   }
 }
+
+/* 装備（持ち物の画面の中） */
+.bag-equip {
+  pointer-events: auto;
+}
+
+.equip-stats {
+  color: #ffe9a8;
+  font-size: 13px;
+}
+
+.equip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.equip-row button,
+#enhance-box button {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(90, 70, 40, 0.9);
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+}
+
+#enhance-box button:disabled {
+  opacity: 0.4;
+}
+
+/* 鍛冶屋の親方の、装備の強化 */
+#enhance-box {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: min(440px, 56vw);
+  padding: 8px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 10px;
+  background: rgba(35, 22, 12, 0.88);
+  color: #fff;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+#enhance-box[hidden] {
+  display: none;
+}
+
+.enhance-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  font-weight: bold;
+  color: #ffd9a0;
+}
+
+.enhance-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.enhance-sub {
+  color: #cdb;
+  font-size: 12px;
+}
+
+.enhance-msg {
+  min-height: 1.4em;
+  font-size: 13px;
+}
+
+.enhance-msg.ok {
+  color: #ffe066;
+}
+
+.enhance-msg.ng,
+.enhance-msg.err {
+  color: #ff9a8a;
+}

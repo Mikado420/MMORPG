@@ -6,6 +6,9 @@ import {
   WS_PATH,
   WorldStateCache,
   type ClientMessage,
+  type EnhanceResultMessage,
+  type EquipmentView,
+  type EquipSlot,
   type InventoryEntry,
   type PlayerInput,
   type ServerMessage,
@@ -32,6 +35,10 @@ export class Network {
   onState: (state: WorldStateView, selfId: string) => void = () => {};
   /** 自分の持ち物の一覧が届いたときに呼ばれる */
   onInventory: (items: readonly InventoryEntry[]) => void = () => {};
+  /** 自分の装備が届いたときに呼ばれる */
+  onEquipment: (view: EquipmentView) => void = () => {};
+  /** 強化の結果が届いたときに呼ばれる */
+  onEnhanceResult: (result: EnhanceResultMessage) => void = () => {};
   /** 部屋にいる人の名前の一覧が届いたときに呼ばれる */
   onNames: (names: ReadonlyMap<string, string>) => void = () => {};
   /** 部屋にいる人の名前（id → 名前） */
@@ -79,6 +86,10 @@ export class Network {
         this.onState(this.cache.apply(msg), this.selfId);
       } else if (msg.type === "inventory") {
         this.onInventory(msg.items);
+      } else if (msg.type === "equipment") {
+        this.onEquipment(msg);
+      } else if (msg.type === "enhanceResult") {
+        this.onEnhanceResult(msg);
       } else if (msg.type === "names") {
         this.names = new Map(msg.names.map((n) => [n.id, n.name]));
         this.onNames(this.names);
@@ -100,6 +111,19 @@ export class Network {
   /** 名前を変えたいと server に伝える（確かめ済みの名前を渡す） */
   rename(name: string): void {
     if (this.online) this.send({ type: "rename", name });
+  }
+
+  /** 装備を着ける（袋の index 番目）・外す・強化する。やってよいか・結果は server が決める */
+  equip(index: number): void {
+    if (this.online) this.send({ type: "equip", index });
+  }
+
+  unequip(slot: EquipSlot): void {
+    if (this.online) this.send({ type: "unequip", slot });
+  }
+
+  enhance(slot: EquipSlot): void {
+    if (this.online) this.send({ type: "enhance", slot });
   }
 
   /** 入力をためておき、一定間隔（INPUT_SEND_INTERVAL_MS）でまとめて送る */

@@ -83,12 +83,25 @@ net.onState = (state, selfId) => {
   drops.onState(state.drops);
   feedback.onState(state, selfId);
 };
-net.onInventory = (items) => inventory.set(items);
+net.onInventory = (items) => {
+  inventory.set(items);
+  npcs.enhance.setItems(items);
+};
+net.onEquipment = (view) => {
+  inventory.equipment.set(view);
+  npcs.enhance.setEquipment(view);
+};
+net.onEnhanceResult = (r) => npcs.enhance.showResult(r);
+inventory.equipment.onEquip = (i) => net.equip(i);
+inventory.equipment.onUnequip = (slot) => net.unequip(slot);
+npcs.enhance.onEnhance = (slot) => net.enhance(slot);
 net.onNames = () => inventory.setName(net.selfName, net.online);
 inventory.onRename = (name) => net.rename(name);
 net.onStatusChange = (status) => {
   inventory.setName(net.selfName, status === "online");
   if (status !== "online") {
+    inventory.equipment.set(null);
+    npcs.enhance.hide();
     remotes.clear();
     enemies.clear();
     drops.clear();
