@@ -1,3 +1,4 @@
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { PLAYER_HEIGHT, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type SkillId, type WorldStateView } from "@mmorpg/shared";
@@ -109,6 +110,14 @@ export class RemotePlayers {
       remote.swing.update(dt);
       remote.skillFx.update(dt);
     }
+  }
+
+  /** その人の、今見えている足元の位置（いなければ null） */
+  footOf(id: string): Vector3 | null {
+    const remote = this.remotes.get(id);
+    if (!remote) return null;
+    const p = remote.mesh.position;
+    return new Vector3(p.x, p.y - PLAYER_HEIGHT / 2, p.z);
   }
 
   /** 全員を消す（切断したとき） */

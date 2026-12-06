@@ -30,7 +30,8 @@ export class Network {
   /** 自分の持ち物の一覧が届いたときに呼ばれる */
   onInventory: (items: readonly InventoryEntry[]) => void = () => {};
   private ws: WebSocket | null = null;
-  private selfId = "";
+  /** 自分の id（入室するまでは空） */
+  selfId = "";
   /** まだ送っていない入力（まとめて送る） */
   private outbox: PlayerInput[] = [];
   private lastFlushAt = 0;

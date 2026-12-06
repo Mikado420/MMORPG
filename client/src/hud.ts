@@ -1,6 +1,7 @@
+import { expToNext, MAX_LEVEL } from "@mmorpg/shared";
 import type { NetStatus } from "./net/network";
 
-/** 画面左上の、接続の状態と自分の HP の表示 */
+/** 画面左上の、接続の状態と、自分の HP・MP・レベルと経験値の表示 */
 export class Hud {
   private el: HTMLDivElement;
   private text = "";
@@ -10,6 +11,9 @@ export class Hud {
   private mpFill: HTMLDivElement;
   private mpText: HTMLDivElement;
   private mpLabel = "";
+  private expFill: HTMLDivElement;
+  private expText: HTMLDivElement;
+  private expLabel = "";
 
   constructor() {
     this.el = document.createElement("div");
@@ -29,6 +33,13 @@ export class Hud {
     document.body.appendChild(mp);
     this.mpFill = mp.querySelector<HTMLDivElement>("#self-mp-fill")!;
     this.mpText = mp.querySelector<HTMLDivElement>("#self-mp-text")!;
+
+    const exp = document.createElement("div");
+    exp.id = "self-exp";
+    exp.innerHTML = `<div id="self-exp-fill"></div><div id="self-exp-text"></div>`;
+    document.body.appendChild(exp);
+    this.expFill = exp.querySelector<HTMLDivElement>("#self-exp-fill")!;
+    this.expText = exp.querySelector<HTMLDivElement>("#self-exp-text")!;
   }
 
   show(status: NetStatus, playerCount: number): void {
@@ -52,6 +63,16 @@ export class Hud {
     this.mpLabel = text;
     this.mpText.textContent = text;
     this.mpFill.style.width = `${(100 * Math.max(0, mp)) / maxMp}%`;
+  }
+
+  /** 自分のレベルと経験値のバー */
+  showLevel(level: number, exp: number): void {
+    const need = expToNext(level);
+    const text = level >= MAX_LEVEL ? `Lv ${level}（最大）` : `Lv ${level}　EXP ${exp} / ${need}`;
+    if (text === this.expLabel) return;
+    this.expLabel = text;
+    this.expText.textContent = text;
+    this.expFill.style.width = need > 0 ? `${(100 * exp) / need}%` : "100%";
   }
 
   private set(text: string): void {

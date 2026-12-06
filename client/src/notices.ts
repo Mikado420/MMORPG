@@ -1,0 +1,23 @@
+import { NOTICE_UI } from "./sceneConfig";
+
+/** 画面の上の真ん中に、短いお知らせを出す（アイテムを拾った、レベルが上がった など） */
+export class Notices {
+  private root: HTMLDivElement;
+
+  constructor() {
+    this.root = document.createElement("div");
+    this.root.id = "notices";
+    document.body.appendChild(this.root);
+  }
+
+  /** お知らせを出す。big なら大きく目立たせる */
+  show(text: string, big = false): void {
+    const el = document.createElement("div");
+    el.className = big ? "notice big" : "notice";
+    el.textContent = text;
+    this.root.appendChild(el);
+    while (this.root.childElementCount > NOTICE_UI.max) this.root.firstElementChild?.remove();
+    el.style.animationDuration = `${NOTICE_UI.sec}s`;
+    el.addEventListener("animationend", () => el.remove());
+  }
+}

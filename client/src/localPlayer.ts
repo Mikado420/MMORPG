@@ -48,6 +48,9 @@ export class LocalPlayer {
   /** HP（サーバーから届いた値。つながっていないときは最大値のまま） */
   hp = SWORDSMAN_STATS.maxHp;
   maxHp = SWORDSMAN_STATS.maxHp;
+  /** レベルと経験値（サーバーから届いた値） */
+  level = 1;
+  exp = 0;
 
   /** MP と、スキルの待ち時間の残り（予測の値。表示に使う） */
   get mp(): number {
@@ -132,6 +135,8 @@ export class LocalPlayer {
   reconcile(server: PlayerStateView): void {
     this.hp = server.hp;
     this.maxHp = server.maxHp;
+    this.level = server.level;
+    this.exp = server.exp;
     const ack = server.lastSeq ?? 0;
     while (this.pending.length > 0 && this.pending[0]!.seq <= ack) this.pending.shift();
 

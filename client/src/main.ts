@@ -1,13 +1,19 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { PLAYER_HEIGHT } from "@mmorpg/shared";
 import { CombatOverlay } from "./combatOverlay";
+import { DropView } from "./dropView";
 import { EnemyView } from "./enemyView";
+import { Feedback } from "./feedback";
 import { FollowCamera } from "./followCamera";
 import { Hud } from "./hud";
 import { InputState } from "./input";
+import { InventoryPanel } from "./inventoryPanel";
 import { LocalPlayer } from "./localPlayer";
 import { Network } from "./net/network";
 import { resolveServerUrl } from "./net/serverUrl";
 import { RemotePlayers } from "./remotePlayers";
+import { Notices } from "./notices";
 import { createEmptyScene } from "./scene";
 import { Terrain } from "./terrain/terrain";
 import { loadHeightmap } from "./terrain/heightmap";
@@ -36,6 +42,7 @@ const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
 
 const overlay = new CombatOverlay(scene);
 const enemies = new EnemyView(scene, terrain, overlay);
+const drops = new DropView(scene, terrain);
 const player = new LocalPlayer(scene, terrain, () => enemies.targets());
 const remotes = new RemotePlayers(scene, terrain);
 // 先にキャラを地面の高さに置いてからカメラを作る（カメラが地面の下から始まらないように）
@@ -43,20 +50,35 @@ player.update(0, input, -Math.PI / 2, null);
 const followCamera = new FollowCamera(scene, player.position);
 const hud = new Hud();
 const skillButtons = new SkillButtons(input);
+const inventory = new InventoryPanel();
+const notices = new Notices();
+// プレイヤーの足元の位置（受けたダメージや、レベルアップの表示に使う）
+const footOf = (id: string): Vector3 | null => {
+  if (id !== net.selfId) return remotes.footOf(id);
+  const p = player.position;
+  return new Vector3(p.x, p.y - PLAYER_HEIGHT / 2, p.z);
+};
+const feedback = new Feedback(overlay, notices, footOf);
 terrain.prepare(player.position.x, player.position.z);
 
 // サーバーとの接続（接続先がなければ1人で動かす）
 const net = new Network();
 net.onState = (state, selfId) => {
+  const now = performance.now();
   const self = state.players.get(selfId);
   if (self) player.reconcile(self);
-  remotes.onState(state, selfId, performance.now());
-  enemies.onState(state.enemies, state.hits, selfId, performance.now());
+  remotes.onState(state, selfId, now);
+  enemies.onState(state.enemies, state.hits, selfId, now);
+  drops.onState(state.drops);
+  feedback.onState(state, selfId);
 };
+net.onInventory = (items) => inventory.set(items);
 net.onStatusChange = (status) => {
   if (status !== "online") {
     remotes.clear();
     enemies.clear();
+    drops.clear();
+    feedback.clear();
   }
 };
 const serverUrl = resolveServerUrl();
@@ -68,17 +90,20 @@ engine.runRenderLoop(() => {
   // 一時停止などで大きく飛ばないよう、1フレームの経過時間に上限をつける
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
   player.update(dt, input, followCamera.alpha, net.online ? sendInput : null);
-  remotes.update(performance.now(), dt);
+  const now = performance.now();
+  remotes.update(now, dt);
+  drops.update(dt);
   followCamera.update(dt, input, player.position);
   terrain.update(followCamera.camera.position.x, followCamera.camera.position.z);
   hud.show(net.status, remotes.count + 1);
   hud.showHp(player.hp, player.maxHp);
   hud.showMp(player.mp, player.maxMp);
+  hud.showLevel(player.level, player.exp);
   skillButtons.update(player.slashCooldownLeft, player.thrustCooldownLeft, player.mp);
   scene.render();
   // 描いたあとのカメラで、HP のバーとダメージの数字の位置を合わせる
   overlay.begin();
-  enemies.update(performance.now(), dt, followCamera.camera.position);
+  enemies.update(now, dt, followCamera.camera.position);
   overlay.end(dt);
   loading?.remove();
   loading = null;

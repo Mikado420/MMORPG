@@ -319,6 +319,34 @@ body {
   line-height: 64px;
 }
 
+/* 自分のレベルと経験値 */
+#self-exp {
+  position: fixed;
+  top: 78px;
+  left: 8px;
+  width: 180px;
+  height: 14px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#self-exp-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(#f3d56b, #c99a22);
+}
+
+#self-exp-text {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  font: bold 11px/14px system-ui, sans-serif;
+  text-align: center;
+  text-shadow: 0 0 2px #000;
+}
+
 /* 敵の名前（HP のバーの上） */
 .enemy-name {
   position: absolute;
@@ -344,4 +372,102 @@ body {
 .damage-number.levelup {
   color: #ffe066;
   font-size: 28px;
+}
+
+/* 持ち物 */
+#bag-btn {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  padding: 6px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+  background: rgba(60, 40, 20, 0.6);
+  color: #fff;
+  font: bold 14px system-ui, sans-serif;
+  touch-action: none;
+}
+
+#bag-panel {
+  position: fixed;
+  top: 48px;
+  right: 8px;
+  z-index: 6;
+  min-width: 180px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(20, 15, 10, 0.8);
+  color: #fff;
+  font: 14px/1.6 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+#bag-panel[hidden] {
+  display: none;
+}
+
+.bag-title {
+  margin-bottom: 4px;
+  font-weight: bold;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.bag-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bag-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.bag-empty {
+  color: #bbb;
+}
+
+/* お知らせ（拾った・レベルが上がった） */
+#notices {
+  position: fixed;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.notice {
+  padding: 3px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font: bold 14px system-ui, sans-serif;
+  white-space: nowrap;
+  animation: notice-fade linear forwards;
+}
+
+.notice.big {
+  color: #ffe066;
+  font-size: 22px;
+}
+
+@keyframes notice-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  10%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
 }
