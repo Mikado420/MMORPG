@@ -1,0 +1,40 @@
+import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { Scene } from "@babylonjs/core/scene";
+import type { InputState } from "./input";
+import { CAMERA } from "./sceneConfig";
+
+/** キャラを追いかける三人称カメラ。回転は InputState のドラッグで行う */
+export class FollowCamera {
+  readonly camera: ArcRotateCamera;
+
+  constructor(scene: Scene, start: Vector3) {
+    this.camera = new ArcRotateCamera(
+      "camera",
+      -Math.PI / 2,
+      CAMERA.beta,
+      CAMERA.distance,
+      start.add(new Vector3(0, CAMERA.targetHeight, 0)),
+      scene,
+    );
+    // 操作は自前で行うので、Babylon 標準の操作は付けない
+    this.camera.inputs.clear();
+  }
+
+  get alpha(): number {
+    return this.camera.alpha;
+  }
+
+  update(dt: number, input: InputState, followPos: Vector3): void {
+    const drag = input.consumeDrag();
+    this.camera.alpha -= drag.x * CAMERA.rotateSpeed;
+    this.camera.beta = Math.min(
+      CAMERA.maxBeta,
+      Math.max(CAMERA.minBeta, this.camera.beta - drag.y * CAMERA.rotateSpeed),
+    );
+
+    const goal = new Vector3(followPos.x, followPos.y + CAMERA.targetHeight, followPos.z);
+    const t = 1 - Math.exp(-CAMERA.followSharpness * dt);
+    this.camera.target = Vector3.Lerp(this.camera.target, goal, t);
+  }
+}

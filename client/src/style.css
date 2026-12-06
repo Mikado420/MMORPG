@@ -15,3 +15,34 @@ body {
   outline: none;
   touch-action: none;
 }
+
+#touch-controls button {
+  position: fixed;
+  width: 64px;
+  height: 64px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 22px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#touch-controls .pad button {
+  left: calc(16px + var(--x) * 64px);
+  bottom: calc(16px + var(--y) * 64px);
+}
+#touch-controls .up { --x: 1; --y: 2; }
+#touch-controls .left { --x: 0; --y: 1; }
+#touch-controls .right { --x: 2; --y: 1; }
+#touch-controls .down { --x: 1; --y: 0; }
+
+#dodge-btn {
+  right: 24px;
+  bottom: 24px;
+  width: 80px !important;
+  height: 80px !important;
+  font-size: 18px !important;
+}
