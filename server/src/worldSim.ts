@@ -8,6 +8,11 @@ import {
   SPAWN_RADIUS,
   SPAWN_X,
   SPAWN_Z,
+  ENHANCE_RANGE_SLACK,
+  NPCS,
+  NPC_CONFIG,
+  PLAZA_X,
+  PLAZA_Z,
   SKILL_DEFS,
   SLASH_HITS,
   SLASH_HIT_INTERVAL,
@@ -20,6 +25,9 @@ import {
   tryStartAttack,
   tryStartSkill,
   type DropSnapshot,
+  type EnhanceOutcome,
+  type EquipSlot,
+  type EquipmentView,
   type EnemySnapshot,
   type EnemySpawn,
   type HitEvent,
@@ -32,7 +40,11 @@ import { Drops, type Picker } from "./drops.js";
 import { Enemies, type EnemySim } from "./enemies.js";
 import { PlayerProgress } from "./playerProgress.js";
 import { markCombat, regenerate, respawn, tickDead } from "./playerVitals.js";
-import { createPlayerSim, playerSnapshot, type PlayerSim } from "./playerSim.js";
+import { createPlayerSim, playerSnapshot, statsWithEquipment, type PlayerSim } from "./playerSim.js";
+
+function isEquipSlot(v: unknown): v is EquipSlot {
+  return v === "weapon" || v === "armor";
+}
 
 /** テストで変えたいときだけ渡すもの */
 export interface WorldSimOptions {
@@ -56,6 +68,9 @@ export class WorldSim {
   private pickups: PickupEvent[] = [];
   /** 持ち物が変わったプレイヤー（本人に一覧を送り直す） */
   private inventoryDirty = new Set<string>();
+  /** 装備が変わったプレイヤー（本人に装備を送り直す） */
+  private equipmentDirty = new Set<string>();
+  private rng: () => number;
   /** 入室・退室・名前の変更があった（全員に名前の一覧を送り直す） */
   private namesDirty = false;
   /** 計算した回数 */
@@ -67,6 +82,7 @@ export class WorldSim {
     options: WorldSimOptions = {},
   ) {
     const rng = options.rng ?? Math.random;
+    this.rng = rng;
     this.enemies = new Enemies(options.spawns, rng);
     this.drops = new Drops(this.walkable, rng);
   }
@@ -89,6 +105,7 @@ export class WorldSim {
     const spot = at ?? this.spawnPoint();
     this.players.set(id, createPlayerSim(spot.x, spot.z, progress));
     this.inventoryDirty.add(id);
+    this.equipmentDirty.add(id);
     this.namesDirty = true;
   }
 
@@ -108,7 +125,56 @@ export class WorldSim {
   removePlayer(id: string): void {
     if (!this.players.delete(id)) return;
     this.inventoryDirty.delete(id);
+    this.equipmentDirty.delete(id);
     this.namesDirty = true;
+  }
+
+  /** 袋の index 番目の装備を着ける。攻撃力・防御力はすぐ変わる */
+  equip(id: string, index: unknown): void {
+    const sim = this.players.get(id);
+    if (sim && typeof index === "number" && sim.progress.equip(index)) this.equipmentChanged(id, sim);
+  }
+
+  /** 装備を外す */
+  unequip(id: string, slot: unknown): void {
+    const sim = this.players.get(id);
+    if (sim && isEquipSlot(slot) && sim.progress.unequip(slot)) this.equipmentChanged(id, sim);
+  }
+
+  /** 鍛冶屋の親方の近くで、着けている装備を強化する。結果を返す（頼んだ人にだけ知らせる） */
+  enhance(id: string, slot: unknown): EnhanceOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim || !isEquipSlot(slot) || sim.hp <= 0) return null;
+    if (!this.nearSmith(sim.move.x, sim.move.z)) return { ok: false, reason: "far" };
+    const out = sim.progress.enhance(slot, this.rng());
+    if (out.ok) {
+      this.inventoryDirty.add(id);
+      this.equipmentChanged(id, sim);
+    }
+    return out;
+  }
+
+  /** 鍛冶屋の親方に話しかけられる距離にいるか（歩いてずれるぶんを少し許す） */
+  private nearSmith(x: number, z: number): boolean {
+    const smith = NPCS.find((n) => n.role === "smith");
+    if (!smith) return false;
+    return Math.hypot(PLAZA_X + smith.dx - x, PLAZA_Z + smith.dz - z) <= NPC_CONFIG.talkRange + ENHANCE_RANGE_SLACK;
+  }
+
+  private equipmentChanged(id: string, sim: PlayerSim): void {
+    sim.stats = statsWithEquipment(sim.progress);
+    this.equipmentDirty.add(id);
+  }
+
+  /** 前回呼んでから装備が変わった人と、その装備を取り出す */
+  takeEquipmentUpdates(): Array<[string, EquipmentView]> {
+    const list: Array<[string, EquipmentView]> = [];
+    for (const id of this.equipmentDirty) {
+      const sim = this.players.get(id);
+      if (sim) list.push([id, sim.progress.equipmentView()]);
+    }
+    this.equipmentDirty.clear();
+    return list;
   }
 
   /** 名前を変える（確かめ済みの名前を渡す） */

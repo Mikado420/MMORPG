@@ -8,6 +8,7 @@ import {
   WORLD_ROOM_MAX_CLIENTS,
   isSaveToken,
   sanitizeName,
+  type EquipSlot,
   type ServerMessage,
 } from "@mmorpg/shared";
 import { NetStats } from "./netStats";
@@ -108,7 +109,13 @@ export class WorldRoom extends DurableObject {
     if (!this.sim.has(id)) this.join(ws, id, token, this.loadProgress(token) ?? new PlayerProgress());
 
     if (msg?.type === "input") this.sim.receiveInputs(id, msg.inputs);
-    else if (msg?.type === "rename") {
+    else if (msg?.type === "equip") this.sim.equip(id, (msg as { index?: unknown }).index);
+    else if (msg?.type === "unequip") this.sim.unequip(id, (msg as { slot?: unknown }).slot);
+    else if (msg?.type === "enhance") {
+      const slot = (msg as { slot?: unknown }).slot;
+      const out = this.sim.enhance(id, slot);
+      if (out) this.send(ws, { type: "enhanceResult", slot: slot as EquipSlot, ...out });
+    } else if (msg?.type === "rename") {
       const name = sanitizeName(msg.name);
       if (name) this.sim.rename(id, name);
     }
@@ -265,13 +272,18 @@ export class WorldRoom extends DurableObject {
       if (msg) this.send(ws, msg);
     }
     this.netStats.tick(Date.now(), sockets.length);
-    // 持ち物が変わった人には、本人にだけ一覧を送る
-    const updates = this.sim.takeInventoryUpdates();
-    if (updates.length === 0) return;
+    // 持ち物・装備が変わった人には、本人にだけ送る
+    const inventory = this.sim.takeInventoryUpdates();
+    const equipment = this.sim.takeEquipmentUpdates();
+    if (inventory.length === 0 && equipment.length === 0) return;
     const byId = new Map(sockets.map((ws) => [this.attachmentOf(ws)?.id, ws]));
-    for (const [id, items] of updates) {
+    for (const [id, items] of inventory) {
       const ws = byId.get(id);
       if (ws) this.send(ws, { type: "inventory", items });
+    }
+    for (const [id, view] of equipment) {
+      const ws = byId.get(id);
+      if (ws) this.send(ws, { type: "equipment", ...view });
     }
   }
 

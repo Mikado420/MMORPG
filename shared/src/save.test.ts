@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  EQUIP_MAX_PLUS,
   EQUIP_MAX_QUALITY,
+  MAX_GEAR_BAG,
+  starterEquipment,
   MAX_ITEM_STACK,
   MAX_LEVEL,
   PLAYER_NAME_MAX,
@@ -31,7 +34,9 @@ describe("保存データ", () => {
     expect(loaded.jobs.swordsman).toEqual({ level: 3, exp: 7 });
     expect(loaded.jobs.mage).toEqual({ level: 1, exp: 0 });
     expect(loaded.items).toEqual([{ item: "rabbit_fur", count: 2 }]);
-    expect(loaded.equipment).toEqual({ weapon: null, armor: null });
+    expect(loaded.equipment).toEqual(starterEquipment());
+    expect(loaded.gear).toEqual([]);
+    expect(loaded.enhanceFails).toBe(0);
     expect(loaded.crafts.smithing).toEqual({ level: 1, exp: 0 });
   });
 
@@ -57,8 +62,70 @@ describe("保存データ", () => {
       { item: "slime_jelly", count: MAX_ITEM_STACK },
       { item: "beast_meat", count: 3 },
     ]);
-    expect(loaded.equipment.weapon).toEqual({ id: "a", quality: EQUIP_MAX_QUALITY, plus: 0 });
-    expect(loaded.equipment.armor).toBeNull();
+    // 知らない種類の装備は捨て、版1 の空いた枠には最初の装備が入る
+    expect(loaded.equipment).toEqual(starterEquipment());
+  });
+
+  it("版1（装備の枠が空だった公開中のデータ）は、最初の装備を持たせて版2 に読み替える。ほかは変えない", () => {
+    const v1 = {
+      version: 1,
+      name: "公開中の人",
+      job: "swordsman",
+      jobs: { swordsman: { level: 6, exp: 40 }, mage: { level: 1, exp: 0 } },
+      items: [{ item: "slime_jelly", count: 9 }],
+      equipment: { weapon: null, armor: null },
+      crafts: { smithing: { level: 1, exp: 0 } },
+    };
+    const loaded = migrateSave(v1)!;
+    expect(loaded.version).toBe(2);
+    expect(loaded.name).toBe("公開中の人");
+    expect(loaded.jobs.swordsman).toEqual({ level: 6, exp: 40 });
+    expect(loaded.items).toEqual([{ item: "slime_jelly", count: 9 }]);
+    expect(loaded.equipment).toEqual({
+      weapon: { id: "wood_sword", quality: 1, plus: 0 },
+      armor: { id: "cloth_clothes", quality: 1, plus: 0 },
+    });
+    expect(loaded.gear).toEqual([]);
+    // 読み替えたものを保存してもう一度読んでも、同じ
+    expect(migrateSave(JSON.parse(JSON.stringify(loaded)))).toEqual(loaded);
+  });
+
+  it("版1 に装備が入っていたら、そのまま残す（品質・強化の段階も）", () => {
+    const loaded = migrateSave({
+      version: 1,
+      equipment: { weapon: { id: "wood_sword", quality: 3, plus: 4 }, armor: null },
+    })!;
+    expect(loaded.equipment.weapon).toEqual({ id: "wood_sword", quality: 3, plus: 4 });
+    expect(loaded.equipment.armor).toEqual({ id: "cloth_clothes", quality: 1, plus: 0 });
+  });
+
+  it("版2 では、外した装備は空のまま。袋と失敗の回数も読む。枠違い・職業違い・知らない種類は捨てる", () => {
+    const loaded = migrateSave({
+      version: 2,
+      job: "swordsman",
+      equipment: {
+        weapon: { id: "apprentice_staff", quality: 1, plus: 0 },
+        armor: null,
+      },
+      gear: [
+        { id: "cloth_clothes", quality: 2, plus: 1 },
+        { id: "nothing", quality: 1, plus: 0 },
+        "x",
+        { id: "apprentice_staff", quality: 99, plus: 99 },
+      ],
+      enhanceFails: 3.9,
+    })!;
+    expect(loaded.equipment).toEqual({ weapon: null, armor: null });
+    expect(loaded.gear).toEqual([
+      { id: "cloth_clothes", quality: 2, plus: 1 },
+      { id: "apprentice_staff", quality: EQUIP_MAX_QUALITY, plus: EQUIP_MAX_PLUS },
+    ]);
+    expect(loaded.enhanceFails).toBe(3);
+  });
+
+  it("袋は上限を超えて読まない", () => {
+    const gear = Array.from({ length: MAX_GEAR_BAG + 5 }, () => ({ id: "cloth_clothes", quality: 1, plus: 0 }));
+    expect(migrateSave({ version: 2, gear })!.gear).toHaveLength(MAX_GEAR_BAG);
   });
 
   it("読めないもの・今より新しい版は読まない", () => {

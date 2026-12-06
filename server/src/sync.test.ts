@@ -10,7 +10,7 @@ import {
   SPAWN_RADIUS,
   SPAWN_X,
   SPAWN_Z,
-  SWORDSMAN_STATS,
+  STARTER_STATS,
   NET_ROUND_DIGITS,
   VIEW_HYSTERESIS_M,
   VIEW_RADIUS_M,
@@ -117,7 +117,7 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     // 2人とも、かかしのほうを向いて1回ずつ攻撃する
     a.attack(0, 0.01);
     b.attack(-0.01, 0);
-    const hit = calcDamage(SWORDSMAN_STATS.attack, "none", SCARECROW_STATS);
+    const hit = calcDamage(STARTER_STATS.attack, "none", SCARECROW_STATS);
     const expected = SCARECROW_MAX_HP - hit * 2;
     await waitFor(() => a.scarecrowHp === expected && b.scarecrowHp === expected);
 

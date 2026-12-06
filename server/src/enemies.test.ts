@@ -5,7 +5,7 @@ import {
   ENEMY_DEFS,
   HEIGHTMAP_SIZE,
   SIM_DT,
-  SWORDSMAN_STATS,
+  STARTER_STATS,
   calcDamage,
   enemyExp,
   enemyStats,
@@ -54,8 +54,8 @@ describe("草原スライム", () => {
       acts.add(enemy(sim, "slime-1").act);
     }
     expect([...acts]).toEqual(expect.arrayContaining(["move", "windup", "dash"]));
-    const damage = calcDamage(enemyStats("slime", 1).attack * ENEMY_DEFS.slime.power, "wind", SWORDSMAN_STATS);
-    expect(me(sim).hp).toBe(SWORDSMAN_STATS.maxHp - damage);
+    const damage = calcDamage(enemyStats("slime", 1).attack * ENEMY_DEFS.slime.power, "wind", STARTER_STATS);
+    expect(me(sim).hp).toBe(STARTER_STATS.maxHp - damage);
     // ゆっくり近づく（プレイヤーより遅い）
     expect(ENEMY_DEFS.slime.chaseSpeed).toBeLessThan(6);
   });
@@ -100,8 +100,8 @@ describe("角兎", () => {
     }
     // 体がふれる距離よりずっと手前から構える
     expect(dashFrom).toBeGreaterThan(ENEMY_DEFS.rabbit.radius + 0.4 + 2);
-    const damage = calcDamage(enemyStats("rabbit", 2).attack * ENEMY_DEFS.rabbit.power, "wind", SWORDSMAN_STATS);
-    expect(me(sim).hp).toBe(SWORDSMAN_STATS.maxHp - damage);
+    const damage = calcDamage(enemyStats("rabbit", 2).attack * ENEMY_DEFS.rabbit.power, "wind", STARTER_STATS);
+    expect(me(sim).hp).toBe(STARTER_STATS.maxHp - damage);
   });
 
   it("突進は構えの最後に向きが決まり、横へ動けばよけられる", () => {

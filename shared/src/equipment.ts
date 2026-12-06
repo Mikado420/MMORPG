@@ -1,0 +1,124 @@
+// 装備の種類・強さの計算・強化の確率と費用（B4）。計算して決めるのは server。client は表示にだけ使う
+
+import { EQUIP_MAX_PLUS } from "./constants.js";
+import type { ItemId } from "./items.js";
+import type { EquipSave, EquipSlot, JobId } from "./save.js";
+
+/** 装備の種類 */
+export type EquipId = "wood_sword" | "apprentice_staff" | "cloth_clothes";
+
+export interface EquipDef {
+  id: EquipId;
+  name: string;
+  slot: EquipSlot;
+  /** 着けられる職業（null なら誰でも） */
+  job: JobId | null;
+  /** ★1・+0 のときに足される攻撃力（武器）・防御力（防具） */
+  attack: number;
+  defense: number;
+}
+
+export const EQUIP_DEFS: Record<EquipId, EquipDef> = {
+  wood_sword: { id: "wood_sword", name: "木の剣", slot: "weapon", job: "swordsman", attack: 6, defense: 0 },
+  apprentice_staff: { id: "apprentice_staff", name: "見習いの杖", slot: "weapon", job: "mage", attack: 5, defense: 0 },
+  cloth_clothes: { id: "cloth_clothes", name: "布の服", slot: "armor", job: null, attack: 0, defense: 4 },
+};
+
+export const EQUIP_IDS = Object.keys(EQUIP_DEFS) as EquipId[];
+
+export function isEquipId(v: unknown): v is EquipId {
+  return typeof v === "string" && Object.hasOwn(EQUIP_DEFS, v);
+}
+
+/** 装備の枠の名前 */
+export const SLOT_NAMES: Record<EquipSlot, string> = { weapon: "武器", armor: "防具" };
+export const EQUIP_SLOTS: readonly EquipSlot[] = ["weapon", "armor"];
+
+/** 装備品の持ち物（外した装備を入れておく袋）に入れられる最大の数 */
+export const MAX_GEAR_BAG = 30;
+
+/** 品質が1つ上がるごとに、足される強さが増える割合（★1 を 1 として） */
+export const QUALITY_BONUS_RATE = 0.15;
+
+/** 強化が1段階上がるごとに、足される強さが増える割合（+0 を 1 として） */
+export const PLUS_BONUS_RATE = 0.2;
+
+/** 装備1つが足す強さの倍率（品質と強化の段階から） */
+export function equipMultiplier(quality: number, plus: number): number {
+  return 1 + (quality - 1) * QUALITY_BONUS_RATE + plus * PLUS_BONUS_RATE;
+}
+
+/** 装備1つが足す攻撃力・防御力（四捨五入） */
+export function equipBonus(e: EquipSave | null): { attack: number; defense: number } {
+  if (!e || !isEquipId(e.id)) return { attack: 0, defense: 0 };
+  const def = EQUIP_DEFS[e.id];
+  const m = equipMultiplier(e.quality, e.plus);
+  return { attack: Math.round(def.attack * m), defense: Math.round(def.defense * m) };
+}
+
+/** 装備した全部が足す攻撃力・防御力 */
+export function totalEquipBonus(eq: Record<EquipSlot, EquipSave | null>): { attack: number; defense: number } {
+  const w = equipBonus(eq.weapon);
+  const a = equipBonus(eq.armor);
+  return { attack: w.attack + a.attack, defense: w.defense + a.defense };
+}
+
+/** この職業がその装備を、その枠に着けられるか */
+export function canEquip(job: JobId, slot: EquipSlot, e: EquipSave): boolean {
+  if (!isEquipId(e.id)) return false;
+  const def = EQUIP_DEFS[e.id];
+  return def.slot === slot && (def.job === null || def.job === job);
+}
+
+/** 装備の表示名（「木の剣 ★1 +3」） */
+export function equipLabel(e: EquipSave): string {
+  const name = isEquipId(e.id) ? EQUIP_DEFS[e.id].name : e.id;
+  return `${name} ${"★".repeat(e.quality)}${e.plus > 0 ? ` +${e.plus}` : ""}`;
+}
+
+/** 最初に持っている装備（品質★1・強化なし） */
+export function starterEquipment(): Record<EquipSlot, EquipSave | null> {
+  return {
+    weapon: { id: "wood_sword", quality: 1, plus: 0 },
+    armor: { id: "cloth_clothes", quality: 1, plus: 0 },
+  };
+}
+
+// ---- 強化 ----
+
+/** 強化が成功する確率（いまの段階 +0 → +1、+1 → +2 … の順。仮の値） */
+export const ENHANCE_BASE_RATES: readonly number[] = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.25, 0.2];
+
+/** 失敗が1回続くごとに、次の成功率に足される確率 */
+export const ENHANCE_PITY_STEP = 0.1;
+
+/** 失敗が続いて足される確率の上限 */
+export const ENHANCE_PITY_MAX = 0.4;
+
+/** 強化に使う素材（枠ごと）と、個数（いまの段階が +0 のときの数と、段階ごとに増える数） */
+export const ENHANCE_MATERIAL: Record<EquipSlot, ItemId> = { weapon: "slime_jelly", armor: "rabbit_fur" };
+export const ENHANCE_COST_BASE = 3;
+export const ENHANCE_COST_PER_PLUS = 2;
+
+/** 強化の段階の上限に達しているか */
+export function isMaxPlus(e: EquipSave): boolean {
+  return e.plus >= EQUIP_MAX_PLUS;
+}
+
+/**
+ * 次の強化が成功する確率（0〜1）。fails は、これまで続けて失敗した回数。
+ * 段階が高いほど下がり、失敗が続くと ENHANCE_PITY_STEP ずつ（上限 ENHANCE_PITY_MAX まで）上がる
+ */
+export function enhanceRate(plus: number, fails: number): number {
+  const base = ENHANCE_BASE_RATES[Math.min(Math.max(0, plus), ENHANCE_BASE_RATES.length - 1)]!;
+  const pity = Math.min(ENHANCE_PITY_MAX, Math.max(0, fails) * ENHANCE_PITY_STEP);
+  return Math.min(1, base + pity);
+}
+
+/** 強化に要る素材と個数 */
+export function enhanceCost(slot: EquipSlot, plus: number): { item: ItemId; count: number } {
+  return { item: ENHANCE_MATERIAL[slot], count: ENHANCE_COST_BASE + plus * ENHANCE_COST_PER_PLUS };
+}
+
+/** 強化できる、鍛冶屋の親方からの距離（話しかけられる距離にこのぶんを足す。m） */
+export const ENHANCE_RANGE_SLACK = 2;

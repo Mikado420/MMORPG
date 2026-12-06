@@ -17,6 +17,7 @@ import {
   SWORDSMAN_DEFENSE,
   SWORDSMAN_MAX_HP,
 } from "./constants.js";
+import { starterEquipment, totalEquipBonus } from "./equipment.js";
 import type { MoveState } from "./movement.js";
 
 /** 属性。none は無属性 */
@@ -38,6 +39,14 @@ export const SWORDSMAN_STATS: CombatStats = {
   defense: SWORDSMAN_DEFENSE,
   element: "none",
 };
+
+/** 強さに、装備が足す攻撃力・防御力を足す */
+export function withEquipBonus(base: CombatStats, bonus: { attack: number; defense: number }): CombatStats {
+  return { ...base, attack: base.attack + bonus.attack, defense: base.defense + bonus.defense };
+}
+
+/** 最初の装備（木の剣・布の服）を着けた剣士の強さ（はじめての人の強さ） */
+export const STARTER_STATS: CombatStats = withEquipBonus(SWORDSMAN_STATS, totalEquipBonus(starterEquipment()));
 
 /** 訓練用のかかしの強さ（攻撃はしない） */
 export const SCARECROW_STATS: CombatStats = {

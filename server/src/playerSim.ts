@@ -3,6 +3,7 @@ import {
   REGEN_IDLE_SEC,
   SWORDSMAN_MAX_MP,
   SWORDSMAN_STATS,
+  withEquipBonus,
   createMoveState,
   type CombatStats,
   type MoveInput,
@@ -43,9 +44,14 @@ export interface PlayerSim {
   progress: PlayerProgress;
 }
 
+/** 職業の強さに、装備が足す攻撃力・防御力を足した強さ（今は剣士の強さが土台） */
+export function statsWithEquipment(progress: PlayerProgress): CombatStats {
+  return withEquipBonus(SWORDSMAN_STATS, progress.equipBonus());
+}
+
 /** (x, z) に立つ剣士を作る。progress は保存されていた記録（なければ、はじめての人） */
 export function createPlayerSim(x: number, z: number, progress = new PlayerProgress()): PlayerSim {
-  const stats = SWORDSMAN_STATS;
+  const stats = statsWithEquipment(progress);
   return {
     move: createMoveState(x, z),
     queue: [],

@@ -9,10 +9,11 @@ import {
   PLAYER_NAME_PREFIX,
   SAVE_TOKEN_BYTES,
 } from "./constants.js";
+import { MAX_GEAR_BAG, canEquip, isEquipId, starterEquipment } from "./equipment.js";
 import { ITEM_IDS, MAX_ITEM_STACK, isItemId, type InventoryEntry } from "./items.js";
 
 /** 今の保存データの版 */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** 職業（2つ目の魔道士は B8 で使えるようになる） */
 export type JobId = "swordsman" | "mage";
@@ -31,7 +32,7 @@ export interface LevelSave {
   exp: number;
 }
 
-/** 装備1つぶん（B4 で中身を決める。今は枠だけ） */
+/** 装備1つぶん（種類は shared/equipment.ts の EquipId） */
 export interface EquipSave {
   /** 装備の種類 */
   id: string;
@@ -41,7 +42,7 @@ export interface EquipSave {
   plus: number;
 }
 
-/** プレイヤー1人ぶんの記録（版1） */
+/** プレイヤー1人ぶんの記録（版2） */
 export interface PlayerSave {
   version: typeof SAVE_VERSION;
   name: string;
@@ -49,7 +50,12 @@ export interface PlayerSave {
   job: JobId;
   jobs: Record<JobId, LevelSave>;
   items: InventoryEntry[];
+  /** 着けている装備 */
   equipment: Record<EquipSlot, EquipSave | null>;
+  /** 外した装備を入れておく袋（MAX_GEAR_BAG まで） */
+  gear: EquipSave[];
+  /** 装備の強化に続けて失敗した回数（成功すると 0 に戻る。救済の確率に使う） */
+  enhanceFails: number;
   crafts: Record<CraftId, LevelSave>;
 }
 
@@ -87,7 +93,9 @@ export function newPlayerSave(name: string): PlayerSave {
     job: "swordsman",
     jobs: { swordsman: { level: 1, exp: 0 }, mage: { level: 1, exp: 0 } },
     items: [],
-    equipment: { weapon: null, armor: null },
+    equipment: starterEquipment(),
+    gear: [],
+    enhanceFails: 0,
     crafts: { smithing: { level: 1, exp: 0 } },
   };
 }
@@ -106,15 +114,30 @@ function fromV0(data: Obj, fallbackName: string): PlayerSave {
   return save;
 }
 
-/** 版1 を読む（足りないもの・おかしなものは、はじめの値にする） */
+/**
+ * 版1 を読む。版1 では装備はまだ使われておらず（枠だけ）、からのままだったので、
+ * 空いている枠には最初の装備を持たせる
+ */
 function fromV1(data: Obj, fallbackName: string): PlayerSave {
+  const save = fromV2(data, fallbackName);
+  const starter = starterEquipment();
+  save.equipment = { weapon: save.equipment.weapon ?? starter.weapon, armor: save.equipment.armor ?? starter.armor };
+  return save;
+}
+
+/** 版2 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい） */
+function fromV2(data: Obj, fallbackName: string): PlayerSave {
   const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
   if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
   const jobs = isObj(data.jobs) ? data.jobs : {};
   for (const job of JOB_IDS) save.jobs[job] = readLevel(jobs[job]);
   save.items = readItems(data.items);
   const eq = isObj(data.equipment) ? data.equipment : {};
-  save.equipment = { weapon: readEquip(eq.weapon), armor: readEquip(eq.armor) };
+  save.equipment = { weapon: readEquip(eq.weapon, "weapon", save.job), armor: readEquip(eq.armor, "armor", save.job) };
+  save.gear = Array.isArray(data.gear)
+    ? data.gear.map((g) => readEquip(g)).filter((g): g is EquipSave => g !== null).slice(0, MAX_GEAR_BAG)
+    : [];
+  save.enhanceFails = toInt(data.enhanceFails, 0, 1000, 0);
   const crafts = isObj(data.crafts) ? data.crafts : {};
   for (const craft of CRAFT_IDS) save.crafts[craft] = readLevel(crafts[craft]);
   return save;
@@ -129,6 +152,7 @@ export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerS
   const version = raw.version ?? 0;
   if (version === 0) return fromV0(raw, fallbackName);
   if (version === 1) return fromV1(raw, fallbackName);
+  if (version === 2) return fromV2(raw, fallbackName);
   return null;
 }
 
@@ -152,9 +176,11 @@ function readItems(v: unknown): InventoryEntry[] {
   return ITEM_IDS.filter((item) => (counts.get(item) ?? 0) > 0).map((item) => ({ item, count: counts.get(item)! }));
 }
 
-function readEquip(v: unknown): EquipSave | null {
-  if (!isObj(v) || typeof v.id !== "string" || !/^[a-z0-9_]{1,32}$/.test(v.id)) return null;
-  return { id: v.id, quality: toInt(v.quality, 1, EQUIP_MAX_QUALITY, 1), plus: toInt(v.plus, 0, EQUIP_MAX_PLUS, 0) };
+/** 装備1つを読む。知らない種類は捨てる。slot を渡すと、その枠に着けられないもの（枠違い・職業違い）も捨てる */
+function readEquip(v: unknown, slot?: EquipSlot, job: JobId = "swordsman"): EquipSave | null {
+  if (!isObj(v) || !isEquipId(v.id)) return null;
+  const e = { id: v.id, quality: toInt(v.quality, 1, EQUIP_MAX_QUALITY, 1), plus: toInt(v.plus, 0, EQUIP_MAX_PLUS, 0) };
+  return slot && !canEquip(job, slot, e) ? null : e;
 }
 
 function toInt(v: unknown, min: number, max: number, fallback: number): number {

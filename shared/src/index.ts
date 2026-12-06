@@ -14,3 +14,4 @@ export * from "./save.js";
 export * from "./enemyDefs.js";
 export * from "./enemySpawns.js";
 export * from "./town.js";
+export * from "./equipment.js";

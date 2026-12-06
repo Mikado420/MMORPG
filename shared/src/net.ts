@@ -2,6 +2,7 @@
 
 import type { EnemyAct, EnemyKind } from "./enemyDefs.js";
 import type { InventoryEntry, ItemId } from "./items.js";
+import type { EquipSave, EquipSlot } from "./save.js";
 
 /** WebSocket で接続するパス（例：wss://xxx.workers.dev/ws） */
 export const WS_PATH = "/ws";
@@ -121,7 +122,25 @@ export interface RenameMessage {
   name: string;
 }
 
-export type ClientMessage = InputMessage | HelloMessage | RenameMessage;
+/** 袋の index 番目の装備を着ける */
+export interface EquipMessage {
+  type: "equip";
+  index: number;
+}
+
+/** 着けている装備を外す */
+export interface UnequipMessage {
+  type: "unequip";
+  slot: EquipSlot;
+}
+
+/** 着けている装備を強化する（鍛冶屋の親方の近くでだけ受け付ける） */
+export interface EnhanceMessage {
+  type: "enhance";
+  slot: EquipSlot;
+}
+
+export type ClientMessage = InputMessage | HelloMessage | RenameMessage | EquipMessage | UnequipMessage | EnhanceMessage;
 
 // ---- server → client ----
 
@@ -175,7 +194,35 @@ export interface InventoryMessage {
   items: InventoryEntry[];
 }
 
-export type ServerMessage = WelcomeMessage | StateMessage | InventoryMessage | NamesMessage;
+/** 自分の装備（着けているものと、袋の中身）。自分にだけ届く。入室したときと、変わったときに届く */
+export interface EquipmentView {
+  equipment: Record<EquipSlot, EquipSave | null>;
+  gear: EquipSave[];
+  /** 強化に続けて失敗した回数 */
+  enhanceFails: number;
+}
+
+export interface EquipmentMessage extends EquipmentView {
+  type: "equipment";
+}
+
+/** 強化できなかった理由 */
+export type EnhanceFailReason = "no_equip" | "max" | "no_material" | "far";
+
+/** 強化の結果（強化を頼んだ人にだけ届く） */
+export type EnhanceOutcome =
+  | { ok: true; success: boolean; rate: number; plus: number }
+  | { ok: false; reason: EnhanceFailReason };
+
+export type EnhanceResultMessage = { type: "enhanceResult"; slot: EquipSlot } & EnhanceOutcome;
+
+export type ServerMessage =
+  | WelcomeMessage
+  | StateMessage
+  | InventoryMessage
+  | NamesMessage
+  | EquipmentMessage
+  | EnhanceResultMessage;
 
 /** client から見た部屋全体の状態（キーは id） */
 export interface WorldStateView {

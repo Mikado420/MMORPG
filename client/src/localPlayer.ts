@@ -6,7 +6,7 @@ import {
   SPAWN_X,
   SPAWN_Z,
   SWORDSMAN_MAX_MP,
-  SWORDSMAN_STATS,
+  STARTER_STATS,
   copyMoveState,
   createMoveState,
   isWalkable,
@@ -46,8 +46,8 @@ export class LocalPlayer {
   private swing: SwingEffect;
   private skillFx: SkillEffects;
   /** HP（サーバーから届いた値。つながっていないときは最大値のまま） */
-  hp = SWORDSMAN_STATS.maxHp;
-  maxHp = SWORDSMAN_STATS.maxHp;
+  hp = STARTER_STATS.maxHp;
+  maxHp = STARTER_STATS.maxHp;
   /** レベルと経験値（サーバーから届いた値） */
   level = 1;
   exp = 0;

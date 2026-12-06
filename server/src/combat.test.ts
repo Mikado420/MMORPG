@@ -13,7 +13,7 @@ import {
   SLASH_POWER,
   SWORDSMAN_MAX_MP,
   THRUST_POWER,
-  SWORDSMAN_STATS,
+  STARTER_STATS,
   calcDamage,
   isWalkable,
 } from "@mmorpg/shared";
@@ -23,7 +23,7 @@ const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url)
 const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHTMAP_SIZE);
 
 /** 剣士の通常攻撃1回で、かかしに入るダメージ */
-const HIT = calcDamage(SWORDSMAN_STATS.attack, "none", SCARECROW_STATS);
+const HIT = calcDamage(STARTER_STATS.attack, "none", SCARECROW_STATS);
 const TICK_MS = SIM_DT * 1000;
 
 /** 入力の seq を数えながら送って進める */
@@ -130,12 +130,12 @@ describe("通常攻撃（server の当たり判定とダメージ）", () => {
   it("プレイヤーにも HP がある", () => {
     const sim = new WorldSim(heights);
     sim.addPlayer("a");
-    expect(sim.snapshot()[0]).toMatchObject({ hp: SWORDSMAN_STATS.maxHp, maxHp: SWORDSMAN_STATS.maxHp });
+    expect(sim.snapshot()[0]).toMatchObject({ hp: STARTER_STATS.maxHp, maxHp: STARTER_STATS.maxHp });
   });
 });
 
 describe("剣士のスキル（server の判定）", () => {
-  const dmg = (power: number) => calcDamage(SWORDSMAN_STATS.attack * power, "none", SCARECROW_STATS);
+  const dmg = (power: number) => calcDamage(STARTER_STATS.attack * power, "none", SCARECROW_STATS);
 
   it("斬り払いは2回斬り、待ち時間中は使えない", () => {
     const sim = new WorldSim(heights);
