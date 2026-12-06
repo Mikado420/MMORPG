@@ -108,5 +108,7 @@ function label(status: NetStatus, playerCount: number): string {
       return `オンライン：${playerCount}人`;
     case "failed":
       return "サーバーにつながりません（1人で動作中。再読み込みで再接続）";
+    case "replaced":
+      return "別の画面で同じキャラが入ったため、切断しました";
   }
 }
