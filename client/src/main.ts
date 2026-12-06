@@ -17,6 +17,7 @@ import { Notices } from "./notices";
 import { createEmptyScene } from "./scene";
 import { Terrain } from "./terrain/terrain";
 import { loadHeightmap } from "./terrain/heightmap";
+import { createDecor } from "./decor";
 import { createSteleMesh } from "./steleMesh";
 import { SkillButtons } from "./skillButtons";
 import { setupTouchControls } from "./touchControls";
@@ -41,6 +42,7 @@ const lodParam = Number(new URLSearchParams(window.location.search).get("lod"));
 const heights = await loadHeightmap();
 const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
 
+createDecor(scene, terrain);
 createSteleMesh(scene, terrain);
 const overlay = new CombatOverlay(scene);
 const enemies = new EnemyView(scene, terrain, overlay);
