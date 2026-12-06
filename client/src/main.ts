@@ -86,11 +86,17 @@ net.onState = (state, selfId) => {
 net.onInventory = (items) => {
   inventory.set(items);
   npcs.enhance.setItems(items);
+  npcs.craft.setItems(items);
 };
 net.onEquipment = (view) => {
   inventory.equipment.set(view);
   npcs.enhance.setEquipment(view);
+  npcs.craft.setEquipment(view);
 };
+net.onCraftStarted = (r) => npcs.craft.showStarted(r);
+net.onCraftResult = (r) => npcs.craft.showResult(r);
+npcs.craft.onStart = (recipe, count) => net.craftStart(recipe, count);
+npcs.craft.onFinish = (scores) => net.craftFinish(scores);
 net.onEnhanceResult = (r) => npcs.enhance.showResult(r);
 inventory.equipment.onEquip = (i) => net.equip(i);
 inventory.equipment.onUnequip = (slot) => net.unequip(slot);
@@ -102,6 +108,7 @@ net.onStatusChange = (status) => {
   if (status !== "online") {
     inventory.equipment.set(null);
     npcs.enhance.hide();
+    npcs.craft.hide();
     remotes.clear();
     enemies.clear();
     drops.clear();

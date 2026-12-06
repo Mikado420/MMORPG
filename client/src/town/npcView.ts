@@ -7,6 +7,7 @@ import { lerpAngle } from "../playerMesh";
 import type { Terrain } from "../terrain/terrain";
 import type { TownLabel } from "./buildingMesh";
 import { createNpcMesh } from "./npcMesh";
+import { CraftUi } from "./craftUi";
 import { EnhanceUi } from "./enhanceUi";
 import { TalkUi } from "./talkUi";
 
@@ -36,6 +37,8 @@ export class NpcView {
   private ui = new TalkUi();
   /** 鍛冶屋の親方に話しかけると開く、装備の強化の画面 */
   readonly enhance = new EnhanceUi();
+  /** 同じ親方の、装備を作る（鍛冶のミニゲーム）の画面。強化の画面と切り替える */
+  readonly craft = new CraftUi();
 
   constructor(scene: Scene, private terrain: Terrain, private labels: TownLabel[], quality: number) {
     for (const def of pickByQuality(NPCS, quality)) {
@@ -48,6 +51,14 @@ export class NpcView {
       this.npcs.push(npc);
     }
     this.ui.onTalk = () => this.talk();
+    this.enhance.onSwitch = () => {
+      this.enhance.hide();
+      this.craft.show();
+    };
+    this.craft.onSwitch = () => {
+      this.craft.hide();
+      this.enhance.show();
+    };
   }
 
   /** 位置と一番近い NPC を決める（距離の二乗）。話せる距離にいなければ null */
@@ -84,6 +95,7 @@ export class NpcView {
     this.showLine();
     if (n.def.role === "smith") {
       this.enhanceNpc = n;
+      this.craft.hide();
       this.enhance.show();
     }
   }
@@ -107,6 +119,7 @@ export class NpcView {
     const e = this.enhanceNpc;
     if (e && (e.x - player.x) ** 2 + (e.z - player.z) ** 2 > NPC_CONFIG.closeRange ** 2) {
       this.enhance.hide();
+      this.craft.hide();
       this.enhanceNpc = null;
     }
     for (const n of this.npcs) this.step(n, dt, n === this.talking || n === e ? player : null);

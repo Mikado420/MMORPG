@@ -6,7 +6,10 @@ import {
   WS_PATH,
   WorldStateCache,
   type ClientMessage,
+  type CraftResultMessage,
+  type CraftStartedMessage,
   type EnhanceResultMessage,
+  type RecipeId,
   type EquipmentView,
   type EquipSlot,
   type InventoryEntry,
@@ -39,6 +42,8 @@ export class Network {
   onEquipment: (view: EquipmentView) => void = () => {};
   /** 強化の結果が届いたときに呼ばれる */
   onEnhanceResult: (result: EnhanceResultMessage) => void = () => {};
+  onCraftStarted: (result: CraftStartedMessage) => void = () => {};
+  onCraftResult: (result: CraftResultMessage) => void = () => {};
   /** 部屋にいる人の名前の一覧が届いたときに呼ばれる */
   onNames: (names: ReadonlyMap<string, string>) => void = () => {};
   /** 部屋にいる人の名前（id → 名前） */
@@ -90,6 +95,10 @@ export class Network {
         this.onEquipment(msg);
       } else if (msg.type === "enhanceResult") {
         this.onEnhanceResult(msg);
+      } else if (msg.type === "craftStarted") {
+        this.onCraftStarted(msg);
+      } else if (msg.type === "craftResult") {
+        this.onCraftResult(msg);
       } else if (msg.type === "names") {
         this.names = new Map(msg.names.map((n) => [n.id, n.name]));
         this.onNames(this.names);
@@ -124,6 +133,15 @@ export class Network {
 
   enhance(slot: EquipSlot): void {
     if (this.online) this.send({ type: "enhance", slot });
+  }
+
+  /** 鍛冶を始める・ミニゲームの成績を送る。品質を決めるのは server */
+  craftStart(recipe: RecipeId, count: number): void {
+    if (this.online) this.send({ type: "craftStart", recipe, count });
+  }
+
+  craftFinish(scores: number[]): void {
+    if (this.online) this.send({ type: "craftFinish", scores });
   }
 
   /** 入力をためておき、一定間隔（INPUT_SEND_INTERVAL_MS）でまとめて送る */

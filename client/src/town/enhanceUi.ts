@@ -16,6 +16,8 @@ import {
 export class EnhanceUi {
   /** 強化したいとき呼ばれる（server が決める） */
   onEnhance: (slot: EquipSlot) => void = () => {};
+  /** 「作る」の画面へ移りたいとき */
+  onSwitch: () => void = () => {};
   private box = document.createElement("div");
   private rows = document.createElement("div");
   private msg = document.createElement("div");
@@ -28,6 +30,11 @@ export class EnhanceUi {
     const head = document.createElement("div");
     head.className = "enhance-head";
     head.innerHTML = `<span>装備の強化</span>`;
+    const sw = document.createElement("button");
+    sw.type = "button";
+    sw.textContent = "作るへ";
+    sw.addEventListener("click", () => this.onSwitch());
+    head.appendChild(sw);
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "閉じる";
