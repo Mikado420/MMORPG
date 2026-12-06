@@ -193,3 +193,128 @@ body {
 .damage-number.mine {
   color: #ffd84a;
 }
+
+#self-mp {
+  position: fixed;
+  top: 60px;
+  left: 8px;
+  width: 180px;
+  height: 14px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#self-mp-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(#5aa8ff, #2c68c4);
+}
+
+#self-mp-text {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  font: bold 11px/14px system-ui, sans-serif;
+  text-align: center;
+  text-shadow: 0 0 2px #000;
+}
+
+/* スキルのボタン：PC は画面下の真ん中に並べる */
+#skill-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  z-index: 5;
+}
+
+.skill-btn {
+  position: relative;
+  width: 72px;
+  height: 56px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 10px;
+  background: rgba(20, 40, 70, 0.55);
+  color: #fff;
+  overflow: hidden;
+  touch-action: none;
+  font: bold 12px system-ui, sans-serif;
+}
+
+.skill-btn.lacking {
+  border-color: rgba(120, 160, 255, 0.5);
+  color: #99a;
+}
+
+.skill-key {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.skill-name {
+  position: absolute;
+  inset: auto 0 6px 0;
+  text-align: center;
+}
+
+.skill-cover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.skill-time {
+  position: absolute;
+  inset: 0;
+  font-size: 20px;
+  line-height: 56px;
+  text-align: center;
+  text-shadow: 0 0 3px #000;
+}
+
+/* スマホ：攻撃ボタン（右下）のまわりに置く */
+#skill-bar.touch {
+  position: static;
+  transform: none;
+  display: block;
+}
+
+#skill-bar.touch .skill-btn {
+  position: fixed;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
+#skill-bar.touch .skill-1 {
+  right: 140px;
+  bottom: 104px;
+}
+
+#skill-bar.touch .skill-2 {
+  right: 44px;
+  bottom: 150px;
+}
+
+#skill-bar.touch .skill-key {
+  display: none;
+}
+
+#skill-bar.touch .skill-name {
+  inset: auto 0 22px 0;
+  font-size: 11px;
+}
+
+#skill-bar.touch .skill-time {
+  line-height: 64px;
+}

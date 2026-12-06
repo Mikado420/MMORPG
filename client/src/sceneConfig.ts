@@ -94,3 +94,9 @@ export const COMBAT_UI = {
   /** HP が 0 になった敵が倒れる角度（ラジアン） */
   downTilt: 1.3,
 } as const;
+
+/** スキルの斬撃の色 */
+export const SKILL_FX = {
+  slashColor: "#9FE3FF",
+  thrustColor: "#FFD27A",
+} as const;

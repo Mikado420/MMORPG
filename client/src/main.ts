@@ -11,6 +11,7 @@ import { RemotePlayers } from "./remotePlayers";
 import { createEmptyScene } from "./scene";
 import { Terrain } from "./terrain/terrain";
 import { loadHeightmap } from "./terrain/heightmap";
+import { SkillButtons } from "./skillButtons";
 import { setupTouchControls } from "./touchControls";
 
 // 読み込み中の表示（index.html にある）。最初の1フレームを描いたら消す
@@ -41,6 +42,7 @@ const remotes = new RemotePlayers(scene, terrain);
 player.update(0, input, -Math.PI / 2, null);
 const followCamera = new FollowCamera(scene, player.position);
 const hud = new Hud();
+const skillButtons = new SkillButtons(input);
 terrain.prepare(player.position.x, player.position.z);
 
 // サーバーとの接続（接続先がなければ1人で動かす）
@@ -71,6 +73,8 @@ engine.runRenderLoop(() => {
   terrain.update(followCamera.camera.position.x, followCamera.camera.position.z);
   hud.show(net.status, remotes.count + 1);
   hud.showHp(player.hp, player.maxHp);
+  hud.showMp(player.mp, player.maxMp);
+  skillButtons.update(player.slashCooldownLeft, player.thrustCooldownLeft, player.mp);
   scene.render();
   // 描いたあとのカメラで、HP のバーとダメージの数字の位置を合わせる
   overlay.begin();

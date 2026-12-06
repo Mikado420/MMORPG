@@ -1,7 +1,8 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { PLAYER_HEIGHT, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type WorldStateView } from "@mmorpg/shared";
+import { PLAYER_HEIGHT, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type SkillId, type WorldStateView } from "@mmorpg/shared";
 import { SwingEffect } from "./attackFx";
+import { SkillEffects } from "./skillFx";
 import type { Terrain } from "./terrain/terrain";
 import { createPlayerColors, createPlayerMesh, lerpAngle, type PlayerColors } from "./playerMesh";
 
@@ -13,6 +14,8 @@ interface Snapshot {
   facing: number;
   /** その時点までに通常攻撃をした回数 */
   attackCount: number;
+  skillCount: number;
+  lastSkill: SkillId;
 }
 
 interface Remote {
@@ -20,6 +23,9 @@ interface Remote {
   /** 古い順 */
   buf: Snapshot[];
   swing: SwingEffect;
+  skillFx: SkillEffects;
+  /** スキルの動きを見せ終わった回数 */
+  shownSkillCount: number;
   /** 攻撃の動きを見せ終わった回数 */
   shownAttackCount: number;
 }
@@ -49,7 +55,7 @@ export class RemotePlayers {
     state.players.forEach((p, id) => {
       if (id === selfId) return;
       seen.add(id);
-      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing, attackCount: p.attackCount };
+      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing, attackCount: p.attackCount, skillCount: p.skillCount, lastSkill: p.lastSkill };
       const remote = this.remotes.get(id);
       if (!remote) {
         this.remotes.set(id, this.create(id, snap));
@@ -68,6 +74,7 @@ export class RemotePlayers {
       if (!seen.has(id)) {
         remote.mesh.dispose();
         remote.swing.dispose();
+        remote.skillFx.dispose();
         this.remotes.delete(id);
       }
     }
@@ -94,7 +101,13 @@ export class RemotePlayers {
         mesh.rotation.y = a.facing;
         remote.swing.play(mesh.position.x, mesh.position.y - PLAYER_HEIGHT / 2, mesh.position.z, a.facing);
       }
+      if (a.skillCount !== remote.shownSkillCount) {
+        remote.shownSkillCount = a.skillCount;
+        mesh.rotation.y = a.facing;
+        remote.skillFx.play(a.lastSkill, mesh.position.x, mesh.position.y - PLAYER_HEIGHT / 2, mesh.position.z, a.facing);
+      }
       remote.swing.update(dt);
+      remote.skillFx.update(dt);
     }
   }
 
@@ -103,6 +116,7 @@ export class RemotePlayers {
     for (const remote of this.remotes.values()) {
       remote.mesh.dispose();
       remote.swing.dispose();
+      remote.skillFx.dispose();
     }
     this.remotes.clear();
   }
@@ -111,7 +125,8 @@ export class RemotePlayers {
     const mesh = createPlayerMesh(this.scene, `remote-${id}`, this.colors);
     this.place(mesh, snap.x, snap.z, snap.facing);
     const swing = new SwingEffect(this.scene, `remoteSwing-${id}`);
-    return { mesh, buf: [snap], swing, shownAttackCount: snap.attackCount };
+    const skillFx = new SkillEffects(this.scene, `remote-${id}`);
+    return { mesh, buf: [snap], swing, skillFx, shownSkillCount: snap.skillCount, shownAttackCount: snap.attackCount };
   }
 
   /** 位置と向きを決める。高さは地面に合わせる */

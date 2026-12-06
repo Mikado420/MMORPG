@@ -7,6 +7,9 @@ export class Hud {
   private hpFill: HTMLDivElement;
   private hpText: HTMLDivElement;
   private hpLabel = "";
+  private mpFill: HTMLDivElement;
+  private mpText: HTMLDivElement;
+  private mpLabel = "";
 
   constructor() {
     this.el = document.createElement("div");
@@ -19,6 +22,13 @@ export class Hud {
     document.body.appendChild(hp);
     this.hpFill = hp.querySelector<HTMLDivElement>("#self-hp-fill")!;
     this.hpText = hp.querySelector<HTMLDivElement>("#self-hp-text")!;
+
+    const mp = document.createElement("div");
+    mp.id = "self-mp";
+    mp.innerHTML = `<div id="self-mp-fill"></div><div id="self-mp-text"></div>`;
+    document.body.appendChild(mp);
+    this.mpFill = mp.querySelector<HTMLDivElement>("#self-mp-fill")!;
+    this.mpText = mp.querySelector<HTMLDivElement>("#self-mp-text")!;
   }
 
   show(status: NetStatus, playerCount: number): void {
@@ -32,6 +42,16 @@ export class Hud {
     this.hpLabel = text;
     this.hpText.textContent = text;
     this.hpFill.style.width = `${(100 * Math.max(0, hp)) / maxHp}%`;
+  }
+
+  /** 自分の MP のバー */
+  showMp(mp: number, maxMp: number): void {
+    const now = Math.floor(mp);
+    const text = `MP ${now} / ${maxMp}`;
+    if (text === this.mpLabel) return;
+    this.mpLabel = text;
+    this.mpText.textContent = text;
+    this.mpFill.style.width = `${(100 * Math.max(0, mp)) / maxMp}%`;
   }
 
   private set(text: string): void {

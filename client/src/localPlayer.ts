@@ -5,6 +5,7 @@ import {
   SIM_DT,
   SPAWN_X,
   SPAWN_Z,
+  SWORDSMAN_MAX_MP,
   SWORDSMAN_STATS,
   copyMoveState,
   createMoveState,
@@ -12,11 +13,13 @@ import {
   moveDirection,
   stepMovement,
   tryStartAttack,
+  tryStartSkill,
   type CombatTarget,
   type PlayerInput,
   type PlayerStateView,
 } from "@mmorpg/shared";
 import { SwingEffect } from "./attackFx";
+import { SkillEffects } from "./skillFx";
 import type { InputState } from "./input";
 import { createPlayerColors, createPlayerMesh, lerpAngle } from "./playerMesh";
 import { NET_VIEW } from "./sceneConfig";
@@ -41,9 +44,22 @@ export class LocalPlayer {
   private offsetX = 0;
   private offsetZ = 0;
   private swing: SwingEffect;
+  private skillFx: SkillEffects;
   /** HP（サーバーから届いた値。つながっていないときは最大値のまま） */
   hp = SWORDSMAN_STATS.maxHp;
   maxHp = SWORDSMAN_STATS.maxHp;
+
+  /** MP と、スキルの待ち時間の残り（予測の値。表示に使う） */
+  get mp(): number {
+    return this.cur.mp;
+  }
+  get slashCooldownLeft(): number {
+    return this.cur.slashCooldownLeft;
+  }
+  get thrustCooldownLeft(): number {
+    return this.cur.thrustCooldownLeft;
+  }
+  readonly maxMp = SWORDSMAN_MAX_MP;
 
   /** 入れない場所の判定（server と同じ式） */
   private walkable = (x: number, z: number): boolean => isWalkable(this.terrain.heights, x, z);
@@ -57,6 +73,7 @@ export class LocalPlayer {
     const colors = createPlayerColors(scene, "self", "#E8B84A", "#C0392B");
     this.mesh = createPlayerMesh(scene, "player", colors);
     this.swing = new SwingEffect(scene, "selfSwing");
+    this.skillFx = new SkillEffects(scene, "self");
   }
 
   /** 足元の位置（表示上） */
@@ -76,6 +93,13 @@ export class LocalPlayer {
       const dir = moveDirection(input.forward, input.right, cameraAlpha);
       const cmd: PlayerInput = { seq: ++this.seq, mx: dir.x, mz: dir.z, dodge: input.consumeDodge() };
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
+      // スキルも同じ。使えるときだけ送る（MP・待ち時間は server と同じ計算）
+      const skill = input.consumeSkill();
+      if (skill !== 0 && tryStartSkill(this.cur, skill, this.targets(), this.walkable)) {
+        cmd.skill = skill;
+        this.skillFx.play(skill, this.cur.x, this.terrain.standHeight(this.cur.x, this.cur.z), this.cur.z, this.cur.facing);
+        this.prev.facing = this.cur.facing;
+      }
       // 攻撃できるときだけ攻撃を送る（待ち時間はサーバーと同じ計算なので、ふつうは食い違わない）
       if (input.consumeAttack() && tryStartAttack(this.cur, this.targets())) {
         cmd.attack = true;
@@ -101,6 +125,7 @@ export class LocalPlayer {
     this.mesh.position.y = this.terrain.standHeight(this.mesh.position.x, this.mesh.position.z) + PLAYER_HEIGHT / 2;
     this.mesh.rotation.y = lerpAngle(this.prev.facing, this.cur.facing, a);
     this.swing.update(dt);
+    this.skillFx.update(dt);
   }
 
   /** サーバーから自分の状態が届いたら呼ぶ */
@@ -115,6 +140,7 @@ export class LocalPlayer {
     copyMoveState(server, this.cur);
     for (const cmd of this.pending) {
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
+      if (cmd.skill) tryStartSkill(this.cur, cmd.skill, this.targets(), this.walkable);
       if (cmd.attack) tryStartAttack(this.cur, this.targets());
     }
 

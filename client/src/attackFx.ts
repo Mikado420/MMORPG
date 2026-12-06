@@ -17,16 +17,17 @@ export class SwingEffect {
   /** 出してからの時間（秒）。出していないときは負 */
   private age = -1;
 
-  constructor(scene: Scene, name: string) {
-    const arc = ATTACK_ARC_DEG / 360;
-    this.mesh = CreateDisc(name, { radius: ATTACK_RANGE, arc, tessellation: 24 }, scene);
+  /** range（m）と arcDeg（度）は扇形の大きさ。color はなければ通常攻撃の色 */
+  constructor(scene: Scene, name: string, range = ATTACK_RANGE, arcDeg = ATTACK_ARC_DEG, color: string = ATTACK_FX.color) {
+    const arc = arcDeg / 360;
+    this.mesh = CreateDisc(name, { radius: range, arc, tessellation: 24 }, scene);
     // 円板は縦（XY 平面）に作られるので寝かせ、扇形の真ん中が +z（向き 0）になるよう回して形に焼き込む
     const center = Math.PI * arc;
     this.mesh.bakeTransformIntoVertices(Matrix.RotationX(Math.PI / 2).multiply(Matrix.RotationY(center - Math.PI / 2)));
     this.mat = new StandardMaterial(`${name}Mat`, scene);
     this.mat.diffuseColor = Color3.Black();
     this.mat.specularColor = Color3.Black();
-    this.mat.emissiveColor = Color3.FromHexString(ATTACK_FX.color);
+    this.mat.emissiveColor = Color3.FromHexString(color);
     this.mat.backFaceCulling = false;
     this.mat.disableLighting = true;
     this.mesh.material = this.mat;

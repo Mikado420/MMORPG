@@ -9,6 +9,8 @@ export class InputState {
   attackHeld = false;
   /** 押してすぐ離しても1回は攻撃するよう、押したことを覚えておく */
   private attackQueued = false;
+  /** 押されたスキルの番号（1・2）。なければ 0 */
+  private skillQueued = 0;
   /** カメラ回転の未処理ぶん（px） */
   private dragX = 0;
   private dragY = 0;
@@ -19,6 +21,8 @@ export class InputState {
         e.preventDefault();
         if (!e.repeat) this.dodgeQueued = true;
       }
+      if (!e.repeat && e.code === "Digit1") this.skillQueued = 1;
+      if (!e.repeat && e.code === "Digit2") this.skillQueued = 2;
       this.keys.add(e.code);
     });
     window.addEventListener("keyup", (e) => this.keys.delete(e.code));
@@ -69,6 +73,18 @@ export class InputState {
 
   queueDodge(): void {
     this.dodgeQueued = true;
+  }
+
+  /** スキルを使いたい（キー・画面のボタン） */
+  queueSkill(skill: 1 | 2): void {
+    this.skillQueued = skill;
+  }
+
+  /** 押されたスキルの番号（1・2。なければ 0。読むと消える） */
+  consumeSkill(): 0 | 1 | 2 {
+    const s = this.skillQueued as 0 | 1 | 2;
+    this.skillQueued = 0;
+    return s;
   }
 
   /** 攻撃ボタンを押した */
