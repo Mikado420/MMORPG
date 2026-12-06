@@ -21,7 +21,6 @@
 - 3D描画：Babylon.js
 - サーバー：Cloudflare Workers ＋ Durable Objects（WebSocket）。1つの部屋＝1つの Durable Object
 - 公開：client は GitHub Pages、server は Cloudflare（どちらも main への push で GitHub Actions から自動公開）
-- ※ M2b で Colyseus・Render から移行する。移行が終わるまで、Colyseus・Render の記述は古い情報として扱う
 - ビルド：Vite（client）
 - パッケージ管理：npm workspaces（client / server / shared）
 
@@ -37,13 +36,14 @@
 ## コマンド
 
 - `npm install`：依存関係を入れる（Node.js 22 以上）
-- `npm run dev`：client（http://localhost:5173）と server（ws://localhost:2567）を同時に起動
-- `npm run build`：shared → server → client の順にビルド（client は client/dist に出力）
+- `npm run dev`：client（http://localhost:5173）と server（wrangler dev。ws://localhost:2567/ws）を同時に起動
+- `npm run build`：server → client の順にビルド（server は wrangler で公開用の bundle を作って確かめるだけ。client は client/dist に出力）
 - `npm run typecheck`：3つのワークスペースすべてを型チェック
-- `npm test`：テスト（vitest。shared と server。server は2人分の接続をまねて同期を確かめる）
+- `npm test`：テスト（vitest。shared と server。server は wrangler で Worker をローカルに起動し、2人分の WebSocket 接続をまねて同期を確かめる）
+- `npm run deploy -w server`：server を Cloudflare に手で公開する（ふだんは GitHub Actions が行う。要 CLOUDFLARE_API_TOKEN）
 - 1つだけ動かすとき：`npm run dev -w server` のように `-w` を付ける
-- shared は開発中は TypeScript のまま読み込む（条件名 `source`）。server を `node` で動かすときだけ shared のビルドが要る
-- client の接続先：`?server=` → ビルド時の `VITE_SERVER_URL` → 開発中は同じ端末の server。どれもなければ1人で動く（公開手順は docs/deploy.md）
+- shared はビルドせず、client・server・テストのどれも TypeScript のまま読み込む
+- client の接続先：`?server=` → ビルド時の `VITE_SERVER_URL`（公開時は Actions が server の URL を入れる）→ 開発中は同じ端末の server。どれもなければ1人で動く（公開手順は docs/deploy.md）
 
 ## コードのルール
 
