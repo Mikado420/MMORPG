@@ -53,7 +53,57 @@ export function animateEnemy(
   mesh.setEnabled(true);
 
   if (kind === "slime") animateSlime(mesh, act, s.time);
-  else animateRabbit(mesh, act, s.time);
+  else if (kind === "rabbit") animateRabbit(mesh, act, s.time);
+  else if (kind === "goblin") animateGoblin(mesh, act, s.time);
+  else animateBeast(mesh, act, s.time, kind === "boar_king" ? 0.6 : 1);
+}
+
+/** 四つ足（野犬・大猪・猪王）：走ると上下に揺れ、構えると頭を下げて前足で地面をかく。slow が小さいほど（大きい体）揺れがゆっくり */
+function animateBeast(mesh: AbstractMesh, act: EnemyAct, t: number, slow: number): void {
+  switch (act) {
+    case "move":
+      mesh.position.y += Math.abs(Math.sin(t * ENEMY_ANIM.beastTrotSpeed * slow)) * ENEMY_ANIM.beastTrotHeight / slow;
+      mesh.rotation.x = Math.sin(t * ENEMY_ANIM.beastTrotSpeed * slow) * 0.04;
+      return;
+    case "windup":
+      mesh.rotation.x = 0.22;
+      mesh.position.x += Math.sin(t * 40 * slow) * 0.05 / slow;
+      mesh.scaling.y = 0.92;
+      return;
+    case "dash":
+      mesh.rotation.x = 0.12;
+      mesh.position.y += Math.abs(Math.sin(t * 30 * slow)) * 0.1 / slow;
+      mesh.scaling.z = 1.12;
+      return;
+    case "recover":
+      mesh.rotation.x = -0.1;
+      return;
+    case "idle":
+      mesh.position.y += Math.max(0, Math.sin(t * 1.5)) * 0.02;
+      return;
+  }
+}
+
+/** ゴブリン：左右に揺れて歩き、構えると棍棒を振りかぶる（体を反らす） */
+function animateGoblin(mesh: AbstractMesh, act: EnemyAct, t: number): void {
+  switch (act) {
+    case "move":
+      mesh.position.y += Math.abs(Math.sin(t * ENEMY_ANIM.goblinStepSpeed)) * 0.08;
+      mesh.rotation.z += Math.sin(t * ENEMY_ANIM.goblinStepSpeed) * 0.08;
+      return;
+    case "windup":
+      mesh.rotation.x = -0.35;
+      return;
+    case "dash":
+      mesh.rotation.x = 0.4;
+      return;
+    case "recover":
+      mesh.rotation.x = 0.15;
+      return;
+    case "idle":
+      mesh.scaling.y = 1 + Math.sin(t * 2.5) * 0.02;
+      return;
+  }
 }
 
 function animateSlime(mesh: AbstractMesh, act: EnemyAct, t: number): void {

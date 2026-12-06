@@ -1,3 +1,5 @@
+import type { EnemyKind } from "@mmorpg/shared";
+
 // 見た目だけに使う仮の数値（ゲームの仕組みに関わる数値は shared/ に置く）
 export const SCENE = {
   /** 草原らしい、柔らかな朝の空。霧は地平線に近い淡い色にして、遠くを空に溶かす */
@@ -88,10 +90,6 @@ export const ATTACK_FX = {
 
 // HP のバーとダメージの数字の見た目
 export const COMBAT_UI = {
-  /** 敵の頭の上に出す HP のバーの高さ（足元から、m） */
-  enemyBarHeight: 2.4,
-  /** 小さな敵（スライム・角兎）の HP のバーの高さ（足元から、m） */
-  smallEnemyBarHeight: 1.6,
   /** これより遠い敵の HP のバーは出さない（m） */
   enemyBarDistance: 40,
   /** ダメージの数字が出ている時間（秒） */
@@ -122,7 +120,22 @@ export const SKILL_FX = {
 export const ENEMY_LOOK = {
   slime: { body: "#6ED8A8", shine: "#F0FFF6", eye: "#1E2A24" },
   rabbit: { body: "#C9A27A", ear: "#B98E66", horn: "#FFF3C4", eye: "#201810", tail: "#FFFFFF" },
+  wild_dog: { body: "#8A7A68", belly: "#B8A890", ear: "#5E5246", eye: "#F2D24A", nose: "#1E1A16" },
+  boar: { body: "#6E5038", mane: "#3E2C1E", snout: "#C98E78", tusk: "#FFF6DC", eye: "#1A1410" },
+  boarKing: { body: "#4A3A44", mane: "#C8C4CC", snout: "#B87C70", tusk: "#FFE9A8", eye: "#FF5A3A", crown: "#E8C85A" },
+  goblin: { skin: "#7FAE4E", cloth: "#7A5A3A", club: "#8C6A44", eye: "#FFE45A", ear: "#6E9A40" },
 } as const;
+
+/** 敵の頭の上に出す HP のバーの高さ（足元から、m） */
+export const ENEMY_BAR_HEIGHT: Record<EnemyKind, number> = {
+  scarecrow: 2.4,
+  slime: 1.6,
+  rabbit: 1.6,
+  wild_dog: 1.7,
+  boar: 2.2,
+  goblin: 2.1,
+  boar_king: 4.4,
+};
 
 /** 敵の動きの見た目（当たり判定には関係しない） */
 export const ENEMY_ANIM = {
@@ -131,6 +144,10 @@ export const ENEMY_ANIM = {
   slimeHopHeight: 0.22,
   rabbitHopSpeed: 13,
   rabbitHopHeight: 0.25,
+  /** 四つ足（野犬・猪）の走る揺れの速さと高さ、ゴブリンの歩く揺れ */
+  beastTrotSpeed: 14,
+  beastTrotHeight: 0.08,
+  goblinStepSpeed: 10,
   /** 倒れて消えるまでの時間（秒） */
   deathSec: 0.6,
 } as const;
@@ -141,6 +158,11 @@ export const DROP_LOOK = {
   rabbit_fur: "#E2CCA8",
   beast_meat: "#B5452F",
   bone: "#F4EEDD",
+  beast_fang: "#F6F0DA",
+  boar_meat: "#D0604A",
+  hard_hide: "#8A5E3A",
+  crude_iron: "#8A929C",
+  boar_king_tusk: "#FFE08A",
   /** 自分で光る強さ（0〜1。目立たせるため） */
   glow: 0.35,
   /** 浮かぶ高さ（m）、上下に揺れる幅（m）、回る速さ（ラジアン/秒） */

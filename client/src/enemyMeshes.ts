@@ -5,6 +5,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { ENEMY_DEFS, type EnemyKind } from "@mmorpg/shared";
 import { bakeTemplate, paint } from "./modelKit";
+import { buildBoar, buildBoarKing, buildGoblin, buildWildDog } from "./hillEnemyMeshes";
 import { createScarecrowMesh } from "./scarecrowMesh";
 import { ENEMY_LOOK } from "./sceneConfig";
 
@@ -56,6 +57,16 @@ function buildRabbit(scene: Scene): Mesh {
   return bakeTemplate(scene, "rabbitTemplate", [body, head, ...ears, horn, ...eyes, tail]);
 }
 
+/** 種類ごとの元の形の作り方（かかしは別） */
+const BUILDERS: Record<Exclude<EnemyKind, "scarecrow">, (scene: Scene) => Mesh> = {
+  slime: buildSlime,
+  rabbit: buildRabbit,
+  wild_dog: buildWildDog,
+  boar: buildBoar,
+  goblin: buildGoblin,
+  boar_king: buildBoarKing,
+};
+
 /** 敵の見た目を1体ぶん作る。足元が y=0、前が +z になる */
 export function createEnemyMesh(scene: Scene, kind: EnemyKind, name: string): AbstractMesh {
   if (kind === "scarecrow") return createScarecrowMesh(scene, name);
@@ -66,7 +77,7 @@ export function createEnemyMesh(scene: Scene, kind: EnemyKind, name: string): Ab
   }
   let template = perScene.get(kind);
   if (!template) {
-    template = kind === "slime" ? buildSlime(scene) : buildRabbit(scene);
+    template = BUILDERS[kind](scene);
     perScene.set(kind, template);
   }
   const mesh = template.createInstance(name);

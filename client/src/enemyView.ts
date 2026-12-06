@@ -13,7 +13,7 @@ import type { CombatOverlay } from "./combatOverlay";
 import { animateEnemy, type AnimState } from "./enemyAnim";
 import { createEnemyMesh } from "./enemyMeshes";
 import { lerpAngle } from "./playerMesh";
-import { COMBAT_UI } from "./sceneConfig";
+import { COMBAT_UI, ENEMY_BAR_HEIGHT } from "./sceneConfig";
 import type { Terrain } from "./terrain/terrain";
 
 /** ある時刻に受け取った敵の位置と動き */
@@ -133,7 +133,8 @@ export class EnemyView {
   private create(snap: EnemySnapshot, frame: Frame): EnemyEntry {
     const mesh = createEnemyMesh(this.scene, snap.kind, `enemy-${snap.id}`);
     const name = ENEMY_DEFS[snap.kind].name;
-    const label = snap.kind === "scarecrow" ? name : `${name} Lv${snap.level}`;
+    const def = ENEMY_DEFS[snap.kind];
+    const label = snap.kind === "scarecrow" ? name : `${def.boss ? "【ボス】" : ""}${name} Lv${snap.level}`;
     // 倒れている敵は、倒れた姿から始める
     const down = snap.hp > 0 ? 0 : 1;
     return { snap, mesh, buf: [frame], anim: { time: Math.random() * 10, shake: 0, down }, label };
@@ -148,5 +149,5 @@ export class EnemyView {
 
 /** HP のバーを出す高さ（足元から、m） */
 function barHeight(snap: EnemySnapshot): number {
-  return snap.kind === "scarecrow" ? COMBAT_UI.enemyBarHeight : COMBAT_UI.smallEnemyBarHeight;
+  return ENEMY_BAR_HEIGHT[snap.kind];
 }
