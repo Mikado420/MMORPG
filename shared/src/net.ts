@@ -2,7 +2,7 @@
 
 import type { EnemyAct, EnemyKind } from "./enemyDefs.js";
 import type { CraftFinishOutcome, CraftStartOutcome, RecipeId } from "./craft.js";
-import type { CaveEnterFailReason, CaveLeaveFailReason } from "./cave.js";
+import type { CaveDeniedMessage, CaveEnterMessage, CaveLeaveMessage, CaveStatusMessage, ChestMessage, EnterCaveMessage, LeaveCaveMessage } from "./caveNet.js";
 import type { InventoryEntry, ItemId } from "./items.js";
 import type { EquipSave, EquipSlot, LevelSave } from "./save.js";
 import type { SteleId, WarpFailReason } from "./steles.js";
@@ -167,16 +167,6 @@ export interface WarpMessage {
   to: SteleId;
 }
 
-/** 洞窟の入口で、洞窟に入りたいと伝える（入口の近くでだけ受け付ける） */
-export interface EnterCaveMessage {
-  type: "enterCave";
-}
-
-/** 洞窟の出口（族長を倒したあとは、最奥の帰り道の光でも）で、外に出たいと伝える */
-export interface LeaveCaveMessage {
-  type: "leaveCave";
-}
-
 export type ClientMessage =
   | EnterCaveMessage
   | LeaveCaveMessage
@@ -284,39 +274,6 @@ export interface StelesMessage {
 
 /** 石碑での移動の結果（頼んだ人にだけ届く。移動できたら、位置は状態のメッセージで変わる） */
 export type WarpResultMessage = { type: "warpResult" } & ({ ok: true; to: SteleId } | { ok: false; reason: WarpFailReason });
-
-/**
- * 洞窟に入れたか（頼んだ人にだけ届く）。ok なら、外の部屋はこの接続を切るので、
- * client は洞窟の部屋（CAVE_PATH?id=cave）へつなぎ直す。記録はその洞窟に預けられている
- */
-export type CaveEnterMessage = { type: "caveEnter" } & ({ ok: true; cave: string } | { ok: false; reason: CaveEnterFailReason });
-
-/** 洞窟の今の様子（洞窟の中の人にだけ届く。入ったときと、変わったときに届く） */
-export interface CaveStatusMessage {
-  type: "cave";
-  /** 族長を倒したか（宝箱と、最奥の帰り道の光が出る） */
-  cleared: boolean;
-  /** 自分が宝箱を開けたか */
-  opened: boolean;
-}
-
-/** 宝箱を開けて手に入れたもの（開けた人にだけ届く）。recipe は覚えたレシピ（もう全部覚えていたら付かない） */
-export interface ChestMessage {
-  type: "chest";
-  items: InventoryEntry[];
-  recipe?: RecipeId;
-}
-
-/**
- * 洞窟から出られたか（頼んだ人にだけ届く）。ok なら、記録はもう外の部屋に返してあるので、
- * client は外の部屋へつなぎ直す（洞窟の入口の前に立つ）
- */
-export type CaveLeaveMessage = { type: "caveLeave" } & ({ ok: true } | { ok: false; reason: CaveLeaveFailReason });
-
-/** 洞窟の部屋に入れない（記録がその洞窟に預けられていない）。このあと接続は切れるので、外の部屋へ戻る */
-export interface CaveDeniedMessage {
-  type: "caveDenied";
-}
 
 export type ServerMessage =
   | CaveEnterMessage
