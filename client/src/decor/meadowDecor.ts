@@ -2,7 +2,7 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder"
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { SCARECROW_X, SCARECROW_Z, expandCamps } from "@mmorpg/shared";
+import { SCARECROW_X, SCARECROW_Z, expandCamps, hillsWeight } from "@mmorpg/shared";
 import { bakeTemplate, paint } from "../modelKit";
 import type { Terrain } from "../terrain/terrain";
 import { DECOR_COLORS, MEADOW } from "./decorConfig";
@@ -93,6 +93,8 @@ export function createMeadowDecor(scene: Scene, terrain: Terrain, quality: numbe
     const gz = between(MEADOW.minZ, MEADOW.maxZ);
     if (!canPlace(terrain, gx, gz, MEADOW.keepOutRoad + 4)) continue;
     g++;
+    // 風車の丘に近づくほど木立が減る（場所は選んだまま、木を置かない）
+    if (rand() < hillsWeight(gx, gz) * 1.5) continue;
     const pine = rand() < 0.3;
     for (let i = 0; i < MEADOW.treesPerGrove; i++) {
       const a = rand() * Math.PI * 2;
@@ -116,6 +118,7 @@ export function createMeadowDecor(scene: Scene, terrain: Terrain, quality: numbe
     const pz = between(MEADOW.minZ, MEADOW.maxZ * 0.6);
     if (!canPlace(terrain, px, pz, MEADOW.keepOutRoad)) continue;
     p++;
+    if (rand() < hillsWeight(px, pz) * 1.5) continue;
     const main = Math.floor(rand() * flowers.length);
     for (let i = 0; i < MEADOW.flowersPerPatch; i++) {
       const a = rand() * Math.PI * 2;

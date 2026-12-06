@@ -1,6 +1,8 @@
-import { LAKE_LEVEL } from "@mmorpg/shared";
+import { LAKE_LEVEL, hillsWeight } from "@mmorpg/shared";
 import { CITY, ROAD } from "../decor/decorConfig";
 import { cityRatio, roadDistance } from "../decor/layout";
+import { fieldAt } from "../hills/fields";
+import { CROP_COLORS, HILLS_COLORS } from "../hills/hillsConfig";
 
 type Rgb = readonly [number, number, number];
 
@@ -21,6 +23,8 @@ const FLOWER_TINT = hex("#9CC25C");
 const DIRT = hex("#B59A6B");
 const COBBLE = hex("#CFC9B9");
 const COBBLE_DARK = hex("#B3AD9D");
+const HILL_GRASS = hex(HILLS_COLORS.grass);
+const CROPS = CROP_COLORS.map(hex);
 
 function mix(a: Rgb, b: Rgb, t: number): Rgb {
   const k = Math.min(1, Math.max(0, t));
@@ -42,6 +46,7 @@ export function groundColor(height: number, normalY: number, x = 0, z = 0): Rgb 
   const patch = 0.5 + 0.5 * Math.sin(x * 0.021 + Math.sin(z * 0.017) * 2) * Math.cos(z * 0.019 + x * 0.006);
   const meadow = mix(MEADOW_DEEP, MEADOW_SUN, patch);
   c = mix(c, mix(meadow, FLOWER_TINT, 0.25 * smooth(0.6, 0.9, patch)), 1 - smooth(60, 110, height));
+  c = hillsGround(c, x, z, normalY);
   c = mix(SEABED, c, smooth(-2, 0, height)); // 海の底
   c = mix(SAND, c, smooth(2, 7, height)); // 浜辺
   if (height > LAKE_LEVEL - 8 && height < LAKE_LEVEL + 2) {
@@ -57,4 +62,22 @@ export function groundColor(height: number, normalY: number, x = 0, z = 0): Rgb 
   c = mix(c, mix(COBBLE, COBBLE_DARK, brick * 0.6), city * flat);
   c = mix(c, SNOW, smooth(300, 340, height) * smooth(0.55, 0.85, normalY));
   return c;
+}
+
+/**
+ * 風車の丘：草を少し黄色がかった色にし、畑の区画を作物の色で塗る（畝の筋も付ける）。
+ * 丘らしさ（hillsWeight）が 0 の草原では何もしない
+ */
+function hillsGround(c: Rgb, x: number, z: number, normalY: number): Rgb {
+  const w = hillsWeight(x, z);
+  if (w <= 0) return c;
+  c = mix(c, HILL_GRASS, 0.5 * w);
+  const f = fieldAt(x, z);
+  if (!f) return c;
+  const rows = 0.9 + 0.1 * Math.sin(f.fv * 18);
+  const crop = CROPS[f.cell.crop]!;
+  const shade: Rgb = [crop[0] * rows, crop[1] * rows, crop[2] * rows];
+  // 区画の縁はやわらかく、急な斜面には畑を作らない
+  const edge = smooth(0, 0.06, Math.min(f.fu, 1 - f.fu, f.fv, 1 - f.fv));
+  return mix(c, shade, 0.85 * edge * smooth(0.85, 0.95, normalY));
 }

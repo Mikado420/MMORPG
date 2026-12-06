@@ -5,17 +5,26 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder"
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { STELE_X, STELE_Z } from "@mmorpg/shared";
+import { STELES, STELE_IDS } from "@mmorpg/shared";
 import type { Terrain } from "./terrain/terrain";
 
 /** 転移の石碑の色 */
 const COLORS = { stone: "#9AA0A8", base: "#6E737B", glow: "#7FD6FF" } as const;
 
+/** 転移の石碑（王都・農村）をすべて置く。触れたか・移動できるかは server が決める */
+export function createSteleMeshes(scene: Scene, terrain: Terrain): void {
+  const root = createSteleMesh(scene);
+  STELE_IDS.forEach((id, i) => {
+    const s = STELES[id];
+    const mesh = i === 0 ? root : root.clone(`stele-${id}`);
+    mesh.position.set(s.x, terrain.standHeight(s.x, s.z), s.z);
+  });
+}
+
 /**
- * 王都の転移の石碑（見た目だけ。移動の機能はまだない）。
- * 台座の上に石の板が立ち、てっぺんに青く光る玉が浮かぶ。足元が地面の高さになる
+ * 転移の石碑の見た目。台座の上に石の板が立ち、てっぺんに青く光る玉が浮かぶ。足元が y=0
  */
-export function createSteleMesh(scene: Scene, terrain: Terrain): Mesh {
+function createSteleMesh(scene: Scene): Mesh {
   const root = new Mesh("stele", scene);
   const mat = (key: keyof typeof COLORS): StandardMaterial => {
     const m = new StandardMaterial(`stele-${key}`, scene);
@@ -37,6 +46,5 @@ export function createSteleMesh(scene: Scene, terrain: Terrain): Mesh {
     part.parent = root;
     part.isPickable = false;
   }
-  root.position.set(STELE_X, terrain.standHeight(STELE_X, STELE_Z), STELE_Z);
   return root;
 }

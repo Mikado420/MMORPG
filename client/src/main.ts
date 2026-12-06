@@ -22,7 +22,9 @@ import { createDecor } from "./decor";
 import { decorQuality } from "./decor/decorConfig";
 import { createTown } from "./town/buildingMesh";
 import { NpcView } from "./town/npcView";
-import { createSteleMesh } from "./steleMesh";
+import { createSteleMeshes } from "./steleMesh";
+import { Ambience } from "./hills/ambience";
+import { createHills } from "./hills";
 import { SkillButtons } from "./skillButtons";
 import { setupTouchControls } from "./touchControls";
 
@@ -47,8 +49,10 @@ const heights = await loadHeightmap();
 const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
 
 createDecor(scene, terrain);
-createSteleMesh(scene, terrain);
-const townLabels = createTown(scene, terrain, decorQuality());
+createSteleMeshes(scene, terrain);
+const hills = createHills(scene, terrain, decorQuality());
+const ambience = new Ambience(scene);
+const townLabels = [...createTown(scene, terrain, decorQuality()), ...hills.labels];
 const overlay = new CombatOverlay(scene);
 const enemies = new EnemyView(scene, terrain, overlay);
 const drops = new DropView(scene, terrain);
@@ -127,6 +131,8 @@ engine.runRenderLoop(() => {
   const now = performance.now();
   remotes.update(now, dt);
   npcs.update(dt, player.position);
+  hills.windmills.update(dt);
+  ambience.update(dt, player.position.x, player.position.z);
   drops.update(dt);
   followCamera.update(dt, input, player.position);
   terrain.update(followCamera.camera.position.x, followCamera.camera.position.z);

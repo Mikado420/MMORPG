@@ -56,7 +56,7 @@ function buildBoarShape(scene: Scene, c: { body: string; mane: string; snout: st
     ...[-1, 1].map((s) => cone(scene, c.tusk, 0.38, 0.12, s * 0.2, 0.86, 1.32, -0.6, s * 0.35)),
     ...[-1, 1].map((s) => sphere(scene, c.eye, 0.1, s * 0.22, 1.08, 1.17)),
     ...[-1, 1].map((s) => cone(scene, c.mane, 0.22, 0.2, s * 0.3, 1.3, 0.75, -0.3, s * 0.4)),
-    ...[-1, 1].flatMap((s) => [leg(scene, c.mane, 0.42, 0.2, s * 0.38, 0.5), leg(scene, c.mane, 0.42, 0.2, s * 0.38, -0.5)]),
+    ...[-1, 1].flatMap((s) => [leg(scene, c.body, 0.42, 0.2, s * 0.38, 0.5), leg(scene, c.body, 0.42, 0.2, s * 0.38, -0.5)]),
     ...extra,
   ];
   const snout = parts[3]!;

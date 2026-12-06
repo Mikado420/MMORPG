@@ -35,10 +35,10 @@ export const CITY = {
 /** 草原の飾りを置く範囲（m）と、置く数（quality=1 のとき） */
 export const MEADOW = {
   minX: -260,
-  maxX: 260,
+  maxX: 400,
   minZ: -650,
   maxZ: 250,
-  groves: 22,
+  groves: 28,
   treesPerGrove: 9,
   groveRadius: 16,
   flowerPatches: 14,
@@ -59,6 +59,20 @@ export const ROAD = {
   sway: 14,
   wave: 120,
 } as const;
+
+/** 東門から風車の丘の農村を通り、丘の奥（洞窟の岩山のほう）へのびる街道の折れ線（m） */
+export const EAST_ROAD: ReadonlyArray<readonly [number, number]> = [
+  [92, -685],
+  [150, -642],
+  [220, -598],
+  [290, -540],
+  [350, -482],
+  [400, -445],
+  [470, -402],
+  [560, -332],
+  [640, -252],
+  [700, -190],
+];
 
 /** 飾りの色 */
 export const DECOR_COLORS = {
