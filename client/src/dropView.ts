@@ -4,7 +4,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { DropSnapshot, ItemId } from "@mmorpg/shared";
 import { buildDropTemplates } from "./dropMeshes";
 import { DROP_LOOK } from "./sceneConfig";
-import type { Terrain } from "./terrain/terrain";
+import type { Ground } from "./ground";
 
 interface DropEntry {
   snap: DropSnapshot;
@@ -23,7 +23,7 @@ export class DropView {
 
   constructor(
     scene: Scene,
-    private terrain: Terrain,
+    private terrain: Ground,
   ) {
     this.templates = buildDropTemplates(scene);
   }

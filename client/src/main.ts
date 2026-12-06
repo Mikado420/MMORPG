@@ -1,6 +1,7 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { PLAYER_HEIGHT, STELES } from "@mmorpg/shared";
+import { PLAYER_HEIGHT } from "@mmorpg/shared";
+import { createCaveMode } from "./cave/caveMode";
 import { CombatOverlay } from "./combatOverlay";
 import { DropView } from "./dropView";
 import { EnemyView } from "./enemyView";
@@ -11,23 +12,15 @@ import { InputState } from "./input";
 import { InventoryPanel } from "./inventoryPanel";
 import { LocalPlayer } from "./localPlayer";
 import { Network } from "./net/network";
+import { caveIdFromUrl, cavePath, moveToRoom } from "./net/roomUrl";
 import { resolveServerUrl } from "./net/serverUrl";
 import { RemotePlayers } from "./remotePlayers";
 import { NameTags } from "./nameTags";
 import { Notices } from "./notices";
 import { createEmptyScene } from "./scene";
-import { Terrain } from "./terrain/terrain";
-import { loadHeightmap } from "./terrain/heightmap";
-import { createDecor } from "./decor";
-import { decorQuality } from "./decor/decorConfig";
-import { createTown } from "./town/buildingMesh";
-import { NpcView } from "./town/npcView";
-import { createSteleMeshes } from "./steleMesh";
-import { Ambience } from "./hills/ambience";
-import { createHills } from "./hills";
 import { SkillButtons } from "./skillButtons";
-import { SteleUi } from "./steleUi";
 import { setupTouchControls } from "./touchControls";
+import { createWorldMode } from "./worldMode";
 
 // 読み込み中の表示（index.html にある）。最初の1フレームを描いたら消す
 let loading: HTMLElement | null = document.getElementById("loading");
@@ -44,31 +37,28 @@ const scene = createEmptyScene(engine);
 const input = new InputState(canvas);
 setupTouchControls(input);
 
-// 第1大陸の地形（?lod=0.6 のように付けると、細かく描く範囲を狭くして軽くできる）
-const lodParam = Number(new URLSearchParams(window.location.search).get("lod"));
-const heights = await loadHeightmap();
-const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
+// 洞窟の中（?cave=…）か、外の大陸か。場所ごとの景色・画面は mode が受け持つ
+const serverUrl = resolveServerUrl();
+const caveId = caveIdFromUrl();
+// 洞窟は server の部屋なので、1人で動かすときは外の大陸に戻す
+if (caveId && !serverUrl) moveToRoom(null);
+const mode = caveId ? createCaveMode(scene) : await createWorldMode(scene);
+const ground = mode.ground;
 
-createDecor(scene, terrain);
-createSteleMeshes(scene, terrain);
-const hills = createHills(scene, terrain, decorQuality());
-const ambience = new Ambience(scene);
-const townLabels = [...createTown(scene, terrain, decorQuality()), ...hills.labels];
 const overlay = new CombatOverlay(scene);
-const enemies = new EnemyView(scene, terrain, overlay);
-const drops = new DropView(scene, terrain);
-const player = new LocalPlayer(scene, terrain, () => enemies.targets());
-const remotes = new RemotePlayers(scene, terrain);
+const enemies = new EnemyView(scene, ground, overlay);
+const drops = new DropView(scene, ground);
+const player = new LocalPlayer(scene, ground, () => enemies.targets(), mode.start);
+const remotes = new RemotePlayers(scene, ground);
 // 先にキャラを地面の高さに置いてからカメラを作る（カメラが地面の下から始まらないように）
 player.update(0, input, -Math.PI / 2, null);
-const followCamera = new FollowCamera(scene, player.position);
+const followCamera = new FollowCamera(scene, player.position, mode.camera);
 const hud = new Hud();
+hud.respawnPlace = mode.respawnPlace;
 const skillButtons = new SkillButtons(input);
 const inventory = new InventoryPanel();
 const nameTags = new NameTags(overlay);
-const npcs = new NpcView(scene, terrain, townLabels, decorQuality());
 const notices = new Notices();
-const steles = new SteleUi();
 // プレイヤーの足元の位置（受けたダメージや、レベルアップの表示に使う）
 const footOf = (id: string): Vector3 | null => {
   if (id !== net.selfId) return remotes.footOf(id);
@@ -76,7 +66,7 @@ const footOf = (id: string): Vector3 | null => {
   return new Vector3(p.x, p.y - PLAYER_HEIGHT / 2, p.z);
 };
 const feedback = new Feedback(overlay, notices, footOf);
-terrain.prepare(player.position.x, player.position.z);
+mode.prepare?.(player.position.x, player.position.z);
 
 // サーバーとの接続（接続先がなければ1人で動かす）
 const net = new Network();
@@ -91,45 +81,29 @@ net.onState = (state, selfId) => {
 };
 net.onInventory = (items) => {
   inventory.set(items);
-  npcs.enhance.setItems(items);
-  npcs.craft.setItems(items);
+  mode.onInventory(items);
 };
 net.onEquipment = (view) => {
   inventory.equipment.set(view);
-  npcs.enhance.setEquipment(view);
-  npcs.craft.setEquipment(view);
+  mode.onEquipment(view);
 };
-net.onCraftStarted = (r) => npcs.craft.showStarted(r);
-net.onCraftResult = (r) => npcs.craft.showResult(r);
-npcs.craft.onStart = (recipe, count) => net.craftStart(recipe, count);
-npcs.craft.onFinish = (scores) => net.craftFinish(scores);
-net.onEnhanceResult = (r) => npcs.enhance.showResult(r);
-net.onSteles = (m) => {
-  steles.setKnown(m.known);
-  if (m.learned) notices.show(`転移の石碑に触れた：${STELES[m.learned].name}`, true);
-};
-net.onWarpResult = (r) => steles.showResult(r);
-steles.onWarp = (to) => net.warp(to);
 inventory.equipment.onEquip = (i) => net.equip(i);
 inventory.equipment.onUnequip = (slot) => net.unequip(slot);
-npcs.enhance.onEnhance = (slot) => net.enhance(slot);
 net.onNames = () => inventory.setName(net.selfName, net.online);
 inventory.onRename = (name) => net.rename(name);
+mode.attach(net, notices);
 net.onStatusChange = (status) => {
   inventory.setName(net.selfName, status === "online");
+  mode.onStatus(status);
   if (status !== "online") {
     inventory.equipment.set(null);
-    npcs.enhance.hide();
-    npcs.craft.hide();
-    steles.setKnown(null);
     remotes.clear();
     enemies.clear();
     drops.clear();
     feedback.clear();
   }
 };
-const serverUrl = resolveServerUrl();
-if (serverUrl) net.connect(serverUrl);
+if (serverUrl) net.connect(serverUrl, caveId ? cavePath(caveId) : undefined);
 
 const sendInput = net.sendInput.bind(net);
 
@@ -139,13 +113,9 @@ engine.runRenderLoop(() => {
   player.update(dt, input, followCamera.alpha, net.online ? sendInput : null);
   const now = performance.now();
   remotes.update(now, dt);
-  npcs.update(dt, player.position);
-  steles.update(player.position.x, player.position.z);
-  hills.windmills.update(dt);
-  ambience.update(dt, player.position.x, player.position.z);
   drops.update(dt);
   followCamera.update(dt, input, player.position);
-  terrain.update(followCamera.camera.position.x, followCamera.camera.position.z);
+  mode.update(dt, player.position, followCamera.camera.position);
   // 部屋にいる人数（近くにいない人も含む。名前の一覧は全員ぶん届く）
   hud.show(net.status, Math.max(1, net.names.size));
   hud.showHp(player.hp, player.maxHp);
@@ -164,7 +134,7 @@ engine.runRenderLoop(() => {
     const foot = footOf(id);
     if (foot) nameTags.show(id, foot, name, id === net.selfId, followCamera.camera.position);
   }
-  npcs.showNames(nameTags, followCamera.camera.position);
+  mode.showNames(nameTags, followCamera.camera.position);
   nameTags.end();
   loading?.remove();
   loading = null;

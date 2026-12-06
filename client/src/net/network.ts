@@ -1,10 +1,16 @@
 import {
+  CLOSE_CODE_CAVE_DENIED,
   CLOSE_CODE_REPLACED,
+  CLOSE_CODE_TO_CAVE,
   CONNECT_TIMEOUT_MS,
   INPUT_SEND_INTERVAL_MS,
   MAX_INPUTS_PER_MESSAGE,
   WS_PATH,
   WorldStateCache,
+  type CaveEnterMessage,
+  type CaveLeaveMessage,
+  type CaveStatusMessage,
+  type ChestMessage,
   type ClientMessage,
   type CraftResultMessage,
   type CraftStartedMessage,
@@ -29,8 +35,9 @@ import { loadToken, storeToken } from "./savedToken";
  * - online：接続できた
  * - failed：接続できなかった、または切れた
  * - replaced：同じキャラで別の画面から入ったため、切られた
+ * - moving：洞窟に入る・洞窟から出るため、別の部屋へつなぎ直しているところ
  */
-export type NetStatus = "offline" | "connecting" | "online" | "failed" | "replaced";
+export type NetStatus = "offline" | "connecting" | "online" | "failed" | "replaced" | "moving";
 
 /** サーバーとのやりとりをまとめる（ブラウザ標準の WebSocket を使う） */
 export class Network {
@@ -50,6 +57,12 @@ export class Network {
   /** 触れた石碑の一覧と、石碑での移動の結果が届いたときに呼ばれる */
   onSteles: (msg: StelesMessage) => void = () => {};
   onWarpResult: (result: WarpResultMessage) => void = () => {};
+  /** 洞窟に入れたか・洞窟の様子・宝箱の中身・洞窟から出られたか・洞窟に入れない、が届いたときに呼ばれる */
+  onCaveEnter: (result: CaveEnterMessage) => void = () => {};
+  onCaveStatus: (status: CaveStatusMessage) => void = () => {};
+  onChest: (chest: ChestMessage) => void = () => {};
+  onCaveLeave: (result: CaveLeaveMessage) => void = () => {};
+  onCaveDenied: () => void = () => {};
   /** 部屋にいる人の名前の一覧が届いたときに呼ばれる */
   onNames: (names: ReadonlyMap<string, string>) => void = () => {};
   /** 部屋にいる人の名前（id → 名前） */
@@ -67,9 +80,10 @@ export class Network {
     return this.status === "online";
   }
 
-  connect(url: string): void {
+  /** url の server の path（ふだんは外の部屋。洞窟なら CAVE_PATH?id=…）へつなぐ */
+  connect(url: string, path = WS_PATH): void {
     this.setStatus("connecting");
-    const ws = new WebSocket(`${url}${WS_PATH}`);
+    const ws = new WebSocket(`${url}${path}`);
     this.ws = ws;
     const timer = setTimeout(() => {
       console.warn("[network] 接続が時間内に終わりませんでした");
@@ -109,6 +123,19 @@ export class Network {
         this.onSteles(msg);
       } else if (msg.type === "warpResult") {
         this.onWarpResult(msg);
+      } else if (msg.type === "caveEnter") {
+        if (msg.ok) this.moving();
+        this.onCaveEnter(msg);
+      } else if (msg.type === "cave") {
+        this.onCaveStatus(msg);
+      } else if (msg.type === "chest") {
+        this.onChest(msg);
+      } else if (msg.type === "caveLeave") {
+        if (msg.ok) this.moving();
+        this.onCaveLeave(msg);
+      } else if (msg.type === "caveDenied") {
+        this.moving();
+        this.onCaveDenied();
       } else if (msg.type === "names") {
         this.names = new Map(msg.names.map((n) => [n.id, n.name]));
         this.onNames(this.names);
@@ -118,6 +145,13 @@ export class Network {
       clearTimeout(timer);
       if (this.ws !== ws) return;
       console.warn(`[network] 切断されました code=${e.code}`);
+      // 別の部屋へつなぎ直すために切れた（洞窟に入る・出る・洞窟に入れない）
+      if (this.status === "moving" || e.code === CLOSE_CODE_TO_CAVE) return this.fail("moving");
+      if (e.code === CLOSE_CODE_CAVE_DENIED) {
+        this.fail("moving");
+        this.onCaveDenied();
+        return;
+      }
       this.fail(e.code === CLOSE_CODE_REPLACED ? "replaced" : "failed");
     });
   }
@@ -159,6 +193,21 @@ export class Network {
     if (this.online) this.send({ type: "warp", to });
   }
 
+  /** 洞窟の入口で、洞窟に入りたいと伝える。入れるかは server が決める */
+  enterCave(): void {
+    if (this.online) this.send({ type: "enterCave" });
+  }
+
+  /** 洞窟の出口で、外に出たいと伝える。出られるかは server が決める */
+  leaveCave(): void {
+    if (this.online) this.send({ type: "leaveCave" });
+  }
+
+  /** 別の部屋へつなぎ直すところ（このあと切れても「切れた」とは出さない） */
+  private moving(): void {
+    this.setStatus("moving");
+  }
+
   /** 入力をためておき、一定間隔（INPUT_SEND_INTERVAL_MS）でまとめて送る */
   sendInput(input: PlayerInput): void {
     if (!this.online) return;
@@ -175,7 +224,7 @@ export class Network {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
   }
 
-  private fail(status: "failed" | "replaced" = "failed"): void {
+  private fail(status: "failed" | "replaced" | "moving" = "failed"): void {
     this.ws = null;
     this.outbox = [];
     this.cache.clear();

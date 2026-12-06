@@ -16,7 +16,7 @@ interface Bar {
  * - mine：自分が与えたダメージ　- other：ほかの人が与えたダメージ　- taken：受けたダメージ
  * - exp：入った経験値　- levelup：レベルアップ
  */
-export type FloatKind = "mine" | "other" | "taken" | "exp" | "levelup";
+export type FloatKind = "mine" | "other" | "taken" | "exp" | "levelup" | "heal";
 
 /** 画面に浮かべる文字（ダメージの数字など）1つ */
 interface FloatText {
@@ -83,6 +83,7 @@ export class CombatOverlay {
       this.bars.set(id, bar);
     }
     bar.frame = this.frame;
+    if (bar.label.textContent !== name) bar.label.textContent = name;
     if (!p) {
       bar.el.style.display = "none";
       return;

@@ -4,7 +4,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { PLAYER_HEIGHT, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type SkillId, type WorldStateView } from "@mmorpg/shared";
 import { SwingEffect } from "./attackFx";
 import { SkillEffects } from "./skillFx";
-import type { Terrain } from "./terrain/terrain";
+import type { Ground } from "./ground";
 import { createPlayerColors, createPlayerMesh, layDown, lerpAngle, type PlayerColors } from "./playerMesh";
 
 /** ある時刻に受け取った位置 */
@@ -43,7 +43,7 @@ export class RemotePlayers {
 
   constructor(
     private scene: Scene,
-    private terrain: Terrain,
+    private terrain: Ground,
   ) {
     this.colors = createPlayerColors(scene, "remote", "#4A90E2", "#1F3A93");
   }

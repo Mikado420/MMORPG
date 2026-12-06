@@ -2,7 +2,8 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { HEIGHTMAP_CELL_M, HEIGHTMAP_SIZE, colToWorld, rowToWorld, standHeight } from "@mmorpg/shared";
+import { HEIGHTMAP_CELL_M, HEIGHTMAP_SIZE, colToWorld, isWalkable, rowToWorld, standHeight } from "@mmorpg/shared";
+import type { Ground } from "../ground";
 import { TERRAIN } from "../sceneConfig";
 import { buildChunkData } from "./chunkMesh";
 import { createWater } from "./water";
@@ -22,7 +23,7 @@ interface Chunk {
  * 第1大陸の地形。高さデータを区画に分け、カメラからの距離で細かさ（LOD）を切り替える。
  * 近くは細かく、遠くは粗くして、スマホでも重くならないようにする。
  */
-export class Terrain {
+export class Terrain implements Ground {
   private chunks: Chunk[] = [];
   private material: StandardMaterial;
   private lodScale: number;
@@ -57,6 +58,11 @@ export class Terrain {
   /** キャラが立つ高さ（足元、m） */
   standHeight(x: number, z: number): number {
     return standHeight(this.heights, x, z);
+  }
+
+  /** その場所に立てるか（server と同じ式） */
+  walkable(x: number, z: number): boolean {
+    return isWalkable(this.heights, x, z);
   }
 
   /** 毎フレーム呼ぶ。カメラの近くから順に、必要な区画を作り直す */

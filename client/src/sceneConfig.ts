@@ -129,6 +129,21 @@ export const ENEMY_LOOK = {
   goblinChief: { skin: "#6E9A40", armor: "#5A4A3A", club: "#5A4026", spike: "#C8C4BC", horn: "#F2E2B0", gold: "#E8C85A", eye: "#FF5A3A" },
 } as const;
 
+/** 遠くから撃つ敵の弾の見た目（height は地面からの高さ m、size は太さ m、stretch は前後の伸ばし） */
+export const SHOT_LOOK: {
+  height: number;
+  kinds: Partial<Record<EnemyKind, { color: string; size: number; stretch: number }>>;
+} = {
+  height: 1.1,
+  kinds: {
+    goblin_archer: { color: "#F2D9A0", size: 0.14, stretch: 7 },
+    goblin_shaman: { color: "#C080FF", size: 0.5, stretch: 1 },
+  },
+};
+
+/** 激昂した敵の見た目（scale は体の大きさの倍率） */
+export const RAGE_LOOK = { scale: 1.12, label: "【激昂】" } as const;
+
 /** 敵の頭の上に出す HP のバーの高さ（足元から、m） */
 export const ENEMY_BAR_HEIGHT: Record<EnemyKind, number> = {
   scarecrow: 2.4,

@@ -364,6 +364,10 @@ body {
   color: #ff5a4a;
 }
 
+.damage-number.heal {
+  color: #7dff8a;
+}
+
 .damage-number.exp {
   color: #b9f0ff;
   font-size: 16px;

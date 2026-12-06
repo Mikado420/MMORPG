@@ -49,9 +49,12 @@ export class Hud {
     document.body.appendChild(this.deathEl);
   }
 
+  /** 倒れたあとに復活する場所の名前（洞窟の中では洞窟の入口） */
+  respawnPlace = "王都";
+
   /** 倒れているあいだ、画面を暗くして復活までの秒数を出す（0 なら消す） */
   showDeath(respawnLeft: number): void {
-    const text = respawnLeft > 0 ? `倒れた…\n王都で復活まで ${Math.ceil(respawnLeft)} 秒` : "";
+    const text = respawnLeft > 0 ? `倒れた…\n${this.respawnPlace}で復活まで ${Math.ceil(respawnLeft)} 秒` : "";
     if (text === this.deathLabel) return;
     this.deathLabel = text;
     this.deathEl.hidden = text === "";
@@ -110,5 +113,7 @@ function label(status: NetStatus, playerCount: number): string {
       return "サーバーにつながりません（1人で動作中。再読み込みで再接続）";
     case "replaced":
       return "別の画面で同じキャラが入ったため、切断しました";
+    case "moving":
+      return "移動しています…";
   }
 }

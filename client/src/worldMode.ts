@@ -1,0 +1,111 @@
+import type { Scene } from "@babylonjs/core/scene";
+import {
+  CAVE_ENTER_RANGE,
+  CAVE_ENTRANCE_X,
+  CAVE_ENTRANCE_Z,
+  SPAWN_X,
+  SPAWN_Z,
+  STELES,
+  type CaveEnterFailReason,
+} from "@mmorpg/shared";
+import { createDecor } from "./decor";
+import { decorQuality } from "./decor/decorConfig";
+import type { GameMode } from "./gameMode";
+import { GatePrompt } from "./gatePrompt";
+import { createHills } from "./hills";
+import { Ambience } from "./hills/ambience";
+import { createCaveEntrance } from "./hills/caveEntrance";
+import { moveToRoom } from "./net/roomUrl";
+import { createSteleMeshes } from "./steleMesh";
+import { SteleUi } from "./steleUi";
+import { loadHeightmap } from "./terrain/heightmap";
+import { Terrain } from "./terrain/terrain";
+import { createTown } from "./town/buildingMesh";
+import { NpcView } from "./town/npcView";
+
+/** 洞窟に入れなかった理由の表示 */
+const ENTER_FAIL: Record<CaveEnterFailReason, string> = {
+  dead: "倒れている間は入れません",
+  far: "洞窟の入口から離れています",
+  full: "洞窟がいっぱいです",
+};
+
+/**
+ * 外の大陸（第1大陸）：地形・王都・草原・風車の丘と、鍛冶屋・転移の石碑・洞窟の入口の画面。
+ * ?lod=0.6 のように付けると、細かく描く範囲を狭くして軽くできる
+ */
+export async function createWorldMode(scene: Scene): Promise<GameMode> {
+  const lodParam = Number(new URLSearchParams(window.location.search).get("lod"));
+  const heights = await loadHeightmap();
+  const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
+
+  createDecor(scene, terrain);
+  createSteleMeshes(scene, terrain);
+  const hills = createHills(scene, terrain, decorQuality());
+  const ambience = new Ambience(scene);
+  const labels = [...createTown(scene, terrain, decorQuality()), ...hills.labels, ...createCaveEntrance(scene, terrain)];
+  const npcs = new NpcView(scene, terrain, labels, decorQuality());
+  const steles = new SteleUi();
+  const gate = new GatePrompt("ゴブリンの洞窟に入る", "洞窟に入る");
+  let online = false;
+
+  return {
+    ground: terrain,
+    start: { x: SPAWN_X, z: SPAWN_Z },
+    respawnPlace: "王都",
+    prepare: (x, z) => terrain.prepare(x, z),
+    update(dt, player, camera) {
+      npcs.update(dt, player);
+      steles.update(player.x, player.z);
+      const near = Math.hypot(player.x - CAVE_ENTRANCE_X, player.z - CAVE_ENTRANCE_Z) <= CAVE_ENTER_RANGE;
+      gate.update(online && near);
+      hills.windmills.update(dt);
+      ambience.update(dt, player.x, player.z);
+      terrain.update(camera.x, camera.z);
+    },
+    showNames: (tags, camera) => npcs.showNames(tags, camera),
+    attach(net, notices) {
+      net.onCraftStarted = (r) => npcs.craft.showStarted(r);
+      net.onCraftResult = (r) => npcs.craft.showResult(r);
+      npcs.craft.onStart = (recipe, count) => net.craftStart(recipe, count);
+      npcs.craft.onFinish = (scores) => net.craftFinish(scores);
+      net.onEnhanceResult = (r) => npcs.enhance.showResult(r);
+      npcs.enhance.onEnhance = (slot) => net.enhance(slot);
+      net.onSteles = (m) => {
+        steles.setKnown(m.known);
+        if (m.learned) notices.show(`転移の石碑に触れた：${STELES[m.learned].name}`, true);
+      };
+      net.onWarpResult = (r) => steles.showResult(r);
+      steles.onWarp = (to) => net.warp(to);
+      // 洞窟の入口：入れたら、洞窟の部屋へ画面ごと移る（記録は server が洞窟に預けてある）
+      gate.onUse = () => net.enterCave();
+      net.onCaveEnter = (r) => {
+        if (r.ok) {
+          notices.show("ゴブリンの洞窟に入ります…", true);
+          moveToRoom(r.cave);
+          return;
+        }
+        gate.setBusy(false);
+        notices.show(ENTER_FAIL[r.reason] ?? "洞窟に入れませんでした");
+      };
+    },
+    onInventory(items) {
+      npcs.enhance.setItems(items);
+      npcs.craft.setItems(items);
+    },
+    onEquipment(view) {
+      npcs.enhance.setEquipment(view);
+      npcs.craft.setEquipment(view);
+    },
+    onStatus(status) {
+      online = status === "online";
+      if (status === "moving") return;
+      gate.setBusy(false);
+      if (!online) {
+        npcs.enhance.hide();
+        npcs.craft.hide();
+        steles.setKnown(null);
+      }
+    },
+  };
+}

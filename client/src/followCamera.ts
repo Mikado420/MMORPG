@@ -8,12 +8,13 @@ import { CAMERA } from "./sceneConfig";
 export class FollowCamera {
   readonly camera: ArcRotateCamera;
 
-  constructor(scene: Scene, start: Vector3) {
+  /** view で、最初の見下ろす角度と距離を変えられる（洞窟の中は低い天井に合わせて近く） */
+  constructor(scene: Scene, start: Vector3, view?: { beta: number; distance: number }) {
     this.camera = new ArcRotateCamera(
       "camera",
       -Math.PI / 2,
-      CAMERA.beta,
-      CAMERA.distance,
+      view?.beta ?? CAMERA.beta,
+      view?.distance ?? CAMERA.distance,
       start.add(new Vector3(0, CAMERA.targetHeight, 0)),
       scene,
     );

@@ -9,12 +9,12 @@ import {
   STARTER_STATS,
   copyMoveState,
   createMoveState,
-  isWalkable,
   moveDirection,
   stepMovement,
   tryStartAttack,
   tryStartSkill,
   type CombatTarget,
+  type MoveState,
   type PlayerInput,
   type PlayerStateView,
 } from "@mmorpg/shared";
@@ -23,7 +23,7 @@ import { SkillEffects } from "./skillFx";
 import type { InputState } from "./input";
 import { createPlayerColors, createPlayerMesh, layDown, lerpAngle } from "./playerMesh";
 import { NET_VIEW } from "./sceneConfig";
-import type { Terrain } from "./terrain/terrain";
+import type { Ground } from "./ground";
 
 /**
  * 自分のキャラ。
@@ -34,8 +34,8 @@ import type { Terrain } from "./terrain/terrain";
 export class LocalPlayer {
   readonly mesh: Mesh;
   /** 今の計算結果と、1回前の計算結果（表示はこの間を補う） */
-  private cur = createMoveState(SPAWN_X, SPAWN_Z);
-  private prev = createMoveState(SPAWN_X, SPAWN_Z);
+  private cur: MoveState;
+  private prev: MoveState;
   private accumulator = 0;
   private seq = 0;
   /** 送ったが、まだサーバーの結果に含まれていない入力 */
@@ -67,14 +67,17 @@ export class LocalPlayer {
   readonly maxMp = SWORDSMAN_MAX_MP;
 
   /** 入れない場所の判定（server と同じ式） */
-  private walkable = (x: number, z: number): boolean => isWalkable(this.terrain.heights, x, z);
+  private walkable = (x: number, z: number): boolean => this.terrain.walkable(x, z);
 
-  /** targets は向きの補正に使う、攻撃できる敵の一覧 */
+  /** targets は向きの補正に使う、攻撃できる敵の一覧。start は server の位置が届くまで立っておく場所 */
   constructor(
     scene: Scene,
-    private terrain: Terrain,
+    private terrain: Ground,
     private targets: () => Iterable<CombatTarget>,
+    start = { x: SPAWN_X, z: SPAWN_Z },
   ) {
+    this.cur = createMoveState(start.x, start.z);
+    this.prev = createMoveState(start.x, start.z);
     const colors = createPlayerColors(scene, "self", "#E8B84A", "#C0392B");
     this.mesh = createPlayerMesh(scene, "player", colors);
     this.swing = new SwingEffect(scene, "selfSwing");

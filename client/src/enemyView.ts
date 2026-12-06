@@ -12,9 +12,10 @@ import {
 import type { CombatOverlay } from "./combatOverlay";
 import { animateEnemy, type AnimState } from "./enemyAnim";
 import { createEnemyMesh } from "./enemyMeshes";
+import { EnemyShots } from "./enemyShots";
 import { lerpAngle } from "./playerMesh";
-import { COMBAT_UI, ENEMY_BAR_HEIGHT } from "./sceneConfig";
-import type { Terrain } from "./terrain/terrain";
+import { COMBAT_UI, ENEMY_BAR_HEIGHT, RAGE_LOOK } from "./sceneConfig";
+import type { Ground } from "./ground";
 
 /** ある時刻に受け取った敵の位置と動き */
 interface Frame {
@@ -44,12 +45,15 @@ interface EnemyEntry {
 export class EnemyView {
   private enemies = new Map<string, EnemyEntry>();
   private tmp = new Vector3();
+  private shots: EnemyShots;
 
   constructor(
     private scene: Scene,
-    private terrain: Terrain,
+    private terrain: Ground,
     private overlay: CombatOverlay,
-  ) {}
+  ) {
+    this.shots = new EnemyShots(scene);
+  }
 
   /** 向きの補正に使う、攻撃できる敵の一覧（client の予測用。server に近い、最新の位置を使う） */
   *targets(): Iterable<CombatTarget> {
@@ -81,16 +85,21 @@ export class EnemyView {
     for (const [id, e] of this.enemies) {
       if (!seen.has(id)) {
         e.mesh.dispose();
+        this.shots.remove(id);
         this.enemies.delete(id);
       }
     }
-    // 敵に当たった攻撃：ダメージの数字を出し、敵を揺らす
+    // 敵に当たった攻撃：ダメージの数字を出し、敵を揺らす。仲間に治された敵は緑の数字を出す
     for (const hit of hits) {
       const e = this.enemies.get(hit.targetId);
       if (!e) continue;
-      e.anim.shake = COMBAT_UI.hitShakeSec;
       const pos = this.positionOf(e);
       pos.y += COMBAT_UI.damageNumberHeight;
+      if (hit.heal) {
+        this.overlay.addFloat(pos, `+${hit.damage}`, "heal");
+        continue;
+      }
+      e.anim.shake = COMBAT_UI.hitShakeSec;
       this.overlay.addFloat(pos, String(hit.damage), hit.attackerId === selfId ? "mine" : "other");
     }
   }
@@ -115,11 +124,14 @@ export class EnemyView {
       }
       const ground = this.terrain.standHeight(x, z);
       animateEnemy(mesh, snap.kind, a.act, e.anim, x, z, ground, facing, snap.hp > 0, dt);
+      this.shots.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
 
       if (snap.hp <= 0) continue;
+      // 激昂した敵は、ひとまわり大きく見せ、名前に【激昂】を付ける
+      if (snap.rage) mesh.scaling.scaleInPlace(RAGE_LOOK.scale);
       this.tmp.set(x, ground + barHeight(snap), z);
       if (Vector3.Distance(this.tmp, cameraPos) < COMBAT_UI.enemyBarDistance) {
-        this.overlay.showBar(snap.id, this.tmp, snap.hp, snap.maxHp, e.label);
+        this.overlay.showBar(snap.id, this.tmp, snap.hp, snap.maxHp, snap.rage ? `${RAGE_LOOK.label}${e.label}` : e.label);
       }
     }
   }
@@ -128,6 +140,7 @@ export class EnemyView {
   clear(): void {
     for (const e of this.enemies.values()) e.mesh.dispose();
     this.enemies.clear();
+    this.shots.clear();
   }
 
   private create(snap: EnemySnapshot, frame: Frame): EnemyEntry {
