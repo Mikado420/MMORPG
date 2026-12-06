@@ -1,3 +1,4 @@
+import { Constants } from "@babylonjs/core/Engines/constants";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
@@ -48,7 +49,9 @@ function createExitLight(scene: Scene, name: string, x: number, z: number): Mesh
   mat.emissiveColor = Color3.FromHexString(CAVE_LOOK.exitLight);
   mat.diffuseColor = Color3.Black();
   mat.disableLighting = true;
-  mat.alpha = 0.3;
+  // 足し合わせて描く（暗い洞窟の中で光って見える。後ろが透けて見える）
+  mat.alpha = 0.45;
+  mat.alphaMode = Constants.ALPHA_ADD;
   // 霧で灰色にならないように（光なので霧の中でも明るく見せる）
   mat.fogEnabled = false;
   const root = new Mesh(name, scene);
