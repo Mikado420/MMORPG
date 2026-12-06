@@ -19,6 +19,9 @@ import { createEmptyScene } from "./scene";
 import { Terrain } from "./terrain/terrain";
 import { loadHeightmap } from "./terrain/heightmap";
 import { createDecor } from "./decor";
+import { decorQuality } from "./decor/decorConfig";
+import { createTown } from "./town/buildingMesh";
+import { NpcView } from "./town/npcView";
 import { createSteleMesh } from "./steleMesh";
 import { SkillButtons } from "./skillButtons";
 import { setupTouchControls } from "./touchControls";
@@ -45,6 +48,7 @@ const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
 
 createDecor(scene, terrain);
 createSteleMesh(scene, terrain);
+const townLabels = createTown(scene, terrain, decorQuality());
 const overlay = new CombatOverlay(scene);
 const enemies = new EnemyView(scene, terrain, overlay);
 const drops = new DropView(scene, terrain);
@@ -57,6 +61,7 @@ const hud = new Hud();
 const skillButtons = new SkillButtons(input);
 const inventory = new InventoryPanel();
 const nameTags = new NameTags(overlay);
+const npcs = new NpcView(scene, terrain, townLabels, decorQuality());
 const notices = new Notices();
 // プレイヤーの足元の位置（受けたダメージや、レベルアップの表示に使う）
 const footOf = (id: string): Vector3 | null => {
@@ -101,6 +106,7 @@ engine.runRenderLoop(() => {
   player.update(dt, input, followCamera.alpha, net.online ? sendInput : null);
   const now = performance.now();
   remotes.update(now, dt);
+  npcs.update(dt, player.position);
   drops.update(dt);
   followCamera.update(dt, input, player.position);
   terrain.update(followCamera.camera.position.x, followCamera.camera.position.z);
@@ -122,6 +128,7 @@ engine.runRenderLoop(() => {
     const foot = footOf(id);
     if (foot) nameTags.show(id, foot, name, id === net.selfId, followCamera.camera.position);
   }
+  npcs.showNames(nameTags, followCamera.camera.position);
   nameTags.end();
   loading?.remove();
   loading = null;

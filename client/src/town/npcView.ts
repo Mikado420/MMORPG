@@ -1,0 +1,159 @@
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { Scene } from "@babylonjs/core/scene";
+import { NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z, pickByQuality, type NpcDef } from "@mmorpg/shared";
+import type { NameTags } from "../nameTags";
+import { lerpAngle } from "../playerMesh";
+import type { Terrain } from "../terrain/terrain";
+import type { TownLabel } from "./buildingMesh";
+import { createNpcMesh } from "./npcMesh";
+import { TalkUi } from "./talkUi";
+
+/** NPC 1人ぶんの動き（見た目だけ。サーバーでは動かさない） */
+interface Npc {
+  def: NpcDef;
+  mesh: Mesh;
+  homeX: number;
+  homeZ: number;
+  x: number;
+  z: number;
+  yaw: number;
+  targetX: number;
+  targetZ: number;
+  /** 止まっている残り時間（秒）。0 なら歩いている */
+  pause: number;
+  moving: boolean;
+  phase: number;
+}
+
+/** 町の人たち：表示、広場の散歩、名前、話しかけ */
+export class NpcView {
+  private npcs: Npc[] = [];
+  private foot = new Vector3();
+  private talking: Npc | null = null;
+  private line = 0;
+  private ui = new TalkUi();
+
+  constructor(scene: Scene, private terrain: Terrain, private labels: TownLabel[], quality: number) {
+    for (const def of pickByQuality(NPCS, quality)) {
+      const x = PLAZA_X + def.dx;
+      const z = PLAZA_Z + def.dz;
+      const mesh = createNpcMesh(scene, def);
+      const npc: Npc = { def, mesh, homeX: x, homeZ: z, x, z, yaw: Math.atan2(PLAZA_X - x, PLAZA_Z - z), targetX: x, targetZ: z, pause: Math.random() * NPC_CONFIG.pauseMax, moving: false, phase: Math.random() * 6 };
+      mesh.position.set(x, terrain.standHeight(x, z), z);
+      mesh.rotation.y = npc.yaw;
+      this.npcs.push(npc);
+    }
+    this.ui.onTalk = () => this.talk();
+  }
+
+  /** 位置と一番近い NPC を決める（距離の二乗）。話せる距離にいなければ null */
+  private nearest(px: number, pz: number): Npc | null {
+    let best: Npc | null = null;
+    let bestD = NPC_CONFIG.talkRange ** 2;
+    for (const n of this.npcs) {
+      const d = (n.x - px) ** 2 + (n.z - pz) ** 2;
+      if (d <= bestD) {
+        best = n;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  private px = 0;
+  private pz = 0;
+
+  /** 話しかける（ボタン・E キー）。話し中なら次の言葉へ、最後なら閉じる */
+  private talk(): void {
+    if (this.talking) {
+      this.line++;
+      if (this.line >= this.talking.def.lines.length) this.close();
+      else this.showLine();
+      return;
+    }
+    const n = this.nearest(this.px, this.pz);
+    if (!n) return;
+    this.talking = n;
+    this.line = 0;
+    this.showLine();
+  }
+
+  private showLine(): void {
+    const n = this.talking;
+    if (!n) return;
+    this.ui.showLine(n.def.name, n.def.lines[this.line] ?? "", this.line + 1 < n.def.lines.length);
+  }
+
+  private close(): void {
+    this.talking = null;
+    this.ui.hide();
+  }
+
+  /** 毎フレーム呼ぶ。player は自分の位置 */
+  update(dt: number, player: Vector3): void {
+    this.px = player.x;
+    this.pz = player.z;
+    if (this.talking && (this.talking.x - player.x) ** 2 + (this.talking.z - player.z) ** 2 > NPC_CONFIG.closeRange ** 2) this.close();
+    for (const n of this.npcs) this.step(n, dt, n === this.talking ? player : null);
+    if (!this.talking) this.ui.setPrompt(this.nearest(player.x, player.z)?.def.name ?? null);
+  }
+
+  private step(n: Npc, dt: number, facing: Vector3 | null): void {
+    let want = n.yaw;
+    if (facing) {
+      // 話している間は立ち止まって、相手のほうを向く
+      want = Math.atan2(facing.x - n.x, facing.z - n.z);
+      n.moving = false;
+    } else if (n.def.wander > 0) {
+      if (n.pause > 0) {
+        n.pause -= dt;
+        n.moving = false;
+        if (n.pause <= 0) this.pickTarget(n);
+      } else {
+        const dx = n.targetX - n.x;
+        const dz = n.targetZ - n.z;
+        const dist = Math.hypot(dx, dz);
+        const stepLen = NPC_CONFIG.walkSpeed * dt;
+        if (dist <= stepLen) {
+          n.x = n.targetX;
+          n.z = n.targetZ;
+          n.pause = NPC_CONFIG.pauseMin + Math.random() * (NPC_CONFIG.pauseMax - NPC_CONFIG.pauseMin);
+          n.moving = false;
+        } else {
+          n.x += (dx / dist) * stepLen;
+          n.z += (dz / dist) * stepLen;
+          want = Math.atan2(dx, dz);
+          n.moving = true;
+        }
+      }
+    }
+    n.yaw = lerpAngle(n.yaw, want, Math.min(1, dt * 8));
+    n.phase += n.moving ? dt * 9 : 0;
+    const bob = n.moving ? Math.abs(Math.sin(n.phase)) * 0.12 : 0;
+    n.mesh.position.set(n.x, this.terrain.standHeight(n.x, n.z) + bob, n.z);
+    n.mesh.rotation.y = n.yaw;
+  }
+
+  /** 家の近くのランダムな点へ向かう（広場の外へ出すぎない） */
+  private pickTarget(n: Npc): void {
+    const r = n.def.wander * Math.sqrt(Math.random());
+    const t = Math.random() * Math.PI * 2;
+    n.targetX = n.homeX + Math.cos(t) * r;
+    n.targetZ = n.homeZ + Math.sin(t) * r;
+  }
+
+  /** 頭の上の名前を出す（近い NPC と近い建物）。nameTags.begin() と end() のあいだで呼ぶ */
+  showNames(nameTags: NameTags, camera: Vector3): void {
+    for (const n of this.npcs) {
+      if ((n.x - this.px) ** 2 + (n.z - this.pz) ** 2 > NPC_CONFIG.nameRange ** 2) continue;
+      this.foot.set(n.x, n.mesh.position.y, n.z);
+      nameTags.show(`npc:${n.def.id}`, this.foot, n.def.name, false, camera, "npc");
+    }
+    for (const l of this.labels) {
+      if ((l.x - this.px) ** 2 + (l.z - this.pz) ** 2 > NPC_CONFIG.buildingNameRange ** 2) continue;
+      this.foot.set(l.x, l.y, l.z);
+      nameTags.show(`place:${l.id}`, this.foot, l.name, false, camera, "place");
+    }
+  }
+}

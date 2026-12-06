@@ -30,12 +30,12 @@ export class NameTags {
     this.frame++;
   }
 
-  /** foot（足元の位置）の上に名前を出す。self は自分の名前（色を変える）。camera から遠ければ出さない */
-  show(id: string, foot: Vector3, name: string, self: boolean, camera: Vector3): void {
+  /** foot（足元の位置）の上に名前を出す。self は自分の名前（色を変える）。extraClass は NPC・建物の名前の色分け用。camera から遠ければ出さない */
+  show(id: string, foot: Vector3, name: string, self: boolean, camera: Vector3, extraClass = ""): void {
     let tag = this.tags.get(id);
     if (!tag) {
       const el = document.createElement("div");
-      el.className = self ? "name-tag self" : "name-tag";
+      el.className = ["name-tag", self ? "self" : "", extraClass].filter(Boolean).join(" ");
       this.root.appendChild(el);
       tag = { el, text: "", frame: 0 };
       this.tags.set(id, tag);
