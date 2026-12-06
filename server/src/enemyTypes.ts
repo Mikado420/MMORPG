@@ -1,0 +1,85 @@
+// 敵1体ぶんの情報と、敵の動きの計算に使うものの形。server だけで使う
+
+import type { CombatStats, CombatTarget, EnemyDef, EnemyKind, WalkableFn } from "@mmorpg/shared";
+
+/**
+ * 敵の考えている状態
+ * - idle：止まっている　- wander：出現位置のまわりをうろつく　- chase：プレイヤーを追う
+ * - windup：攻撃の構え　- dash：体当たり・突進　- recover：攻撃のあとのすき　- return：出現位置へ戻る
+ */
+export type AiState = "idle" | "wander" | "chase" | "windup" | "dash" | "recover" | "return";
+
+/** server だけが持つ敵1体ぶんの情報 */
+export interface EnemySim extends CombatTarget {
+  id: string;
+  kind: EnemyKind;
+  /** 今の動きの決まり（激昂すると、速く強い決まりに入れ替わる） */
+  def: EnemyDef;
+  /** 元の決まり */
+  baseDef: EnemyDef;
+  level: number;
+  /** 群れの番号 */
+  camp: number;
+  /** 群れの中の持ち場の角度（ラジアン。囲む敵が回り込む向き） */
+  slot: number;
+  homeX: number;
+  homeZ: number;
+  homeFacing: number;
+  facing: number;
+  stats: CombatStats;
+  hp: number;
+  state: AiState;
+  /** 今の状態の残り時間（秒） */
+  timer: number;
+  /** 追っているプレイヤーの id */
+  targetId: string | null;
+  /** うろつく先 */
+  goalX: number;
+  goalZ: number;
+  /** 体当たり・突進の向きと、残りの距離（m）。当たったら止まる */
+  dashDirX: number;
+  dashDirZ: number;
+  dashLeft: number;
+  /** 広い突進（sweep）で、今の突進のあいだにもう当てたプレイヤー（1回の突進で同じ人に2度当てない） */
+  dashHit: Set<string>;
+  /** 飛んでいる弾（矢・闇の弾）の位置。弾の向きと残りの距離は dashDirX・dashDirZ・dashLeft */
+  shotX: number;
+  shotZ: number;
+  /** 回復の構えのとき、回復する仲間の id */
+  healTargetId: string | null;
+  /** 回復・手下を呼ぶまでの残り時間（秒） */
+  skillTimer: number;
+  /** 激昂しているか */
+  enraged: boolean;
+  /** 族長に呼ばれた手下か（倒されると消え、戻ってこない） */
+  summoned: boolean;
+  /** HP が 0 になってから戻ってくるまでの残り時間（秒）。生きている間は 0 */
+  respawnLeft: number;
+  /** 今の命のあいだにダメージを与えたプレイヤー（倒したときに経験値を配る） */
+  attackers: Set<string>;
+}
+
+/** 敵が狙える相手（プレイヤー） */
+export interface AiPlayer {
+  id: string;
+  x: number;
+  z: number;
+  hp: number;
+}
+
+/** 敵の動きの計算に必要なもの */
+export interface AiContext {
+  players: readonly AiPlayer[];
+  walkable: WalkableFn;
+  rng: () => number;
+  /** 体当たり・突進がプレイヤーに当たった */
+  hitPlayer: (enemy: EnemySim, player: AiPlayer) => void;
+  /** 群れの仲間に、同じ相手を狙わせる */
+  alertPack: (enemy: EnemySim, playerId: string) => void;
+  /** 部屋の敵すべて（回復する仲間を探すのに使う） */
+  allies: readonly EnemySim[];
+  /** 仲間を回復した */
+  healed: (enemy: EnemySim, target: EnemySim, amount: number) => void;
+  /** 手下を呼ぶ */
+  summon: (enemy: EnemySim) => void;
+}

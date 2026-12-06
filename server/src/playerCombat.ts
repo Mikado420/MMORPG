@@ -41,6 +41,11 @@ export class PlayerCombat {
     return sim.hp;
   }
 
+  /** 敵が仲間の敵を回復した（回復の数字を出すため、当たった攻撃と同じ知らせに入れる） */
+  enemyHealed(enemy: EnemySim, target: EnemySim, amount: number): void {
+    this.hits.push({ attackerId: enemy.id, targetId: target.id, damage: amount, hp: target.hp, heal: true });
+  }
+
   /** 斬り払いの2回目以降を、時間が来たら斬る（tick ごとに呼ぶ） */
   tickSlash(id: string, sim: PlayerSim, dt: number): void {
     if (sim.slashHitsLeft <= 0) return;

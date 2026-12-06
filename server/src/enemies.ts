@@ -1,56 +1,81 @@
 import { ENEMY_DEFS, enemyStats, expandCamps, roundNet, type EnemySnapshot, type EnemySpawn, type WalkableFn } from "@mmorpg/shared";
 import { actOf, engage, startIdle, stepEnemy, type AiPlayer, type EnemySim } from "./enemyAi.js";
+import { enrage, summonSpots } from "./enemyCaveAi.js";
 
 export type { EnemySim } from "./enemyAi.js";
 
+/** 呼ばれた手下が倒れてから、一覧から消すまでの時間（秒。倒れる見た目のぶん） */
+const SUMMON_REMOVE_SEC = 3;
+
+/** 出現位置から、敵1体ぶんの情報を作る */
+function createEnemy(s: EnemySpawn, rng: () => number, summoned = false): EnemySim {
+  const def = ENEMY_DEFS[s.kind];
+  const stats = enemyStats(s.kind, s.level);
+  const e: EnemySim = {
+    id: s.id,
+    kind: s.kind,
+    def,
+    baseDef: def,
+    level: s.level,
+    camp: s.camp,
+    slot: s.slot,
+    homeX: s.x,
+    homeZ: s.z,
+    homeFacing: s.facing,
+    x: s.x,
+    z: s.z,
+    radius: def.radius,
+    facing: s.facing,
+    stats,
+    hp: stats.maxHp,
+    state: "idle",
+    timer: 0,
+    targetId: null,
+    goalX: s.x,
+    goalZ: s.z,
+    dashDirX: 0,
+    dashDirZ: 1,
+    dashLeft: 0,
+    dashHit: new Set(),
+    shotX: 0,
+    shotZ: 0,
+    healTargetId: null,
+    skillTimer: def.summon ? def.summon.everySec / 2 : 0,
+    enraged: false,
+    summoned,
+    respawnLeft: 0,
+    attackers: new Set(),
+  };
+  startIdle(e, rng);
+  return e;
+}
+
 /**
- * 部屋の中の敵（かかし・草原の敵・風車の丘の敵と猪王）。
+ * 部屋の中の敵（かかし・草原の敵・風車の丘の敵と猪王・洞窟の敵）。
  * 出現・動き・攻撃・HP の増減は server だけで行い、全員に同じ値を配る。
- * 倒されると、しばらくして同じ場所に戻ってくる
+ * 外の大陸では、倒されるとしばらくして同じ場所に戻ってくる。洞窟では戻ってこない
  */
 export class Enemies {
   private list: EnemySim[];
+  /** 人数に合わせた強さの倍率（洞窟で使う。1 なら元のまま） */
+  private scale = { hp: 1, attack: 1 };
+  private summonCount = 0;
+  /** 入れない場所の判定（tick で受け取ったもの。手下を呼ぶ場所に使う） */
+  private walkable: WalkableFn = () => true;
 
   /**
    * @param spawns 出現位置の一覧（テストで変えたいときだけ渡す）
    * @param rng 乱数（テストで結果を決めたいときだけ渡す）
+   * @param respawn 倒された敵が戻ってくるか
    */
   constructor(
     spawns: readonly EnemySpawn[] = expandCamps(),
     private rng: () => number = Math.random,
+    private respawn = true,
   ) {
     this.list = spawns.map((s) => {
-      const stats = enemyStats(s.kind, s.level);
-      const e: EnemySim = {
-        id: s.id,
-        kind: s.kind,
-        def: ENEMY_DEFS[s.kind],
-        level: s.level,
-        camp: s.camp,
-        slot: s.slot,
-        homeX: s.x,
-        homeZ: s.z,
-        homeFacing: s.facing,
-        x: s.x,
-        z: s.z,
-        radius: ENEMY_DEFS[s.kind].radius,
-        facing: s.facing,
-        stats,
-        hp: stats.maxHp,
-        state: "idle",
-        timer: 0,
-        targetId: null,
-        goalX: s.x,
-        goalZ: s.z,
-        dashDirX: 0,
-        dashDirZ: 1,
-        dashLeft: 0,
-        dashHit: new Set(),
-        respawnLeft: 0,
-        attackers: new Set(),
-      };
+      const e = createEnemy(s, rng);
       // 最初は少しずつずらして動き出す
-      startIdle(e, rng);
       e.timer *= rng();
       return e;
     });
@@ -61,46 +86,86 @@ export class Enemies {
     for (const e of this.list) if (e.hp > 0) yield e;
   }
 
+  /** すべての敵（倒れているものも） */
+  all(): readonly EnemySim[] {
+    return this.list;
+  }
+
   get(id: string): EnemySim | undefined {
     return this.list.find((e) => e.id === id);
   }
 
   /**
+   * 人数に合わせた強さの倍率を変える。HP は今の割合を保ったまま、最大 HP に合わせる
+   */
+  setScale(scale: { hp: number; attack: number }): void {
+    this.scale = { ...scale };
+    for (const e of this.list) this.applyScale(e);
+  }
+
+  private applyScale(e: EnemySim): void {
+    const base = enemyStats(e.kind, e.level);
+    const ratio = e.stats.maxHp > 0 ? e.hp / e.stats.maxHp : 1;
+    e.stats = { ...base, maxHp: Math.round(base.maxHp * this.scale.hp), attack: Math.round(base.attack * this.scale.attack) };
+    e.hp = e.hp <= 0 ? 0 : Math.max(1, Math.round(e.stats.maxHp * ratio));
+  }
+
+  /**
    * プレイヤーの攻撃でダメージを与える。倒したら true（e.attackers に経験値を配る相手が残っている）。
-   * 倒れなければ、攻撃した相手を狙う（群れなら仲間も）
+   * 倒れなければ、攻撃した相手を狙う（群れなら仲間も）。激昂する敵は、HP が減ると激昂して手下を呼ぶ
    */
   damage(enemy: EnemySim, amount: number, attackerId: string): boolean {
     if (enemy.hp <= 0) return false;
     enemy.hp = Math.max(0, enemy.hp - amount);
     enemy.attackers.add(attackerId);
     if (enemy.hp === 0) {
-      enemy.respawnLeft = enemy.def.respawnSec;
+      enemy.respawnLeft = this.respawn ? enemy.def.respawnSec : SUMMON_REMOVE_SEC;
       enemy.state = "idle";
       enemy.targetId = null;
       return true;
     }
     if (engage(enemy, attackerId)) this.alertPack(enemy, attackerId);
+    if (enrage(enemy)) this.summon(enemy);
     return false;
   }
 
   /**
-   * 決まった間隔で呼ぶ（dt は秒）。敵を動かし、攻撃が当たったら hitPlayer を呼ぶ
+   * 決まった間隔で呼ぶ（dt は秒）。敵を動かし、攻撃が当たったら hitPlayer を、仲間を回復したら healed を呼ぶ
    */
-  tick(dt: number, players: readonly AiPlayer[], walkable: WalkableFn, hitPlayer: (e: EnemySim, p: AiPlayer) => void): void {
-    const ctx = { players, walkable, rng: this.rng, hitPlayer, alertPack: (e: EnemySim, id: string) => this.alertPack(e, id) };
-    for (const e of this.list) {
+  tick(
+    dt: number,
+    players: readonly AiPlayer[],
+    walkable: WalkableFn,
+    hitPlayer: (e: EnemySim, p: AiPlayer) => void,
+    healed: (e: EnemySim, target: EnemySim, amount: number) => void = () => {},
+  ): void {
+    this.walkable = walkable;
+    const ctx = {
+      players,
+      walkable,
+      rng: this.rng,
+      hitPlayer,
+      healed,
+      allies: this.list,
+      alertPack: (e: EnemySim, id: string) => this.alertPack(e, id),
+      summon: (e: EnemySim) => this.summon(e),
+    };
+    for (const e of [...this.list]) {
       if (e.hp > 0) {
         stepEnemy(e, dt, ctx);
         continue;
       }
+      if (!this.respawn && !e.summoned) continue;
       e.respawnLeft -= dt;
-      if (e.respawnLeft <= 0) this.respawn(e);
+      if (e.respawnLeft > 0) continue;
+      if (e.summoned) this.list.splice(this.list.indexOf(e), 1);
+      else this.revive(e);
     }
     this.separate(walkable);
   }
 
   /** 同じ場所に、HP を満たして戻す */
-  private respawn(e: EnemySim): void {
+  private revive(e: EnemySim): void {
     e.respawnLeft = 0;
     e.x = e.homeX;
     e.z = e.homeZ;
@@ -108,6 +173,22 @@ export class Enemies {
     e.hp = e.stats.maxHp;
     e.attackers.clear();
     startIdle(e, this.rng);
+  }
+
+  /** 手下を呼ぶ（呼ぶ敵のまわりに出し、同じ相手を狙わせる）。生きている手下が多すぎるときは呼ばない */
+  private summon(from: EnemySim): void {
+    const s = from.def.summon;
+    if (!s) return;
+    const alive = this.list.filter((e) => e.summoned && e.hp > 0).length;
+    const n = Math.min(s.count, s.max - alive);
+    for (const [x, z] of summonSpots(from, n, this.rng, this.walkable)) {
+      const id = `${s.kind}-s${++this.summonCount}`;
+      const add = createEnemy({ id, kind: s.kind, level: s.level, x, z, facing: from.facing, camp: from.camp, slot: this.rng() * Math.PI * 2 }, this.rng, true);
+      this.applyScale(add);
+      add.hp = add.stats.maxHp;
+      if (from.targetId) engage(add, from.targetId);
+      this.list.push(add);
+    }
   }
 
   /** 群れの仲間に、同じ相手を狙わせる */
@@ -144,17 +225,21 @@ export class Enemies {
   }
 
   snapshot(): EnemySnapshot[] {
-    return this.list.map((e) => ({
-      id: e.id,
-      kind: e.kind,
-      level: e.level,
-      x: roundNet(e.x),
-      z: roundNet(e.z),
-      facing: roundNet(e.facing),
-      act: actOf(e),
-      hp: e.hp,
-      maxHp: e.stats.maxHp,
-    }));
+    return this.list.map((e) => {
+      const snap: EnemySnapshot = {
+        id: e.id,
+        kind: e.kind,
+        level: e.level,
+        x: roundNet(e.x),
+        z: roundNet(e.z),
+        facing: roundNet(e.facing),
+        act: actOf(e),
+        hp: e.hp,
+        maxHp: e.stats.maxHp,
+      };
+      if (e.baseDef.enrage) snap.rage = e.enraged ? 1 : 0;
+      return snap;
+    });
   }
 }
 

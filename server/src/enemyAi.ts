@@ -1,4 +1,5 @@
 // 敵1体ぶんの動き（うろつく・気づいて追う・構えて体当たり／突進・離れすぎたら戻る）。server だけで使う
+// 飛び道具・回復・手下を呼ぶ・激昂は enemyCaveAi.ts
 
 import {
   ENEMY_GIVE_UP_MULT,
@@ -9,76 +10,13 @@ import {
   ENEMY_RETURN_TIMEOUT_SEC,
   ENEMY_SURROUND_ATTACK_RAD,
   PLAYER_RADIUS,
-  type CombatStats,
-  type CombatTarget,
   type EnemyAct,
-  type EnemyDef,
-  type EnemyKind,
-  type WalkableFn,
 } from "@mmorpg/shared";
+import { finishHeal, restoreForm, retreat, startShot, stepShot, tickSkills, tryStartHeal } from "./enemyCaveAi.js";
 import { moveToward } from "./enemyMove.js";
+import type { AiContext, AiPlayer, EnemySim } from "./enemyTypes.js";
 
-/**
- * 敵の考えている状態
- * - idle：止まっている　- wander：出現位置のまわりをうろつく　- chase：プレイヤーを追う
- * - windup：攻撃の構え　- dash：体当たり・突進　- recover：攻撃のあとのすき　- return：出現位置へ戻る
- */
-export type AiState = "idle" | "wander" | "chase" | "windup" | "dash" | "recover" | "return";
-
-/** server だけが持つ敵1体ぶんの情報 */
-export interface EnemySim extends CombatTarget {
-  id: string;
-  kind: EnemyKind;
-  def: EnemyDef;
-  level: number;
-  /** 群れの番号 */
-  camp: number;
-  /** 群れの中の持ち場の角度（ラジアン。囲む敵が回り込む向き） */
-  slot: number;
-  homeX: number;
-  homeZ: number;
-  homeFacing: number;
-  facing: number;
-  stats: CombatStats;
-  hp: number;
-  state: AiState;
-  /** 今の状態の残り時間（秒） */
-  timer: number;
-  /** 追っているプレイヤーの id */
-  targetId: string | null;
-  /** うろつく先 */
-  goalX: number;
-  goalZ: number;
-  /** 体当たり・突進の向きと、残りの距離（m）。当たったら止まる */
-  dashDirX: number;
-  dashDirZ: number;
-  dashLeft: number;
-  /** 広い突進（sweep）で、今の突進のあいだにもう当てたプレイヤー（1回の突進で同じ人に2度当てない） */
-  dashHit: Set<string>;
-  /** HP が 0 になってから戻ってくるまでの残り時間（秒）。生きている間は 0 */
-  respawnLeft: number;
-  /** 今の命のあいだにダメージを与えたプレイヤー（倒したときに経験値を配る） */
-  attackers: Set<string>;
-}
-
-/** 敵が狙える相手（プレイヤー） */
-export interface AiPlayer {
-  id: string;
-  x: number;
-  z: number;
-  hp: number;
-}
-
-/** 敵の動きの計算に必要なもの */
-export interface AiContext {
-  players: readonly AiPlayer[];
-  walkable: WalkableFn;
-  rng: () => number;
-  /** 体当たり・突進がプレイヤーに当たった */
-  hitPlayer: (enemy: EnemySim, player: AiPlayer) => void;
-  /** 群れの仲間に、同じ相手を狙わせる */
-  alertPack: (enemy: EnemySim, playerId: string) => void;
-}
+export type { AiContext, AiPlayer, AiState, EnemySim } from "./enemyTypes.js";
 
 /** 見た目に使う、今の動き */
 export function actOf(e: EnemySim): EnemyAct {
@@ -115,6 +53,7 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
   const d = e.def;
   if (d.aggroRange <= 0 && d.walkSpeed <= 0) return;
   e.timer -= dt;
+  tickSkills(e, dt, ctx);
   switch (e.state) {
     case "idle":
       if (!lookForPlayer(e, ctx) && e.timer <= 0) startWander(e, ctx);
@@ -128,8 +67,10 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
       return;
     case "windup": {
       const t = targetOf(e, ctx);
-      if (t) e.facing = facingTo(e, t.x, t.z);
-      if (e.timer <= 0) {
+      if (t && !e.healTargetId) e.facing = facingTo(e, t.x, t.z);
+      if (e.timer <= 0 && e.healTargetId) finishHeal(e, ctx);
+      else if (e.timer <= 0 && d.shot) startShot(e);
+      else if (e.timer <= 0) {
         // 構えの最後に向きを決めて飛び出す（そのあとは曲がらないので、横へ避けられる）
         e.state = "dash";
         e.dashDirX = Math.sin(e.facing);
@@ -140,7 +81,8 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
       return;
     }
     case "dash":
-      dash(e, dt, ctx);
+      if (d.shot) stepShot(e, dt, ctx);
+      else dash(e, dt, ctx);
       return;
     case "recover":
       if (e.timer <= 0) e.state = "chase";
@@ -152,6 +94,7 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
         e.z = e.homeZ;
         e.hp = e.stats.maxHp;
         e.attackers.clear();
+        restoreForm(e);
         startIdle(e, ctx.rng);
       }
       return;
@@ -187,6 +130,8 @@ function chase(e: EnemySim, dt: number, ctx: AiContext): void {
     return;
   }
   e.facing = facingTo(e, t.x, t.z);
+  // 呪術師は傷ついた仲間の回復を先にする。弓兵・呪術師は近づかれたら下がる
+  if (tryStartHeal(e, ctx) || retreat(e, t, dt, ctx)) return;
   const gap = Math.hypot(t.x - e.x, t.z - e.z) - e.radius - PLAYER_RADIUS;
   // 囲む敵は、自分の持ち場の近くまで回り込んでから構える
   if (gap <= d.attackRange && (!d.surround || Math.abs(slotDiff(e, t)) <= ENEMY_SURROUND_ATTACK_RAD)) {
