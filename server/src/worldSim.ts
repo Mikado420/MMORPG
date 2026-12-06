@@ -30,7 +30,7 @@ import {
 } from "@mmorpg/shared";
 import { Drops, type Picker } from "./drops.js";
 import { Enemies, type EnemySim } from "./enemies.js";
-import type { PlayerProgress } from "./playerProgress.js";
+import { PlayerProgress } from "./playerProgress.js";
 import { markCombat, regenerate, respawn, tickDead } from "./playerVitals.js";
 import { createPlayerSim, playerSnapshot, type PlayerSim } from "./playerSim.js";
 
@@ -56,6 +56,8 @@ export class WorldSim {
   private pickups: PickupEvent[] = [];
   /** 持ち物が変わったプレイヤー（本人に一覧を送り直す） */
   private inventoryDirty = new Set<string>();
+  /** 入室・退室・名前の変更があった（全員に名前の一覧を送り直す） */
+  private namesDirty = false;
   /** 計算した回数 */
   tickCount = 0;
 
@@ -80,13 +82,14 @@ export class WorldSim {
   }
 
   /**
-   * 王都の出現位置のまわりに、少しずらして置く（入れない場所なら中心に置く）。
-   * at はテストで場所を決めたいときだけ使う
+   * 王都の転移の石碑の前（出現位置のまわり）に、少しずらして置く（入れない場所なら中心に置く）。
+   * at はテストで場所を決めたいときだけ使う。progress は保存されていた記録（なければ、はじめての人）
    */
-  addPlayer(id: string, at?: { x: number; z: number }): void {
+  addPlayer(id: string, at?: { x: number; z: number }, progress = new PlayerProgress()): void {
     const spot = at ?? this.spawnPoint();
-    this.players.set(id, createPlayerSim(spot.x, spot.z));
+    this.players.set(id, createPlayerSim(spot.x, spot.z, progress));
     this.inventoryDirty.add(id);
+    this.namesDirty = true;
   }
 
   /** 王都の出現位置のまわりのどこか（入れない場所なら中心） */
@@ -103,9 +106,26 @@ export class WorldSim {
   }
 
   removePlayer(id: string): void {
-    this.players.delete(id);
+    if (!this.players.delete(id)) return;
     this.inventoryDirty.delete(id);
+    this.namesDirty = true;
   }
+
+  /** 名前を変える（確かめ済みの名前を渡す） */
+  rename(id: string, name: string): void {
+    const progress = this.players.get(id)?.progress;
+    if (!progress || progress.name === name) return;
+    progress.rename(name);
+    this.namesDirty = true;
+  }
+
+  /** 入室・退室・名前の変更があれば、全員の名前の一覧を返す（なければ null） */
+  takeNamesUpdate(): Array<{ id: string; name: string }> | null {
+    if (!this.namesDirty) return null;
+    this.namesDirty = false;
+    return [...this.players].map(([id, sim]) => ({ id, name: sim.progress.name }));
+  }
+
 
   /** テスト用：その人の HP を変える */
   setHp(id: string, hp: number): void {

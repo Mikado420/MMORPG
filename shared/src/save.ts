@@ -1,0 +1,163 @@
+// プレイヤーの記録（server の保存領域に入れる形）と、古い形からの読み替え。
+// 書き換えるのは server だけ。形を変えるときは SAVE_VERSION を上げ、migrateSave に読み替えを足す
+
+import {
+  EQUIP_MAX_PLUS,
+  EQUIP_MAX_QUALITY,
+  MAX_LEVEL,
+  PLAYER_NAME_MAX,
+  PLAYER_NAME_PREFIX,
+  SAVE_TOKEN_BYTES,
+} from "./constants.js";
+import { ITEM_IDS, MAX_ITEM_STACK, isItemId, type InventoryEntry } from "./items.js";
+
+/** 今の保存データの版 */
+export const SAVE_VERSION = 1;
+
+/** 職業（2つ目の魔道士は B8 で使えるようになる） */
+export type JobId = "swordsman" | "mage";
+export const JOB_IDS: readonly JobId[] = ["swordsman", "mage"];
+
+/** 生産の種類（鍛冶は B5 で使う） */
+export type CraftId = "smithing";
+export const CRAFT_IDS: readonly CraftId[] = ["smithing"];
+
+/** 装備の枠 */
+export type EquipSlot = "weapon" | "armor";
+
+/** レベルと、今のレベルでたまっている経験値（職業・生産ごと） */
+export interface LevelSave {
+  level: number;
+  exp: number;
+}
+
+/** 装備1つぶん（B4 で中身を決める。今は枠だけ） */
+export interface EquipSave {
+  /** 装備の種類 */
+  id: string;
+  /** 品質（★1〜5） */
+  quality: number;
+  /** 強化の段階（0 から） */
+  plus: number;
+}
+
+/** プレイヤー1人ぶんの記録（版1） */
+export interface PlayerSave {
+  version: typeof SAVE_VERSION;
+  name: string;
+  /** 今の職業 */
+  job: JobId;
+  jobs: Record<JobId, LevelSave>;
+  items: InventoryEntry[];
+  equipment: Record<EquipSlot, EquipSave | null>;
+  crafts: Record<CraftId, LevelSave>;
+}
+
+/** 合言葉の形（base64url の文字だけ。長さは決まっている） */
+const TOKEN_PATTERN = new RegExp(`^[A-Za-z0-9_-]{${Math.ceil((SAVE_TOKEN_BYTES * 4) / 3)}}$`);
+
+export function isSaveToken(v: unknown): v is string {
+  return typeof v === "string" && TOKEN_PATTERN.test(v);
+}
+
+/**
+ * 名前を確かめて整える（前後の空白を除く）。使えない名前なら null。
+ * 1〜PLAYER_NAME_MAX 文字。改行などの見えない文字は使えない
+ */
+export function sanitizeName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const name = raw.trim();
+  const len = [...name].length;
+  if (len < 1 || len > PLAYER_NAME_MAX) return null;
+  if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name)) return null;
+  return name;
+}
+
+/** はじめての人の名前（「冒険者」＋4桁の数字） */
+export function defaultName(rng: () => number = Math.random): string {
+  const n = Math.floor(rng() * 10000);
+  return `${PLAYER_NAME_PREFIX}${String(n).padStart(4, "0")}`;
+}
+
+/** はじめての人の記録 */
+export function newPlayerSave(name: string): PlayerSave {
+  return {
+    version: SAVE_VERSION,
+    name,
+    job: "swordsman",
+    jobs: { swordsman: { level: 1, exp: 0 }, mage: { level: 1, exp: 0 } },
+    items: [],
+    equipment: { weapon: null, armor: null },
+    crafts: { smithing: { level: 1, exp: 0 } },
+  };
+}
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * 版0：第2段階までの形（職業も名前もなく、レベル・経験値・持ち物だけ）。
+ * 実際に保存されたことはないが、読み替えの仕組みの最初の例として残す
+ */
+function fromV0(data: Obj, fallbackName: string): PlayerSave {
+  const save = newPlayerSave(fallbackName);
+  save.jobs.swordsman = readLevel(data);
+  save.items = readItems(data.items);
+  return save;
+}
+
+/** 版1 を読む（足りないもの・おかしなものは、はじめの値にする） */
+function fromV1(data: Obj, fallbackName: string): PlayerSave {
+  const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
+  if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
+  const jobs = isObj(data.jobs) ? data.jobs : {};
+  for (const job of JOB_IDS) save.jobs[job] = readLevel(jobs[job]);
+  save.items = readItems(data.items);
+  const eq = isObj(data.equipment) ? data.equipment : {};
+  save.equipment = { weapon: readEquip(eq.weapon), armor: readEquip(eq.armor) };
+  const crafts = isObj(data.crafts) ? data.crafts : {};
+  for (const craft of CRAFT_IDS) save.crafts[craft] = readLevel(crafts[craft]);
+  return save;
+}
+
+/**
+ * 保存されていたものを、今の版の形に読み替える。読めないものは null。
+ * 版の番号がないものは版0 とみなす。今より新しい版は読めない（古い server が壊さないように）
+ */
+export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerSave | null {
+  if (!isObj(raw)) return null;
+  const version = raw.version ?? 0;
+  if (version === 0) return fromV0(raw, fallbackName);
+  if (version === 1) return fromV1(raw, fallbackName);
+  return null;
+}
+
+function readLevel(v: unknown): LevelSave {
+  const o = isObj(v) ? v : {};
+  const level = toInt(o.level, 1, MAX_LEVEL, 1);
+  const exp = level >= MAX_LEVEL ? 0 : toInt(o.exp, 0, Number.MAX_SAFE_INTEGER, 0);
+  return { level, exp };
+}
+
+/** 持ち物を読む（知らない種類は捨て、同じ種類はまとめ、決まった並び順にする） */
+function readItems(v: unknown): InventoryEntry[] {
+  const counts = new Map<string, number>();
+  if (Array.isArray(v)) {
+    for (const e of v) {
+      if (!isObj(e) || !isItemId(e.item)) continue;
+      const add = toInt(e.count, 0, MAX_ITEM_STACK, 0);
+      counts.set(e.item, Math.min(MAX_ITEM_STACK, (counts.get(e.item) ?? 0) + add));
+    }
+  }
+  return ITEM_IDS.filter((item) => (counts.get(item) ?? 0) > 0).map((item) => ({ item, count: counts.get(item)! }));
+}
+
+function readEquip(v: unknown): EquipSave | null {
+  if (!isObj(v) || typeof v.id !== "string" || !/^[a-z0-9_]{1,32}$/.test(v.id)) return null;
+  return { id: v.id, quality: toInt(v.quality, 1, EQUIP_MAX_QUALITY, 1), plus: toInt(v.plus, 0, EQUIP_MAX_PLUS, 0) };
+}
+
+function toInt(v: unknown, min: number, max: number, fallback: number): number {
+  if (typeof v !== "number" || !Number.isFinite(v)) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(v)));
+}

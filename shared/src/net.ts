@@ -106,14 +106,37 @@ export interface InputMessage {
   inputs: PlayerInput[];
 }
 
-export type ClientMessage = InputMessage;
+/**
+ * 接続したらまず送る。合言葉があれば付ける（なければ、server が新しく発行する）。
+ * これが届くまで、server は部屋に入れない
+ */
+export interface HelloMessage {
+  type: "hello";
+  token?: string;
+}
+
+/** 名前を変える（使えない名前なら server は何もしない） */
+export interface RenameMessage {
+  type: "rename";
+  name: string;
+}
+
+export type ClientMessage = InputMessage | HelloMessage | RenameMessage;
 
 // ---- server → client ----
 
-/** 入室した直後に1回だけ届く。自分の id を知らせる */
+/** 入室した直後に1回だけ届く。自分の id と、合言葉（端末に保存する）と名前を知らせる */
 export interface WelcomeMessage {
   type: "welcome";
   id: string;
+  token: string;
+  name: string;
+}
+
+/** 部屋にいる人の名前の一覧（入室・退室・名前を変えたときに全員に届く） */
+export interface NamesMessage {
+  type: "names";
+  names: Array<{ id: string; name: string }>;
 }
 
 /** 一定間隔で届く、部屋にいる全員と敵と落ちているアイテムの状態 */
@@ -136,7 +159,7 @@ export interface InventoryMessage {
   items: InventoryEntry[];
 }
 
-export type ServerMessage = WelcomeMessage | StateMessage | InventoryMessage;
+export type ServerMessage = WelcomeMessage | StateMessage | InventoryMessage | NamesMessage;
 
 /** client から見た部屋全体の状態（キーは id） */
 export interface WorldStateView {

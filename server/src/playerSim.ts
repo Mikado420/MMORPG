@@ -43,8 +43,8 @@ export interface PlayerSim {
   progress: PlayerProgress;
 }
 
-/** (x, z) に立つ剣士を作る */
-export function createPlayerSim(x: number, z: number): PlayerSim {
+/** (x, z) に立つ剣士を作る。progress は保存されていた記録（なければ、はじめての人） */
+export function createPlayerSim(x: number, z: number, progress = new PlayerProgress()): PlayerSim {
   const stats = SWORDSMAN_STATS;
   return {
     move: createMoveState(x, z),
@@ -62,7 +62,7 @@ export function createPlayerSim(x: number, z: number): PlayerSim {
     lastSkill: 1,
     slashHitsLeft: 0,
     slashTimer: 0,
-    progress: new PlayerProgress(),
+    progress,
   };
 }
 

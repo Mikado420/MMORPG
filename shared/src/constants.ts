@@ -208,3 +208,24 @@ export const LEVEL_EXP_BASE = 10;
 
 /** 必要な経験値の増え方（次に必要な経験値＝LEVEL_EXP_BASE × レベルのこの値乗） */
 export const LEVEL_EXP_GROWTH = 1.4;
+
+// ---- 進み具合の保存 ----
+
+/** 合言葉（トークン）の長さ（乱数のバイト数。文字にすると 4/3 倍） */
+export const SAVE_TOKEN_BYTES = 24;
+
+/** 変わった記録をまとめて保存する間隔（ミリ秒）。退室したときは、すぐ保存する */
+export const SAVE_INTERVAL_MS = 5000;
+
+/** 同じ合言葉で別の画面から入ったため、古い接続を切るときの理由コード */
+export const CLOSE_CODE_REPLACED = 4001;
+
+/** 名前の最大の文字数（最小は1文字） */
+export const PLAYER_NAME_MAX = 12;
+
+/** はじめての人の名前の頭につける言葉（後ろに4桁の数字をつける） */
+export const PLAYER_NAME_PREFIX = "冒険者";
+
+/** 装備の品質（★）の最大と、強化の段階の最大（B4・B5 で使う。仮の値） */
+export const EQUIP_MAX_QUALITY = 5;
+export const EQUIP_MAX_PLUS = 10;
