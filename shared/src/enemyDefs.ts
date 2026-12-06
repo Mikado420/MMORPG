@@ -5,9 +5,10 @@ import { SCARECROW_DEFENSE, SCARECROW_MAX_HP, SCARECROW_RADIUS, SCARECROW_RESET_
 import type { CombatStats, Element } from "./combat.js";
 import type { ItemId } from "./items.js";
 import { HILL_ENEMY_DEFS, type HillEnemyKind } from "./hillEnemies.js";
+import { CAVE_ENEMY_DEFS, type CaveEnemyKind } from "./caveEnemies.js";
 
-/** 敵の種類（風車の丘の敵は hillEnemies.ts） */
-export type EnemyKind = "scarecrow" | "slime" | "rabbit" | HillEnemyKind;
+/** 敵の種類（風車の丘の敵は hillEnemies.ts、ゴブリンの洞窟の敵は caveEnemies.ts） */
+export type EnemyKind = "scarecrow" | "slime" | "rabbit" | HillEnemyKind | CaveEnemyKind;
 
 /**
  * 敵の今の動き（見た目に使う）
@@ -79,6 +80,23 @@ export interface EnemyDef {
   sweep?: number;
   /** フィールドボス（頭の上の名前を目立たせる。見た目だけ） */
   boss?: boolean;
+  /**
+   * 飛び道具（弓兵の矢・呪術師の闇の弾）：体当たりのかわりに、構えの最後の向きへ弾を飛ばす。
+   * 弾は dashDistance（m）を dashSec（秒）で飛び、通り道の最初の1人に当たる。width は弾の太さ（m。体の半径に足す）。
+   * 弾が飛んでいるあいだ（dash）、撃った敵は動かない
+   */
+  shot?: { width: number };
+  /** 相手がこの距離（m）より近いと、後ろへ下がって間をとる（弓兵・呪術師） */
+  keepAway?: number;
+  /**
+   * 味方を回復する（呪術師）：range（m）以内で、HP が below（割合）より減っている仲間がいれば、
+   * 構えてから最大 HP の ratio だけ回復する。一度回復したら cooldownSec（秒）は回復しない
+   */
+  heal?: { ratio: number; below: number; range: number; cooldownSec: number };
+  /** 手下を呼ぶ（族長）：戦っているあいだ everySec（秒）ごとに kind を count 体呼ぶ。呼んだ手下が生きているのは max 体まで */
+  summon?: { kind: EnemyKind; level: number; count: number; everySec: number; max: number };
+  /** 激昂（族長）：HP が hpRatio（割合）以下になると、動きが速く、攻撃が強くなる（倍率）。そのとき手下も呼ぶ */
+  enrage?: { hpRatio: number; speedMult: number; windupMult: number; powerMult: number };
 }
 
 export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
@@ -170,6 +188,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
     ],
   },
   ...HILL_ENEMY_DEFS,
+  ...CAVE_ENEMY_DEFS,
 };
 
 /** 体当たり・突進が当たる距離の余裕（m。敵とプレイヤーの体の半径の和に足す） */

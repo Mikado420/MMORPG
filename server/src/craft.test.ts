@@ -120,7 +120,7 @@ describe("鍛冶で作る（PlayerProgress）", () => {
     (RECIPE_DEFS.copper_sword as { starter: boolean }).starter = false;
     try {
       expect(p.checkCraft("copper_sword", 1)).toBe("locked");
-      expect(p.knownRecipes()).toEqual(RECIPE_IDS.filter((id) => id !== "copper_sword"));
+      expect(p.knownRecipes()).toEqual(RECIPE_IDS.filter((id) => RECIPE_DEFS[id].starter));
       expect(p.learnRecipe("copper_sword")).toBe(true);
       expect(p.learnRecipe("copper_sword")).toBe(false);
       expect(p.checkCraft("copper_sword", 1)).toBeNull();
@@ -295,7 +295,7 @@ describe("鍛冶のミニゲーム（WorldSim：場所・時間・成績の確�
 
 describe("レシピの型", () => {
   it("RecipeId はレシピの一覧と合っている", () => {
-    const ids: RecipeId[] = ["copper_sword", "leather_armor", "tusk_sword", "hide_armor"];
+    const ids: RecipeId[] = ["copper_sword", "leather_armor", "tusk_sword", "hide_armor", "horn_sword", "bone_armor"];
     expect(Object.keys(RECIPE_DEFS).sort()).toEqual(ids.sort());
   });
 });

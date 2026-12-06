@@ -54,7 +54,8 @@ export function animateEnemy(
 
   if (kind === "slime") animateSlime(mesh, act, s.time);
   else if (kind === "rabbit") animateRabbit(mesh, act, s.time);
-  else if (kind === "goblin") animateGoblin(mesh, act, s.time);
+  else if (kind === "goblin" || kind === "goblin_archer" || kind === "goblin_shaman") animateGoblin(mesh, act, s.time);
+  else if (kind === "goblin_chief") animateGoblin(mesh, act, s.time * 0.6);
   else animateBeast(mesh, act, s.time, kind === "boar_king" ? 0.6 : 1);
 }
 

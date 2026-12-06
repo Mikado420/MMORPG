@@ -9,7 +9,10 @@ export type ItemId =
   | "boar_meat"
   | "hard_hide"
   | "crude_iron"
-  | "boar_king_tusk";
+  | "boar_king_tusk"
+  | "old_arrowhead"
+  | "curse_bone"
+  | "chief_horn";
 
 /** アイテムの名前（持ち物の一覧や、拾ったときの表示に使う） */
 export const ITEM_NAMES: Record<ItemId, string> = {
@@ -22,6 +25,10 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   hard_hide: "硬い皮",
   crude_iron: "粗末な鉄片",
   boar_king_tusk: "猪王の牙",
+  // ゴブリンの洞窟（B7）
+  old_arrowhead: "古い矢じり",
+  curse_bone: "呪術の骨",
+  chief_horn: "族長の角飾り",
 };
 
 /** アイテムの種類の一覧（持ち物の並び順にも使う） */

@@ -8,21 +8,21 @@ import { ENEMY_LOOK } from "./sceneConfig";
 
 // 風車の丘の敵の見た目（野犬・大猪・ゴブリン・猪王）。どれも足元が y=0、前が +z
 
-function sphere(scene: Scene, color: string, d: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1): Mesh {
+export function sphere(scene: Scene, color: string, d: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1): Mesh {
   const m = paint(CreateSphere(`hs-${color}-${d}`, { diameter: d, segments: 6 }, scene), color);
   m.position.set(x, y, z);
   m.scaling.set(sx, sy, sz);
   return m;
 }
 
-function cone(scene: Scene, color: string, h: number, d: number, x: number, y: number, z: number, rx = 0, rz = 0): Mesh {
+export function cone(scene: Scene, color: string, h: number, d: number, x: number, y: number, z: number, rx = 0, rz = 0): Mesh {
   const m = paint(CreateCylinder(`hc-${color}-${h}`, { height: h, diameterTop: 0, diameterBottom: d, tessellation: 5 }, scene), color);
   m.position.set(x, y, z);
   m.rotation.set(rx, 0, rz);
   return m;
 }
 
-function leg(scene: Scene, color: string, h: number, d: number, x: number, z: number): Mesh {
+export function leg(scene: Scene, color: string, h: number, d: number, x: number, z: number): Mesh {
   const m = paint(CreateCylinder(`hl-${color}`, { height: h, diameter: d, tessellation: 5 }, scene), color);
   m.position.set(x, h / 2, z);
   return m;

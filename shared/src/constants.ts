@@ -235,6 +235,12 @@ export const SAVE_INTERVAL_MS = 5000;
 /** 同じ合言葉で別の画面から入ったため、古い接続を切るときの理由コード */
 export const CLOSE_CODE_REPLACED = 4001;
 
+/** 洞窟に入るため、外の部屋の接続を切るときの理由コード（client は洞窟の部屋へつなぎ直す） */
+export const CLOSE_CODE_TO_CAVE = 4002;
+
+/** 洞窟の部屋に入れない（記録がその洞窟に預けられていない）ときの理由コード（client は外の部屋へ戻る） */
+export const CLOSE_CODE_CAVE_DENIED = 4003;
+
 /** 名前の最大の文字数（最小は1文字） */
 export const PLAYER_NAME_MAX = 12;
 

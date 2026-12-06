@@ -124,6 +124,9 @@ export const ENEMY_LOOK = {
   boar: { body: "#6E5038", mane: "#3E2C1E", snout: "#C98E78", tusk: "#FFF6DC", eye: "#1A1410" },
   boarKing: { body: "#4A3A44", mane: "#C8C4CC", snout: "#B87C70", tusk: "#FFE9A8", eye: "#FF5A3A", crown: "#E8C85A" },
   goblin: { skin: "#7FAE4E", cloth: "#7A5A3A", club: "#8C6A44", eye: "#FFE45A", ear: "#6E9A40" },
+  goblinArcher: { skin: "#8FB65A", hood: "#4E6A3A", bow: "#6A4A2A", string: "#E8E0C8", quiver: "#7A4E2E", eye: "#FFE45A" },
+  goblinShaman: { skin: "#6E9A5A", robe: "#4A3A6A", staff: "#5A4632", skull: "#EDE6D2", orb: "#B070FF", eye: "#FF7AF0" },
+  goblinChief: { skin: "#6E9A40", armor: "#5A4A3A", club: "#5A4026", spike: "#C8C4BC", horn: "#F2E2B0", gold: "#E8C85A", eye: "#FF5A3A" },
 } as const;
 
 /** 敵の頭の上に出す HP のバーの高さ（足元から、m） */
@@ -134,6 +137,9 @@ export const ENEMY_BAR_HEIGHT: Record<EnemyKind, number> = {
   wild_dog: 1.7,
   boar: 2.2,
   goblin: 2.1,
+  goblin_archer: 2.1,
+  goblin_shaman: 2.2,
+  goblin_chief: 3.6,
   boar_king: 4.4,
 };
 
@@ -163,6 +169,9 @@ export const DROP_LOOK = {
   hard_hide: "#8A5E3A",
   crude_iron: "#8A929C",
   boar_king_tusk: "#FFE08A",
+  old_arrowhead: "#B8B0A0",
+  curse_bone: "#E6DCC4",
+  chief_horn: "#F2D27A",
   /** 自分で光る強さ（0〜1。目立たせるため） */
   glow: 0.35,
   /** 浮かぶ高さ（m）、上下に揺れる幅（m）、回る速さ（ラジアン/秒） */

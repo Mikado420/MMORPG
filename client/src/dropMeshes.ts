@@ -42,5 +42,9 @@ export function buildDropTemplates(scene: Scene): Record<ItemId, Mesh> {
     hard_hide: bake("dropHide", [box(DROP_LOOK.hard_hide, 0.46, 0.1, 0.36)]),
     crude_iron: bake("dropIron", [iron, iron2]),
     boar_king_tusk: bake("dropTusk", [fang(DROP_LOOK.boar_king_tusk, 0.55, 0.16)]),
+    // ゴブリンの洞窟（B7）
+    old_arrowhead: bake("dropArrowhead", [fang(DROP_LOOK.old_arrowhead, 0.22, 0.14, -0.08), fang(DROP_LOOK.old_arrowhead, 0.2, 0.12, 0.08)]),
+    curse_bone: bake("dropCurseBone", [sphere(DROP_LOOK.curse_bone, 0.22, 1, 1, 1), bone()]),
+    chief_horn: bake("dropChiefHorn", [fang(DROP_LOOK.chief_horn, 0.5, 0.18, -0.1), fang(DROP_LOOK.chief_horn, 0.5, 0.18, 0.1)]),
   };
 }

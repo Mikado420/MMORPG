@@ -7,7 +7,7 @@ import type { ItemId } from "./items.js";
 import type { CraftId } from "./save.js";
 
 /** レシピの種類 */
-export type RecipeId = "copper_sword" | "leather_armor" | "tusk_sword" | "hide_armor";
+export type RecipeId = "copper_sword" | "leather_armor" | "tusk_sword" | "hide_armor" | "horn_sword" | "bone_armor";
 
 export interface RecipeDef {
   id: RecipeId;
@@ -49,6 +49,17 @@ export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
     id: "hide_armor", name: "硬革の鎧", craft: "smithing", result: "hide_armor",
     materials: [{ item: "hard_hide", count: 4 }, { item: "beast_fang", count: 2 }],
     rings: 4, exp: 18, minLevel: 2, starter: true,
+  },
+  // ゴブリンの洞窟（B7）。宝箱のレシピ書で覚えるまで使えない
+  horn_sword: {
+    id: "horn_sword", name: "角飾りの剣", craft: "smithing", result: "horn_sword",
+    materials: [{ item: "chief_horn", count: 1 }, { item: "old_arrowhead", count: 3 }, { item: "crude_iron", count: 5 }],
+    rings: 5, exp: 35, minLevel: 4, starter: false,
+  },
+  bone_armor: {
+    id: "bone_armor", name: "呪骨の鎧", craft: "smithing", result: "bone_armor",
+    materials: [{ item: "curse_bone", count: 3 }, { item: "hard_hide", count: 3 }, { item: "old_arrowhead", count: 2 }],
+    rings: 4, exp: 30, minLevel: 4, starter: false,
   },
 };
 

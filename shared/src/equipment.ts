@@ -12,7 +12,9 @@ export type EquipId =
   | "copper_sword"
   | "leather_armor"
   | "tusk_sword"
-  | "hide_armor";
+  | "hide_armor"
+  | "horn_sword"
+  | "bone_armor";
 
 export interface EquipDef {
   id: EquipId;
@@ -34,6 +36,9 @@ export const EQUIP_DEFS: Record<EquipId, EquipDef> = {
   // 風車の丘の素材で作る（B6）
   tusk_sword: { id: "tusk_sword", name: "猪牙の剣", slot: "weapon", job: "swordsman", attack: 15, defense: 0 },
   hide_armor: { id: "hide_armor", name: "硬革の鎧", slot: "armor", job: null, attack: 0, defense: 13 },
+  // ゴブリンの洞窟の宝箱のレシピ書で覚える（B7）
+  horn_sword: { id: "horn_sword", name: "角飾りの剣", slot: "weapon", job: "swordsman", attack: 20, defense: 0 },
+  bone_armor: { id: "bone_armor", name: "呪骨の鎧", slot: "armor", job: null, attack: 0, defense: 17 },
 };
 
 export const EQUIP_IDS = Object.keys(EQUIP_DEFS) as EquipId[];

@@ -6,6 +6,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { ENEMY_DEFS, type EnemyKind } from "@mmorpg/shared";
 import { bakeTemplate, paint } from "./modelKit";
 import { buildBoar, buildBoarKing, buildGoblin, buildWildDog } from "./hillEnemyMeshes";
+import { buildGoblinArcher, buildGoblinChief, buildGoblinShaman } from "./caveEnemyMeshes";
 import { createScarecrowMesh } from "./scarecrowMesh";
 import { ENEMY_LOOK } from "./sceneConfig";
 
@@ -65,6 +66,9 @@ const BUILDERS: Record<Exclude<EnemyKind, "scarecrow">, (scene: Scene) => Mesh> 
   boar: buildBoar,
   goblin: buildGoblin,
   boar_king: buildBoarKing,
+  goblin_archer: buildGoblinArcher,
+  goblin_shaman: buildGoblinShaman,
+  goblin_chief: buildGoblinChief,
 };
 
 /** 敵の見た目を1体ぶん作る。足元が y=0、前が +z になる */

@@ -16,6 +16,8 @@ export interface EnemyCamp {
   spread: number;
   /** 王都の方を向かせるなど、最初の向き（ラジアン。0 で北） */
   facing?: number;
+  /** 群れの番号を、ほかの行と同じにしたいとき（洞窟の広間ごとにまとめる）。なければ行ごとに別の群れ */
+  group?: number;
 }
 
 /** 敵1体ぶんの出現位置 */
@@ -69,6 +71,9 @@ export const ENEMY_CAMPS: readonly EnemyCamp[] = [
   { kind: "boar_king", level: 14, x: 760, z: -330, count: 1, spread: 0 },
 ];
 
+/** group で決めた群れの番号は、行ごとの番号と重ならないよう、この数から始める */
+const CAMP_GROUP_BASE = 1000;
+
 /** 群れの一覧を、1体ずつの出現位置に直す（いつも同じ結果になる） */
 export function expandCamps(camps: readonly EnemyCamp[] = ENEMY_CAMPS): EnemySpawn[] {
   const list: EnemySpawn[] = [];
@@ -87,7 +92,7 @@ export function expandCamps(camps: readonly EnemyCamp[] = ENEMY_CAMPS): EnemySpa
         z: c.z + Math.cos(a) * r,
         // 向きが決まっていなければ、外側を向かせる
         facing: c.facing ?? a,
-        camp,
+        camp: c.group !== undefined ? CAMP_GROUP_BASE + c.group : camp,
         slot: a,
       });
     }
