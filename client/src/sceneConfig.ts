@@ -23,6 +23,16 @@ export const CAMERA = {
   followSharpness: 12,
 } as const;
 
+// スマホ操作の見た目・操作感の数値
+export const TOUCH = {
+  /** スティックの外円の半径（px） */
+  stickRadius: 56,
+  /** この割合より小さい傾きは無視する（0〜1） */
+  deadZone: 0.15,
+  /** 右側スワイプの感度（ドラッグ1pxぶんの倍率） */
+  swipeScale: 1,
+} as const;
+
 // 通信のずれを目立たなくするための見た目の数値
 export const NET_VIEW = {
   /** 自分の位置がサーバーの結果で直されたとき、ずれを消す速さ（大きいほど速い） */

@@ -1,52 +1,92 @@
 import type { InputState } from "./input";
+import { TOUCH } from "./sceneConfig";
 
-/** スマホ確認用の仮の移動ボタン（M3 で正式なスティックに置き換える） */
+/** スマホ用の操作（左下スティック・右側スワイプ・回避ボタン・縦画面の案内）。PCでは何も出さない */
 export function setupTouchControls(input: InputState): void {
-  // 指で操作する端末だけに出す
   if (!window.matchMedia("(pointer: coarse)").matches) return;
 
   const root = document.createElement("div");
   root.id = "touch-controls";
   root.innerHTML = `
-    <div class="pad">
-      <button data-f="1" data-r="0" class="up">▲</button>
-      <button data-f="0" data-r="-1" class="left">◀</button>
-      <button data-f="0" data-r="1" class="right">▶</button>
-      <button data-f="-1" data-r="0" class="down">▼</button>
-    </div>
-    <button id="dodge-btn">回避</button>`;
+    <div id="swipe-zone"></div>
+    <div id="stick"><div id="stick-knob"></div></div>
+    <button id="dodge-btn">回避</button>
+    <div id="rotate-hint"><div>端末を横にしてください</div></div>`;
   document.body.appendChild(root);
 
-  // 押している指ごとに入力を覚える（斜め入力のため）
-  const active = new Map<number, { f: number; r: number }>();
-  const apply = (): void => {
-    let f = 0;
-    let r = 0;
-    for (const v of active.values()) {
-      f += v.f;
-      r += v.r;
+  const stick = root.querySelector<HTMLElement>("#stick")!;
+  const knob = root.querySelector<HTMLElement>("#stick-knob")!;
+  const zone = root.querySelector<HTMLElement>("#swipe-zone")!;
+  const dodge = root.querySelector<HTMLElement>("#dodge-btn")!;
+
+  // スティック：外円の中心からの傾きで移動方向と速さを決める
+  let stickId: number | null = null;
+  const moveStick = (e: PointerEvent): void => {
+    const rect = stick.getBoundingClientRect();
+    let dx = e.clientX - (rect.left + rect.width / 2);
+    let dy = e.clientY - (rect.top + rect.height / 2);
+    const len = Math.hypot(dx, dy);
+    if (len > TOUCH.stickRadius) {
+      dx = (dx / len) * TOUCH.stickRadius;
+      dy = (dy / len) * TOUCH.stickRadius;
     }
-    input.touchForward = f;
-    input.touchRight = r;
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const nx = dx / TOUCH.stickRadius;
+    const ny = dy / TOUCH.stickRadius;
+    const mag = Math.hypot(nx, ny);
+    if (mag < TOUCH.deadZone) {
+      input.touchForward = 0;
+      input.touchRight = 0;
+    } else {
+      input.touchRight = nx;
+      input.touchForward = -ny; // 画面の上 = 前
+    }
   };
-
-  root.querySelectorAll<HTMLButtonElement>(".pad button").forEach((btn) => {
-    const v = { f: Number(btn.dataset.f), r: Number(btn.dataset.r) };
-    btn.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      btn.setPointerCapture(e.pointerId);
-      active.set(e.pointerId, v);
-      apply();
-    });
-    const end = (e: PointerEvent): void => {
-      active.delete(e.pointerId);
-      apply();
-    };
-    btn.addEventListener("pointerup", end);
-    btn.addEventListener("pointercancel", end);
+  const endStick = (e: PointerEvent): void => {
+    if (e.pointerId !== stickId) return;
+    stickId = null;
+    knob.style.transform = "";
+    input.touchForward = 0;
+    input.touchRight = 0;
+  };
+  stick.addEventListener("pointerdown", (e) => {
+    if (stickId !== null) return;
+    e.preventDefault();
+    stickId = e.pointerId;
+    stick.setPointerCapture(e.pointerId);
+    moveStick(e);
   });
+  stick.addEventListener("pointermove", (e) => {
+    if (e.pointerId === stickId) moveStick(e);
+  });
+  stick.addEventListener("pointerup", endStick);
+  stick.addEventListener("pointercancel", endStick);
 
-  root.querySelector("#dodge-btn")?.addEventListener("pointerdown", (e) => {
+  // 画面の右側スワイプでカメラを回す
+  let swipeId: number | null = null;
+  let lastX = 0;
+  let lastY = 0;
+  zone.addEventListener("pointerdown", (e) => {
+    if (swipeId !== null) return;
+    e.preventDefault();
+    swipeId = e.pointerId;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    zone.setPointerCapture(e.pointerId);
+  });
+  zone.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== swipeId) return;
+    input.addDrag((e.clientX - lastX) * TOUCH.swipeScale, (e.clientY - lastY) * TOUCH.swipeScale);
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+  const endSwipe = (e: PointerEvent): void => {
+    if (e.pointerId === swipeId) swipeId = null;
+  };
+  zone.addEventListener("pointerup", endSwipe);
+  zone.addEventListener("pointercancel", endSwipe);
+
+  dodge.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     input.queueDodge();
   });

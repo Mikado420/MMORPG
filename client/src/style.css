@@ -16,35 +16,75 @@ body {
   touch-action: none;
 }
 
-#touch-controls button {
+#touch-controls {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#swipe-zone {
   position: fixed;
-  width: 64px;
-  height: 64px;
+  top: 0;
+  right: 0;
+  width: 50%;
+  height: 100%;
+  touch-action: none;
+}
+
+#stick {
+  position: fixed;
+  left: 32px;
+  bottom: 32px;
+  width: 112px;
+  height: 112px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  touch-action: none;
+}
+
+#stick-knob {
+  position: absolute;
+  left: 28px;
+  top: 28px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+#dodge-btn {
+  position: fixed;
+  right: 32px;
+  bottom: 32px;
+  width: 80px;
+  height: 80px;
   border: 2px solid rgba(255, 255, 255, 0.7);
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.35);
   color: #fff;
-  font-size: 22px;
+  font-size: 18px;
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
-#touch-controls .pad button {
-  left: calc(16px + var(--x) * 64px);
-  bottom: calc(16px + var(--y) * 64px);
+#rotate-hint {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  font: 20px/1.5 system-ui, sans-serif;
+  text-align: center;
 }
-#touch-controls .up { --x: 1; --y: 2; }
-#touch-controls .left { --x: 0; --y: 1; }
-#touch-controls .right { --x: 2; --y: 1; }
-#touch-controls .down { --x: 1; --y: 0; }
 
-#dodge-btn {
-  right: 24px;
-  bottom: 24px;
-  width: 80px !important;
-  height: 80px !important;
-  font-size: 18px !important;
+@media (orientation: portrait) {
+  #rotate-hint {
+    display: flex;
+  }
 }
 
 #net-status {

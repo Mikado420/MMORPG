@@ -27,7 +27,7 @@ export class InputState {
     canvas.addEventListener("pointermove", (e) => {
       const locked = document.pointerLockElement === canvas;
       // ロック中、または指・ペンのドラッグでカメラを回す
-      if (locked || (e.buttons & 1 && e.pointerType !== "mouse") || (e.buttons & 2) !== 0) {
+      if (locked || (e.buttons & 2) !== 0) {
         this.dragX += e.movementX;
         this.dragY += e.movementY;
       }
@@ -56,6 +56,12 @@ export class InputState {
 
   queueDodge(): void {
     this.dodgeQueued = true;
+  }
+
+  /** スワイプなどでカメラ回転ぶん（px）を足す */
+  addDrag(x: number, y: number): void {
+    this.dragX += x;
+    this.dragY += y;
   }
 
   /** カメラ回転ぶんを取り出す（読むと消える） */
