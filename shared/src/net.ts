@@ -15,6 +15,8 @@ export interface PlayerInput {
   dodge: boolean;
   /** この回に通常攻撃をしたいか（送る量を減らすため、true のときだけ付ける） */
   attack?: boolean;
+  /** この回に使いたいスキル（1：斬り払い、2：踏み込み斬り。使うときだけ付ける） */
+  skill?: 1 | 2;
 }
 
 /** server が配る1人ぶんの状態（client から見える形） */
@@ -29,6 +31,13 @@ export interface PlayerStateView {
   attackCooldownLeft: number;
   /** これまでに通常攻撃をした回数（増えたら、ほかの人の画面で攻撃の動きを見せる） */
   attackCount: number;
+  /** これまでにスキルを使った回数と、最後に使ったスキル（増えたら、ほかの人の画面でスキルの動きを見せる） */
+  skillCount: number;
+  lastSkill: 1 | 2;
+  mp: number;
+  maxMp: number;
+  slashCooldownLeft: number;
+  thrustCooldownLeft: number;
   hp: number;
   maxHp: number;
   /** server が最後に処理した入力の seq */

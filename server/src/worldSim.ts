@@ -8,6 +8,10 @@ import {
   SPAWN_RADIUS,
   SPAWN_X,
   SPAWN_Z,
+  SKILL_DEFS,
+  SLASH_HITS,
+  SLASH_HIT_INTERVAL,
+  SWORDSMAN_MAX_MP,
   SWORDSMAN_STATS,
   calcDamage,
   createMoveState,
@@ -16,12 +20,14 @@ import {
   sanitizeMoveInput,
   stepMovement,
   tryStartAttack,
+  tryStartSkill,
   type CombatStats,
   type EnemySnapshot,
   type HitEvent,
   type MoveInput,
   type MoveState,
   type PlayerSnapshot,
+  type SkillId,
 } from "@mmorpg/shared";
 import { Enemies } from "./enemies.js";
 
@@ -40,6 +46,12 @@ interface PlayerSim {
   hp: number;
   /** これまでに通常攻撃をした回数 */
   attackCount: number;
+  /** これまでにスキルを使った回数と、最後に使ったスキル */
+  skillCount: number;
+  lastSkill: SkillId;
+  /** 斬り払いの、まだ斬っていない回数と、次に斬るまでの残り時間（秒） */
+  slashHitsLeft: number;
+  slashTimer: number;
 }
 
 /**
@@ -94,6 +106,10 @@ export class WorldSim {
       stats,
       hp: stats.maxHp,
       attackCount: 0,
+      skillCount: 0,
+      lastSkill: 1,
+      slashHitsLeft: 0,
+      slashTimer: 0,
     });
   }
 
@@ -124,17 +140,50 @@ export class WorldSim {
     const gained = (deltaMs / 1000) * SIM_TICK_RATE;
     this.enemies.tick(deltaMs / 1000);
     for (const [id, sim] of this.players) {
+      if (sim.slashHitsLeft > 0) {
+        sim.slashTimer -= deltaMs / 1000;
+        if (sim.slashTimer <= 0) {
+          sim.slashHitsLeft--;
+          sim.slashTimer += SLASH_HIT_INTERVAL;
+          this.skillHit(id, sim, 1);
+        }
+      }
       sim.tokens = Math.min(INPUT_BURST, sim.tokens + gained);
       // 入力はまとめて届くが、ふだんは1回に1つずつ進めて動きを滑らかにする
       let steps = sim.queue.length > INPUT_CATCHUP_QUEUE ? 2 : 1;
       while (steps > 0 && sim.tokens >= 1 && sim.queue.length > 0) {
         const input = sim.queue.shift()!;
         stepMovement(sim.move, input, SIM_DT, this.walkable);
+        if (input.skill === 1 || input.skill === 2) this.skill(id, sim, input.skill);
         if (input.attack) this.attack(id, sim);
         sim.tokens -= 1;
         sim.lastSeq = input.seq;
         steps--;
       }
+    }
+  }
+
+  /** スキル（MP・待ち時間の判定と、踏み込みの移動は client と同じ式。当たりとダメージは server が決める） */
+  private skill(id: string, sim: PlayerSim, skill: SkillId): void {
+    if (!tryStartSkill(sim.move, skill, this.enemies.alive(), this.walkable)) return;
+    sim.skillCount++;
+    sim.lastSkill = skill;
+    this.skillHit(id, sim, skill);
+    if (skill === 1) {
+      sim.slashHitsLeft = SLASH_HITS - 1;
+      sim.slashTimer = SLASH_HIT_INTERVAL;
+    }
+  }
+
+  /** スキルの1回ぶんの斬り。扇形に入った敵すべてにダメージを与える */
+  private skillHit(id: string, sim: PlayerSim, skill: SkillId): void {
+    const def = SKILL_DEFS[skill];
+    const { x, z, facing } = sim.move;
+    for (const enemy of [...this.enemies.alive()]) {
+      if (!isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) continue;
+      const damage = calcDamage(sim.stats.attack * def.power, "none", enemy.stats);
+      this.enemies.damage(enemy, damage);
+      this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp });
     }
   }
 
@@ -165,7 +214,7 @@ export class WorldSim {
   /** 全員の今の状態 */
   snapshot(): PlayerSnapshot[] {
     const list: PlayerSnapshot[] = [];
-    for (const [id, { move, lastSeq, hp, stats, attackCount }] of this.players) {
+    for (const [id, { move, lastSeq, hp, stats, attackCount, skillCount, lastSkill }] of this.players) {
       list.push({
         id,
         x: move.x,
@@ -177,6 +226,12 @@ export class WorldSim {
         dodgeDirZ: move.dodgeDirZ,
         attackCooldownLeft: move.attackCooldownLeft,
         attackCount,
+        skillCount,
+        lastSkill,
+        mp: move.mp,
+        maxMp: SWORDSMAN_MAX_MP,
+        slashCooldownLeft: move.slashCooldownLeft,
+        thrustCooldownLeft: move.thrustCooldownLeft,
         hp,
         maxHp: stats.maxHp,
         lastSeq,

@@ -9,6 +9,10 @@ import {
   SCARECROW_X,
   SCARECROW_Z,
   SIM_DT,
+  SLASH_HIT_INTERVAL,
+  SLASH_POWER,
+  SWORDSMAN_MAX_MP,
+  THRUST_POWER,
   SWORDSMAN_STATS,
   calcDamage,
   isWalkable,
@@ -31,8 +35,8 @@ class Driver {
   ) {}
 
   /** 1回ぶんの入力を送り、1回ぶん計算を進める */
-  step(mx: number, mz: number, attack = false): void {
-    this.sim.receiveInputs(this.id, [{ seq: ++this.seq, mx, mz, dodge: false, attack }]);
+  step(mx: number, mz: number, attack = false, skill?: 1 | 2): void {
+    this.sim.receiveInputs(this.id, [{ seq: ++this.seq, mx, mz, dodge: false, attack, skill }]);
     this.sim.tick(TICK_MS);
   }
 
@@ -127,5 +131,35 @@ describe("通常攻撃（server の当たり判定とダメージ）", () => {
     const sim = new WorldSim(heights);
     sim.addPlayer("a");
     expect(sim.snapshot()[0]).toMatchObject({ hp: SWORDSMAN_STATS.maxHp, maxHp: SWORDSMAN_STATS.maxHp });
+  });
+});
+
+describe("剣士のスキル（server の判定）", () => {
+  const dmg = (power: number) => calcDamage(SWORDSMAN_STATS.attack * power, "none", SCARECROW_STATS);
+
+  it("斬り払いは2回斬り、待ち時間中は使えない", () => {
+    const sim = new WorldSim(heights);
+    sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 2 });
+    const a = new Driver(sim, "a");
+    a.step(0, 0, false, 1);
+    expect(scarecrowHp(sim)).toBe(SCARECROW_MAX_HP - dmg(SLASH_POWER));
+    for (let i = 0; i < Math.ceil(SLASH_HIT_INTERVAL / SIM_DT) + 1; i++) a.step(0, 0);
+    expect(scarecrowHp(sim)).toBe(SCARECROW_MAX_HP - 2 * dmg(SLASH_POWER));
+    // 待ち時間中は何も起きない
+    a.step(0, 0, false, 1);
+    for (let i = 0; i < 20; i++) a.step(0, 0);
+    expect(scarecrowHp(sim)).toBe(SCARECROW_MAX_HP - 2 * dmg(SLASH_POWER));
+    expect(sim.snapshot()[0]!.slashCooldownLeft).toBeGreaterThan(0);
+  });
+
+  it("踏み込み斬りは離れた敵に近づいて斬り、MP を使う", () => {
+    const sim = new WorldSim(heights);
+    sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 4 });
+    const a = new Driver(sim, "a");
+    a.step(0, 0, false, 2);
+    expect(scarecrowHp(sim)).toBe(SCARECROW_MAX_HP - dmg(THRUST_POWER));
+    const me = sim.snapshot()[0]!;
+    expect(me.z).toBeGreaterThan(SCARECROW_Z - 4 + 1);
+    expect(me.mp).toBeLessThan(SWORDSMAN_MAX_MP);
   });
 });

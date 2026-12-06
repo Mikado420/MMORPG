@@ -91,11 +91,18 @@ function facingTo(x: number, z: number, tx: number, tz: number): number {
 }
 
 /** 通常攻撃の扇形に入っているか。体が攻撃する人に重なっていれば、向きに関係なく当たる */
-export function isInAttackFan(x: number, z: number, facing: number, target: CombatTarget): boolean {
+export function isInAttackFan(
+  x: number,
+  z: number,
+  facing: number,
+  target: CombatTarget,
+  range = ATTACK_RANGE,
+  arcDeg = ATTACK_ARC_DEG,
+): boolean {
   const dist = Math.hypot(target.x - x, target.z - z);
-  if (dist - target.radius > ATTACK_RANGE) return false;
+  if (dist - target.radius > range) return false;
   if (dist <= target.radius) return true;
-  const half = (ATTACK_ARC_DEG * Math.PI) / 360;
+  const half = (arcDeg * Math.PI) / 360;
   // 体の大きさのぶん、扇形の端を少し広げて見る
   const widen = Math.asin(Math.min(1, target.radius / dist));
   return angleDiff(facing, facingTo(x, z, target.x, target.z)) <= half + widen;

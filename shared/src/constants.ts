@@ -147,3 +147,40 @@ export const SCARECROW_DEFENSE = 4;
 
 /** かかしの HP が 0 になってから、元に戻るまでの時間（秒） */
 export const SCARECROW_RESET_SEC = 3;
+
+// ---- 剣士のスキル（数値はまだ仮。あとで調整する） ----
+
+/** 剣士の MP の最大値 */
+export const SWORDSMAN_MAX_MP = 50;
+
+/** MP が回復する速さ（1秒あたり）。A5 で「戦っていないとき」の回復に作り直す予定 */
+export const MP_REGEN_PER_SEC = 2;
+
+/** 斬り払い：MP の消費、待ち時間（秒）、1回ごとの攻撃力の倍率 */
+export const SLASH_MP_COST = 5;
+export const SLASH_COOLDOWN = 3;
+export const SLASH_POWER = 0.9;
+
+/** 斬り払い：届く距離（m）、扇形の広さ（度）、斬る回数、2回目までの間（秒） */
+export const SLASH_RANGE = 3;
+export const SLASH_ARC_DEG = 150;
+export const SLASH_HITS = 2;
+export const SLASH_HIT_INTERVAL = 0.25;
+
+/** 踏み込み斬り：MP の消費、待ち時間（秒）、攻撃力の倍率 */
+export const THRUST_MP_COST = 6;
+export const THRUST_COOLDOWN = 2.5;
+export const THRUST_POWER = 1.5;
+
+/** 踏み込み斬り：進む距離（m） */
+export const THRUST_DISTANCE = 4;
+
+/** 踏み込み斬り：敵の体の表面からこの距離（m）まで近づいたら止まる */
+export const THRUST_STOP_GAP = 1;
+
+/** 踏み込み斬り：進むときに入れない場所を確かめる間隔（m） */
+export const THRUST_STEP = 0.5;
+
+/** 踏み込み斬り：斬る距離（m）と扇形の広さ（度） */
+export const THRUST_RANGE = 2.5;
+export const THRUST_ARC_DEG = 90;

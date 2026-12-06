@@ -5,6 +5,8 @@ import {
   DODGE_DISTANCE,
   DODGE_DURATION,
   PLAYER_WALK_SPEED,
+  MP_REGEN_PER_SEC,
+  SWORDSMAN_MAX_MP,
   WORLD_HALF_SIZE,
 } from "./constants.js";
 
@@ -43,6 +45,11 @@ export interface MoveState {
   dodgeDirZ: number;
   /** 次の通常攻撃ができるまでの残り時間（秒）。攻撃は combat.ts の tryStartAttack で始める */
   attackCooldownLeft: number;
+  /** MP（スキルで減る。回復は stepMovement で行う） */
+  mp: number;
+  /** 斬り払い・踏み込み斬りの、次に使えるまでの残り時間（秒）。始めるのは skills.ts の tryStartSkill */
+  slashCooldownLeft: number;
+  thrustCooldownLeft: number;
 }
 
 /** 移動の計算1回ぶんの入力 */
@@ -52,10 +59,24 @@ export interface MoveInput {
   dodge: boolean;
   /** この回に通常攻撃をしたいか（押している間は true のまま） */
   attack?: boolean;
+  /** この回に使いたいスキル（1：斬り払い、2：踏み込み斬り。なければ 0 か書かない） */
+  skill?: number;
 }
 
 export function createMoveState(x = 0, z = 0): MoveState {
-  return { x, z, facing: 0, dodgeTimeLeft: 0, dodgeCooldownLeft: 0, dodgeDirX: 0, dodgeDirZ: 1, attackCooldownLeft: 0 };
+  return {
+    x,
+    z,
+    facing: 0,
+    dodgeTimeLeft: 0,
+    dodgeCooldownLeft: 0,
+    dodgeDirX: 0,
+    dodgeDirZ: 1,
+    attackCooldownLeft: 0,
+    mp: SWORDSMAN_MAX_MP,
+    slashCooldownLeft: 0,
+    thrustCooldownLeft: 0,
+  };
 }
 
 export function copyMoveState(from: MoveState, to: MoveState): void {
@@ -67,6 +88,9 @@ export function copyMoveState(from: MoveState, to: MoveState): void {
   to.dodgeDirX = from.dodgeDirX;
   to.dodgeDirZ = from.dodgeDirZ;
   to.attackCooldownLeft = from.attackCooldownLeft;
+  to.mp = from.mp;
+  to.slashCooldownLeft = from.slashCooldownLeft;
+  to.thrustCooldownLeft = from.thrustCooldownLeft;
 }
 
 /**
@@ -81,9 +105,11 @@ export function sanitizeMoveInput(raw: unknown): MoveInput | null {
   if (!Number.isFinite(mx) || !Number.isFinite(mz)) return null;
   // 攻撃は true のときだけ受け付ける（書いていなければ攻撃しない）
   const attack = r.attack === true;
+  // スキルは 1 か 2 だけ受け付ける
+  const skill = r.skill === 1 || r.skill === 2 ? r.skill : 0;
   const len = Math.hypot(mx, mz);
-  if (len > 1) return { mx: mx / len, mz: mz / len, dodge, attack };
-  return { mx, mz, dodge, attack };
+  if (len > 1) return { mx: mx / len, mz: mz / len, dodge, attack, skill };
+  return { mx, mz, dodge, attack, skill };
 }
 
 /** その場所に立てるか（海・湖・急な斜面などは false）。shared/src/walkable.ts の isWalkable を使う */
@@ -96,6 +122,9 @@ export type WalkableFn = (x: number, z: number) => boolean;
 export function stepMovement(state: MoveState, input: MoveInput, dt: number, walkable?: WalkableFn): void {
   state.dodgeCooldownLeft = Math.max(0, state.dodgeCooldownLeft - dt);
   state.attackCooldownLeft = Math.max(0, state.attackCooldownLeft - dt);
+  state.slashCooldownLeft = Math.max(0, state.slashCooldownLeft - dt);
+  state.thrustCooldownLeft = Math.max(0, state.thrustCooldownLeft - dt);
+  state.mp = Math.min(SWORDSMAN_MAX_MP, state.mp + MP_REGEN_PER_SEC * dt);
   const moving = input.mx !== 0 || input.mz !== 0;
 
   if (input.dodge && state.dodgeTimeLeft <= 0 && state.dodgeCooldownLeft <= 0) {
