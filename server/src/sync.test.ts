@@ -16,6 +16,7 @@ import {
   calcDamage,
   type EnemySnapshot,
   type HitEvent,
+  type InventoryEntry,
   type PlayerInput,
   type PlayerSnapshot,
   type ServerMessage,
@@ -47,6 +48,10 @@ class TestClient {
   enemies: EnemySnapshot[] = [];
   /** 届いた「攻撃が当たった」知らせ（古い順） */
   hits: HitEvent[] = [];
+  /** 届いた敵の状態（server の計算の回数ごと） */
+  enemyHistory = new Map<number, EnemySnapshot[]>();
+  /** 自分の持ち物（届くまでは null） */
+  inventory: InventoryEntry[] | null = null;
   closed = false;
   private constructor(private ws: WebSocket) {
     ws.addEventListener("message", (e) => {
@@ -56,7 +61,9 @@ class TestClient {
         this.players = new Map(msg.players.map((p) => [p.id, p]));
         this.enemies = msg.enemies;
         this.hits.push(...msg.hits);
+        this.enemyHistory.set(msg.tick, msg.enemies);
       }
+      if (msg.type === "inventory") this.inventory = msg.items;
     });
     ws.addEventListener("close", () => {
       this.closed = true;
@@ -256,6 +263,30 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     await a.close();
     await b.close();
   }, 60_000);
+
+  it("2人で同じ敵を見ると、お互いの画面で同じ動きをする", async () => {
+    const a = await TestClient.connect();
+    const b = await TestClient.connect();
+    // 入室すると、自分の持ち物（はじめは空）が届く
+    await waitFor(() => a.inventory !== null && b.inventory !== null);
+    expect(a.inventory).toEqual([]);
+
+    // 敵が歩き出すまで見ている
+    await sleep(6000);
+    const common = [...a.enemyHistory.keys()].filter((t) => b.enemyHistory.has(t)).sort((x, y) => x - y);
+    expect(common.length).toBeGreaterThan(50);
+    // 同じ回の配信では、2人に同じ敵の位置・動き・HP が届く
+    for (const t of common) expect(a.enemyHistory.get(t)).toEqual(b.enemyHistory.get(t));
+    // 草原の敵がいて、そのうちどれかは動いている
+    const first = a.enemyHistory.get(common[0]!)!;
+    const last = a.enemyHistory.get(common[common.length - 1]!)!;
+    expect(first.some((e) => e.kind === "slime") && first.some((e) => e.kind === "rabbit")).toBe(true);
+    const moved = last.filter((e, i) => e.x !== first[i]!.x || e.z !== first[i]!.z);
+    expect(moved.length).toBeGreaterThan(0);
+
+    await a.close();
+    await b.close();
+  }, 30_000);
 
   it("メッセージを送りすぎると切断される", async () => {
     const a = await TestClient.connect();

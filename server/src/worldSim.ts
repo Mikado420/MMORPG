@@ -11,62 +11,62 @@ import {
   SKILL_DEFS,
   SLASH_HITS,
   SLASH_HIT_INTERVAL,
-  SWORDSMAN_MAX_MP,
-  SWORDSMAN_STATS,
   calcDamage,
-  createMoveState,
+  enemyExp,
   isInAttackFan,
   isWalkable,
   sanitizeMoveInput,
   stepMovement,
   tryStartAttack,
   tryStartSkill,
-  type CombatStats,
+  type DropSnapshot,
   type EnemySnapshot,
+  type EnemySpawn,
   type HitEvent,
-  type MoveInput,
-  type MoveState,
+  type InventoryEntry,
+  type PickupEvent,
   type PlayerSnapshot,
   type SkillId,
 } from "@mmorpg/shared";
-import { Enemies } from "./enemies.js";
+import { Drops, type Picker } from "./drops.js";
+import { Enemies, type EnemySim } from "./enemies.js";
+import type { PlayerProgress } from "./playerProgress.js";
+import { createPlayerSim, playerSnapshot, type PlayerSim } from "./playerSim.js";
 
-/** server だけが持つ1人ぶんの情報 */
-interface PlayerSim {
-  move: MoveState;
-  /** まだ処理していない入力 */
-  queue: Array<MoveInput & { seq: number }>;
-  /** 最後に受け取った入力の seq（古い・重複した入力を捨てるため） */
-  lastReceivedSeq: number;
-  /** 最後に処理した入力の seq（client の補正に使う） */
-  lastSeq: number;
-  /** 処理してよい入力の数。時間とともに増える（速く動きすぎるのを防ぐ） */
-  tokens: number;
-  stats: CombatStats;
-  hp: number;
-  /** これまでに通常攻撃をした回数 */
-  attackCount: number;
-  /** これまでにスキルを使った回数と、最後に使ったスキル */
-  skillCount: number;
-  lastSkill: SkillId;
-  /** 斬り払いの、まだ斬っていない回数と、次に斬るまでの残り時間（秒） */
-  slashHitsLeft: number;
-  slashTimer: number;
+/** テストで変えたいときだけ渡すもの */
+export interface WorldSimOptions {
+  /** 乱数（敵の動き・ドロップの抽選に使う） */
+  rng?: () => number;
+  /** 敵の出現位置 */
+  spawns?: readonly EnemySpawn[];
 }
 
 /**
  * 部屋の中の計算（通信には関わらない）。
  * client から受け取った入力をためておき、tick ごとに shared の移動計算で進める。
- * 通常攻撃の当たり判定とダメージもここで決める。
+ * 攻撃の当たり判定とダメージ、敵の動き、ドロップと入手、経験値もここで決める。
  */
 export class WorldSim {
   private players = new Map<string, PlayerSim>();
-  readonly enemies = new Enemies();
-  /** 前回 takeHits() を呼んでから当たった攻撃 */
+  readonly enemies: Enemies;
+  readonly drops: Drops;
+  /** 前回 takeHits()・takePickups() を呼んでから当たった攻撃と、拾われたアイテム */
   private hits: HitEvent[] = [];
+  private pickups: PickupEvent[] = [];
+  /** 持ち物が変わったプレイヤー（本人に一覧を送り直す） */
+  private inventoryDirty = new Set<string>();
+  /** 計算した回数 */
+  tickCount = 0;
 
   /** @param heights 地形の高さデータ（入れない場所の判定に使う） */
-  constructor(private heights: Float32Array) {}
+  constructor(
+    private heights: Float32Array,
+    options: WorldSimOptions = {},
+  ) {
+    const rng = options.rng ?? Math.random;
+    this.enemies = new Enemies(options.spawns, rng);
+    this.drops = new Drops(this.walkable, rng);
+  }
 
   private walkable = (x: number, z: number): boolean => isWalkable(this.heights, x, z);
 
@@ -95,26 +95,24 @@ export class WorldSim {
       x = at.x;
       z = at.z;
     }
-    const move = createMoveState(x, z);
-    const stats = SWORDSMAN_STATS;
-    this.players.set(id, {
-      move,
-      queue: [],
-      lastReceivedSeq: 0,
-      lastSeq: 0,
-      tokens: INPUT_BURST,
-      stats,
-      hp: stats.maxHp,
-      attackCount: 0,
-      skillCount: 0,
-      lastSkill: 1,
-      slashHitsLeft: 0,
-      slashTimer: 0,
-    });
+    this.players.set(id, createPlayerSim(x, z));
+    this.inventoryDirty.add(id);
   }
 
   removePlayer(id: string): void {
     this.players.delete(id);
+    this.inventoryDirty.delete(id);
+  }
+
+  /** テスト用：その人の HP を変える */
+  setHp(id: string, hp: number): void {
+    const sim = this.players.get(id);
+    if (sim) sim.hp = hp;
+  }
+
+  /** その人のレベル・経験値・持ち物 */
+  progressOf(id: string): PlayerProgress | undefined {
+    return this.players.get(id)?.progress;
   }
 
   /** client から届いた入力の配列を受け取る。おかしなものは捨てる */
@@ -137,8 +135,11 @@ export class WorldSim {
 
   /** 決まった間隔で呼び、たまった入力を処理する */
   tick(deltaMs: number): void {
+    this.tickCount++;
     const gained = (deltaMs / 1000) * SIM_TICK_RATE;
-    this.enemies.tick(deltaMs / 1000);
+    this.enemies.tick(deltaMs / 1000, this.targets(), this.walkable, (e, p) => {
+      p.hp = this.enemyHit(e, p.id);
+    });
     for (const [id, sim] of this.players) {
       if (sim.slashHitsLeft > 0) {
         sim.slashTimer -= deltaMs / 1000;
@@ -161,6 +162,40 @@ export class WorldSim {
         steps--;
       }
     }
+    for (const p of this.drops.tick(deltaMs / 1000, this.targets())) {
+      this.players.get(p.playerId)?.progress.addItem(p.item, p.count);
+      this.inventoryDirty.add(p.playerId);
+      this.pickups.push(p);
+    }
+  }
+
+  /** 敵が狙える・アイテムを拾えるプレイヤーの一覧 */
+  private targets(): Array<Picker & { hp: number }> {
+    const list: Array<Picker & { hp: number }> = [];
+    for (const [id, { move, hp }] of this.players) list.push({ id, x: move.x, z: move.z, hp });
+    return list;
+  }
+
+  /** 敵の体当たり・突進がプレイヤーに当たった。当たったあとの HP を返す */
+  private enemyHit(enemy: EnemySim, playerId: string): number {
+    const sim = this.players.get(playerId);
+    if (!sim) return 0;
+    const damage = calcDamage(enemy.stats.attack * enemy.def.power, enemy.stats.element, sim.stats);
+    sim.hp = Math.max(0, sim.hp - damage);
+    this.hits.push({ attackerId: enemy.id, targetId: playerId, damage, hp: sim.hp });
+    return sim.hp;
+  }
+
+  /** プレイヤーの攻撃1回ぶんを敵に当てる。倒したら、アイテムを落とし、経験値を配る */
+  private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number): void {
+    const damage = calcDamage(sim.stats.attack * power, "none", enemy.stats);
+    const killed = this.enemies.damage(enemy, damage, id);
+    this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp });
+    if (!killed) return;
+    this.drops.spawn(enemy.x, enemy.z, enemy.def.drops);
+    // ダメージを与えた全員に経験値を配る
+    const exp = enemyExp(enemy.kind, enemy.level);
+    for (const pid of enemy.attackers) this.players.get(pid)?.progress.gainExp(exp);
   }
 
   /** スキル（MP・待ち時間の判定と、踏み込みの移動は client と同じ式。当たりとダメージは server が決める） */
@@ -180,10 +215,7 @@ export class WorldSim {
     const def = SKILL_DEFS[skill];
     const { x, z, facing } = sim.move;
     for (const enemy of [...this.enemies.alive()]) {
-      if (!isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) continue;
-      const damage = calcDamage(sim.stats.attack * def.power, "none", enemy.stats);
-      this.enemies.damage(enemy, damage);
-      this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp });
+      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power);
     }
   }
 
@@ -193,10 +225,7 @@ export class WorldSim {
     sim.attackCount++;
     const { x, z, facing } = sim.move;
     for (const enemy of [...this.enemies.alive()]) {
-      if (!isInAttackFan(x, z, facing, enemy)) continue;
-      const damage = calcDamage(sim.stats.attack, "none", enemy.stats);
-      this.enemies.damage(enemy, damage);
-      this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp });
+      if (isInAttackFan(x, z, facing, enemy)) this.hitEnemy(id, sim, enemy, 1);
     }
   }
 
@@ -207,36 +236,34 @@ export class WorldSim {
     return hits;
   }
 
+  /** 前回呼んでから拾われたアイテムを取り出す（配信のたびに呼ぶ） */
+  takePickups(): PickupEvent[] {
+    const pickups = this.pickups;
+    this.pickups = [];
+    return pickups;
+  }
+
+  /** 前回呼んでから持ち物が変わった人と、その持ち物の一覧を取り出す */
+  takeInventoryUpdates(): Array<[string, InventoryEntry[]]> {
+    const list: Array<[string, InventoryEntry[]]> = [];
+    for (const id of this.inventoryDirty) {
+      const sim = this.players.get(id);
+      if (sim) list.push([id, sim.progress.inventory()]);
+    }
+    this.inventoryDirty.clear();
+    return list;
+  }
+
   enemySnapshot(): EnemySnapshot[] {
     return this.enemies.snapshot();
   }
 
+  dropSnapshot(): DropSnapshot[] {
+    return this.drops.snapshot();
+  }
+
   /** 全員の今の状態 */
   snapshot(): PlayerSnapshot[] {
-    const list: PlayerSnapshot[] = [];
-    for (const [id, { move, lastSeq, hp, stats, attackCount, skillCount, lastSkill }] of this.players) {
-      list.push({
-        id,
-        x: move.x,
-        z: move.z,
-        facing: move.facing,
-        dodgeTimeLeft: move.dodgeTimeLeft,
-        dodgeCooldownLeft: move.dodgeCooldownLeft,
-        dodgeDirX: move.dodgeDirX,
-        dodgeDirZ: move.dodgeDirZ,
-        attackCooldownLeft: move.attackCooldownLeft,
-        attackCount,
-        skillCount,
-        lastSkill,
-        mp: move.mp,
-        maxMp: SWORDSMAN_MAX_MP,
-        slashCooldownLeft: move.slashCooldownLeft,
-        thrustCooldownLeft: move.thrustCooldownLeft,
-        hp,
-        maxHp: stats.maxHp,
-        lastSeq,
-      });
-    }
-    return list;
+    return [...this.players].map(([id, sim]) => playerSnapshot(id, sim));
   }
 }

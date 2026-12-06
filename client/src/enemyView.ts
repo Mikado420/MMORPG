@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { SCARECROW_RADIUS, type CombatTarget, type EnemySnapshot, type HitEvent } from "@mmorpg/shared";
+import { ENEMY_DEFS, type CombatTarget, type EnemySnapshot, type HitEvent } from "@mmorpg/shared";
 import type { CombatOverlay } from "./combatOverlay";
 import { createScarecrowMesh } from "./scarecrowMesh";
 import { COMBAT_UI } from "./sceneConfig";
@@ -95,8 +95,5 @@ export class EnemyView {
 
 /** 敵の種類ごとの体の半径 */
 function radiusOf(snap: EnemySnapshot): number {
-  switch (snap.kind) {
-    case "scarecrow":
-      return SCARECROW_RADIUS;
-  }
+  return ENEMY_DEFS[snap.kind].radius;
 }

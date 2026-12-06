@@ -184,3 +184,14 @@ export const THRUST_STEP = 0.5;
 /** 踏み込み斬り：斬る距離（m）と扇形の広さ（度） */
 export const THRUST_RANGE = 2.5;
 export const THRUST_ARC_DEG = 90;
+
+// ---- レベルと経験値（数値はまだ仮。あとで調整する） ----
+
+/** レベルの上限 */
+export const MAX_LEVEL = 20;
+
+/** Lv1 から Lv2 に上がるのに必要な経験値 */
+export const LEVEL_EXP_BASE = 10;
+
+/** 必要な経験値の増え方（次に必要な経験値＝LEVEL_EXP_BASE × レベルのこの値乗） */
+export const LEVEL_EXP_GROWTH = 1.4;

@@ -7,3 +7,7 @@ export * from "./heightmapPack.js";
 export * from "./walkable.js";
 export * from "./combat.js";
 export * from "./skills.js";
+export * from "./items.js";
+export * from "./level.js";
+export * from "./enemyDefs.js";
+export * from "./enemySpawns.js";

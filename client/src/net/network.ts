@@ -4,6 +4,7 @@ import {
   MAX_INPUTS_PER_MESSAGE,
   WS_PATH,
   type ClientMessage,
+  type InventoryEntry,
   type PlayerInput,
   type PlayerStateView,
   type ServerMessage,
@@ -26,6 +27,8 @@ export class Network {
   onStatusChange: (status: NetStatus) => void = () => {};
   /** サーバーから全員の状態が届いたときに呼ばれる */
   onState: (state: WorldStateView, selfId: string) => void = () => {};
+  /** 自分の持ち物の一覧が届いたときに呼ばれる */
+  onInventory: (items: readonly InventoryEntry[]) => void = () => {};
   private ws: WebSocket | null = null;
   private selfId = "";
   /** まだ送っていない入力（まとめて送る） */
@@ -56,7 +59,12 @@ export class Network {
       } else if (msg.type === "state" && this.selfId) {
         const players = new Map<string, PlayerStateView>();
         for (const p of msg.players) players.set(p.id, p);
-        this.onState({ players, enemies: msg.enemies ?? [], hits: msg.hits ?? [] }, this.selfId);
+        this.onState(
+          { players, enemies: msg.enemies ?? [], drops: msg.drops ?? [], hits: msg.hits ?? [], pickups: msg.pickups ?? [] },
+          this.selfId,
+        );
+      } else if (msg.type === "inventory") {
+        this.onInventory(msg.items);
       }
     });
     ws.addEventListener("close", (e) => {

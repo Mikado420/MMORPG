@@ -1,5 +1,8 @@
 // client と server のやりとりで使う名前と形（WebSocket で JSON を送る）
 
+import type { EnemyAct, EnemyKind } from "./enemyDefs.js";
+import type { InventoryEntry, ItemId } from "./items.js";
+
 /** WebSocket で接続するパス（例：wss://xxx.workers.dev/ws） */
 export const WS_PATH = "/ws";
 
@@ -40,6 +43,9 @@ export interface PlayerStateView {
   thrustCooldownLeft: number;
   hp: number;
   maxHp: number;
+  /** レベルと、今のレベルでたまっている経験値 */
+  level: number;
+  exp: number;
   /** server が最後に処理した入力の seq */
   lastSeq: number;
 }
@@ -49,23 +55,39 @@ export interface PlayerSnapshot extends PlayerStateView {
   id: string;
 }
 
-/** 敵の種類（今は訓練用のかかしだけ） */
-export type EnemyKind = "scarecrow";
-
 /** server が配る敵1体ぶんの状態 */
 export interface EnemySnapshot {
   id: string;
   kind: EnemyKind;
+  level: number;
   x: number;
   z: number;
   facing: number;
+  /** 今の動き（見た目に使う） */
+  act: EnemyAct;
   hp: number;
   maxHp: number;
 }
 
+/** 地面に落ちているアイテム1つぶん */
+export interface DropSnapshot {
+  id: string;
+  item: ItemId;
+  count: number;
+  x: number;
+  z: number;
+}
+
+/** だれかがアイテムを拾ったことの知らせ */
+export interface PickupEvent {
+  playerId: string;
+  item: ItemId;
+  count: number;
+}
+
 /** 攻撃が当たったことの知らせ（ダメージの数字を出すのに使う） */
 export interface HitEvent {
-  /** 攻撃したプレイヤーの id */
+  /** 攻撃した側の id（プレイヤーまたは敵） */
   attackerId: string;
   /** 当たった相手の id（敵またはプレイヤー） */
   targetId: string;
@@ -92,20 +114,33 @@ export interface WelcomeMessage {
   id: string;
 }
 
-/** 一定間隔で届く、部屋にいる全員と敵の状態 */
+/** 一定間隔で届く、部屋にいる全員と敵と落ちているアイテムの状態 */
 export interface StateMessage {
   type: "state";
+  /** server の計算の回数（同じ配信かどうかを見分けるのに使う） */
+  tick: number;
   players: PlayerSnapshot[];
   enemies: EnemySnapshot[];
+  drops: DropSnapshot[];
   /** 前回の配信のあとに当たった攻撃 */
   hits: HitEvent[];
+  /** 前回の配信のあとに拾われたアイテム */
+  pickups: PickupEvent[];
 }
 
-export type ServerMessage = WelcomeMessage | StateMessage;
+/** 自分の持ち物の一覧（自分にだけ届く。入室したときと、変わったときに届く） */
+export interface InventoryMessage {
+  type: "inventory";
+  items: InventoryEntry[];
+}
+
+export type ServerMessage = WelcomeMessage | StateMessage | InventoryMessage;
 
 /** client から見た部屋全体の状態（キーは id） */
 export interface WorldStateView {
   players: ReadonlyMap<string, PlayerStateView>;
   enemies: readonly EnemySnapshot[];
+  drops: readonly DropSnapshot[];
   hits: readonly HitEvent[];
+  pickups: readonly PickupEvent[];
 }

@@ -1,0 +1,193 @@
+// 敵の種類ごとの決まり（強さ・動き・攻撃・経験値・落とすアイテム）。数値はまだ仮。あとで調整する。
+// 敵の出現・動き・攻撃・ダメージ・ドロップを決めるのは server。client は見た目にだけ使う
+
+import { SCARECROW_DEFENSE, SCARECROW_MAX_HP, SCARECROW_RADIUS, SCARECROW_RESET_SEC } from "./constants.js";
+import type { CombatStats, Element } from "./combat.js";
+import type { ItemId } from "./items.js";
+
+/** 敵の種類 */
+export type EnemyKind = "scarecrow" | "slime" | "rabbit";
+
+/**
+ * 敵の今の動き（見た目に使う）
+ * - idle：止まっている　- move：歩いている・追いかけている
+ * - windup：攻撃の構え　- dash：体当たり・突進の最中　- recover：攻撃のあとのすき
+ */
+export type EnemyAct = "idle" | "move" | "windup" | "dash" | "recover";
+
+/** 倒したときに落とすアイテム1種類ぶん */
+export interface DropRule {
+  item: ItemId;
+  /** 落とす確率（0〜1） */
+  chance: number;
+  /** 落とす個数（min〜max のどれか） */
+  min: number;
+  max: number;
+}
+
+/** 敵の種類ごとの決まり */
+export interface EnemyDef {
+  name: string;
+  /** 体の半径（m。当たり判定に使う） */
+  radius: number;
+  element: Element;
+  /** Lv1 の強さと、レベルが1上がるごとに増える量 */
+  hp: number;
+  hpPerLevel: number;
+  attack: number;
+  attackPerLevel: number;
+  defense: number;
+  defensePerLevel: number;
+  /** うろつくときと、追いかけるときの速さ（m/秒） */
+  walkSpeed: number;
+  chaseSpeed: number;
+  /** 出現位置からうろつく範囲の半径（m） */
+  wanderRadius: number;
+  /** この距離（m）にプレイヤーが来たら追いかけ始める。0 なら追いかけない */
+  aggroRange: number;
+  /** 出現位置からこの距離（m）より離れたら、追うのをやめて戻る */
+  leashRange: number;
+  /** 群れで動く（1体が狙われたり気づいたりすると、同じ群れの仲間も一緒に来る） */
+  pack: boolean;
+  /** プレイヤーの体の表面からこの距離（m）まで近づいたら、攻撃の構えに入る */
+  attackRange: number;
+  /** 構えの時間（秒）。構えの最後に向きを決めて飛び出す */
+  windupSec: number;
+  /** 体当たり・突進で進む距離（m）と、かける時間（秒） */
+  dashDistance: number;
+  dashSec: number;
+  /** 攻撃のあとのすき（秒） */
+  recoverSec: number;
+  /** 体当たり・突進の攻撃力の倍率 */
+  power: number;
+  /** 倒されてから同じ場所に戻ってくるまでの時間（秒） */
+  respawnSec: number;
+  /** 倒したときの経験値（Lv1 の値と、レベルが1上がるごとに増える量） */
+  exp: number;
+  expPerLevel: number;
+  drops: DropRule[];
+}
+
+export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
+  // 訓練用のかかし（動かず、攻撃せず、経験値もアイテムもない）
+  scarecrow: {
+    name: "訓練用のかかし",
+    radius: SCARECROW_RADIUS,
+    element: "none",
+    hp: SCARECROW_MAX_HP,
+    hpPerLevel: 0,
+    attack: 0,
+    attackPerLevel: 0,
+    defense: SCARECROW_DEFENSE,
+    defensePerLevel: 0,
+    walkSpeed: 0,
+    chaseSpeed: 0,
+    wanderRadius: 0,
+    aggroRange: 0,
+    leashRange: 0,
+    pack: false,
+    attackRange: 0,
+    windupSec: 0,
+    dashDistance: 0,
+    dashSec: 0,
+    recoverSec: 0,
+    power: 0,
+    respawnSec: SCARECROW_RESET_SEC,
+    exp: 0,
+    expPerLevel: 0,
+    drops: [],
+  },
+  // 草原スライム：群れでゆっくり近づき、体当たりする
+  slime: {
+    name: "草原スライム",
+    radius: 0.55,
+    element: "wind",
+    hp: 40,
+    hpPerLevel: 10,
+    attack: 8,
+    attackPerLevel: 2,
+    defense: 2,
+    defensePerLevel: 1,
+    walkSpeed: 1.2,
+    chaseSpeed: 2.4,
+    wanderRadius: 5,
+    aggroRange: 8,
+    leashRange: 20,
+    pack: true,
+    attackRange: 0.9,
+    windupSec: 0.6,
+    dashDistance: 1.6,
+    dashSec: 0.3,
+    recoverSec: 0.9,
+    power: 1,
+    respawnSec: 20,
+    exp: 3,
+    expPerLevel: 1,
+    drops: [{ item: "slime_jelly", chance: 0.8, min: 1, max: 2 }],
+  },
+  // 角兎：素早く動き、少し離れた所から構えて、まっすぐ突進する
+  rabbit: {
+    name: "角兎",
+    radius: 0.45,
+    element: "wind",
+    hp: 55,
+    hpPerLevel: 12,
+    attack: 10,
+    attackPerLevel: 3,
+    defense: 3,
+    defensePerLevel: 1,
+    walkSpeed: 2.5,
+    chaseSpeed: 6.5,
+    wanderRadius: 8,
+    aggroRange: 12,
+    leashRange: 25,
+    pack: false,
+    attackRange: 4.5,
+    windupSec: 0.5,
+    dashDistance: 6,
+    dashSec: 0.3,
+    recoverSec: 1.2,
+    power: 1.3,
+    respawnSec: 25,
+    exp: 5,
+    expPerLevel: 2,
+    drops: [
+      { item: "rabbit_fur", chance: 0.6, min: 1, max: 1 },
+      { item: "beast_meat", chance: 0.5, min: 1, max: 1 },
+    ],
+  },
+};
+
+/** 体当たり・突進が当たる距離の余裕（m。敵とプレイヤーの体の半径の和に足す） */
+export const ENEMY_HIT_REACH = 0.3;
+
+/** 追いかけている相手が aggroRange のこの倍より遠くへ離れたら、あきらめて戻る */
+export const ENEMY_GIVE_UP_MULT = 2;
+
+/** 戻るときの速さ（追いかける速さの倍率） */
+export const ENEMY_RETURN_SPEED_MULT = 1.2;
+
+/** うろついたあと、次に動き出すまでに止まっている時間（秒。min〜max のどれか） */
+export const ENEMY_IDLE_MIN_SEC = 2;
+export const ENEMY_IDLE_MAX_SEC = 5;
+
+/** その種類・レベルの敵の強さ */
+export function enemyStats(kind: EnemyKind, level: number): CombatStats {
+  const d = ENEMY_DEFS[kind];
+  const up = Math.max(0, level - 1);
+  return {
+    maxHp: d.hp + d.hpPerLevel * up,
+    attack: d.attack + d.attackPerLevel * up,
+    defense: d.defense + d.defensePerLevel * up,
+    element: d.element,
+  };
+}
+
+/** その種類・レベルの敵を倒したときの経験値 */
+export function enemyExp(kind: EnemyKind, level: number): number {
+  const d = ENEMY_DEFS[kind];
+  return d.exp + d.expPerLevel * Math.max(0, level - 1);
+}
+
+/** 戻るときに、この時間（秒）が過ぎても出現位置に着かなければ、出現位置に移す（地形に引っかかったとき用） */
+export const ENEMY_RETURN_TIMEOUT_SEC = 15;

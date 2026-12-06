@@ -1,0 +1,42 @@
+// アイテム（素材）の種類と、地面に落ちたアイテムを拾う決まり。入手を決めるのは server
+
+/** アイテムの種類 */
+export type ItemId = "slime_jelly" | "rabbit_fur" | "beast_meat";
+
+/** アイテムの名前（持ち物の一覧や、拾ったときの表示に使う） */
+export const ITEM_NAMES: Record<ItemId, string> = {
+  slime_jelly: "スライムゼリー",
+  rabbit_fur: "兎の毛皮",
+  beast_meat: "獣肉",
+};
+
+/** アイテムの種類の一覧（持ち物の並び順にも使う） */
+export const ITEM_IDS = Object.keys(ITEM_NAMES) as ItemId[];
+
+export function isItemId(v: unknown): v is ItemId {
+  return typeof v === "string" && Object.hasOwn(ITEM_NAMES, v);
+}
+
+/** 持ち物の1種類ぶん */
+export interface InventoryEntry {
+  item: ItemId;
+  count: number;
+}
+
+/** 落ちたアイテムに、この距離（m。キャラの中心から）まで近づくと拾う */
+export const PICKUP_RADIUS = 1.6;
+
+/** 落ちてから拾えるようになるまでの時間（秒。落ちる様子を見せるため） */
+export const DROP_PICKUP_DELAY_SEC = 0.6;
+
+/** 拾われないまま、この時間（秒）が過ぎたら消える */
+export const DROP_LIFETIME_SEC = 60;
+
+/** 倒した敵のまわりの、この半径（m）の中に散らばって落ちる */
+export const DROP_SCATTER_M = 0.9;
+
+/** 部屋に落ちていてよいアイテムの最大数（超えたら古いものから消す） */
+export const MAX_DROPS = 80;
+
+/** 1種類のアイテムを持てる最大の個数 */
+export const MAX_ITEM_STACK = 999;

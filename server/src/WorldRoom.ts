@@ -26,7 +26,7 @@ const CLOSE_POLICY_VIOLATION = 1008;
 
 /**
  * 第1大陸の部屋（1つの部屋＝1つの Durable Object）。
- * 入力を受け取り、server で移動と攻撃を計算して、一定間隔で全員の位置・敵の HP・当たった攻撃を配る。
+ * 入力を受け取り、server で移動・攻撃・敵の動きを計算して、一定間隔で全員の位置・敵・落ちているアイテム・当たった攻撃を配る。
  * 誰もいなくなったらタイマーを止め、Cloudflare が部屋をメモリから外せるようにする。
  */
 export class WorldRoom extends DurableObject {
@@ -146,21 +146,31 @@ export class WorldRoom extends DurableObject {
   private broadcast(): void {
     const text = JSON.stringify({
       type: "state",
+      tick: this.sim.tickCount,
       players: this.sim.snapshot(),
       enemies: this.sim.enemySnapshot(),
+      drops: this.sim.dropSnapshot(),
       hits: this.sim.takeHits(),
+      pickups: this.sim.takePickups(),
     } satisfies ServerMessage);
-    for (const ws of this.ctx.getWebSockets()) {
-      try {
-        ws.send(text);
-      } catch {
-        // 閉じかけの接続は webSocketClose で片付く
-      }
+    const sockets = this.ctx.getWebSockets();
+    for (const ws of sockets) this.send(ws, text);
+    // 持ち物が変わった人には、本人にだけ一覧を送る
+    const updates = this.sim.takeInventoryUpdates();
+    if (updates.length === 0) return;
+    const byId = new Map(sockets.map((ws) => [this.idOf(ws), ws]));
+    for (const [id, items] of updates) {
+      const ws = byId.get(id);
+      if (ws) this.send(ws, { type: "inventory", items });
     }
   }
 
-  private send(ws: WebSocket, msg: ServerMessage): void {
-    ws.send(JSON.stringify(msg));
+  private send(ws: WebSocket, msg: ServerMessage | string): void {
+    try {
+      ws.send(typeof msg === "string" ? msg : JSON.stringify(msg));
+    } catch {
+      // 閉じかけの接続は webSocketClose で片付く
+    }
   }
 
   private idOf(ws: WebSocket): string | null {

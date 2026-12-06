@@ -1,0 +1,85 @@
+import {
+  INPUT_BURST,
+  SWORDSMAN_MAX_MP,
+  SWORDSMAN_STATS,
+  createMoveState,
+  type CombatStats,
+  type MoveInput,
+  type MoveState,
+  type PlayerSnapshot,
+  type SkillId,
+} from "@mmorpg/shared";
+import { PlayerProgress } from "./playerProgress.js";
+
+/** server だけが持つ1人ぶんの情報 */
+export interface PlayerSim {
+  move: MoveState;
+  /** まだ処理していない入力 */
+  queue: Array<MoveInput & { seq: number }>;
+  /** 最後に受け取った入力の seq（古い・重複した入力を捨てるため） */
+  lastReceivedSeq: number;
+  /** 最後に処理した入力の seq（client の補正に使う） */
+  lastSeq: number;
+  /** 処理してよい入力の数。時間とともに増える（速く動きすぎるのを防ぐ） */
+  tokens: number;
+  stats: CombatStats;
+  hp: number;
+  /** これまでに通常攻撃をした回数 */
+  attackCount: number;
+  /** これまでにスキルを使った回数と、最後に使ったスキル */
+  skillCount: number;
+  lastSkill: SkillId;
+  /** 斬り払いの、まだ斬っていない回数と、次に斬るまでの残り時間（秒） */
+  slashHitsLeft: number;
+  slashTimer: number;
+  /** レベル・経験値・持ち物 */
+  progress: PlayerProgress;
+}
+
+/** (x, z) に立つ剣士を作る */
+export function createPlayerSim(x: number, z: number): PlayerSim {
+  const stats = SWORDSMAN_STATS;
+  return {
+    move: createMoveState(x, z),
+    queue: [],
+    lastReceivedSeq: 0,
+    lastSeq: 0,
+    tokens: INPUT_BURST,
+    stats,
+    hp: stats.maxHp,
+    attackCount: 0,
+    skillCount: 0,
+    lastSkill: 1,
+    slashHitsLeft: 0,
+    slashTimer: 0,
+    progress: new PlayerProgress(),
+  };
+}
+
+/** 全員に配る形に直す */
+export function playerSnapshot(id: string, sim: PlayerSim): PlayerSnapshot {
+  const { move, lastSeq, hp, stats, attackCount, skillCount, lastSkill, progress } = sim;
+  return {
+    id,
+    x: move.x,
+    z: move.z,
+    facing: move.facing,
+    dodgeTimeLeft: move.dodgeTimeLeft,
+    dodgeCooldownLeft: move.dodgeCooldownLeft,
+    dodgeDirX: move.dodgeDirX,
+    dodgeDirZ: move.dodgeDirZ,
+    attackCooldownLeft: move.attackCooldownLeft,
+    attackCount,
+    skillCount,
+    lastSkill,
+    mp: move.mp,
+    maxMp: SWORDSMAN_MAX_MP,
+    slashCooldownLeft: move.slashCooldownLeft,
+    thrustCooldownLeft: move.thrustCooldownLeft,
+    hp,
+    maxHp: stats.maxHp,
+    level: progress.level,
+    exp: progress.exp,
+    lastSeq,
+  };
+}
