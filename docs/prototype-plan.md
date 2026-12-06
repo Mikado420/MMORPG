@@ -24,7 +24,7 @@
 - 作るもの
   - npm workspaces で client / server / shared の3つに分ける
   - client：Vite ＋ TypeScript ＋ Babylon.js。画面に空の3Dシーンを表示
-  - server：Node.js ＋ TypeScript ＋ Colyseus。空の部屋（ルーム）を1つ用意
+  - server：Node.js ＋ TypeScript ＋ Colyseus。空の部屋（ルーム）を1つ用意（M2b で Cloudflare に移行）
   - shared：共通の型を置く場所だけ作る
   - ルートに dev / build / typecheck / test のスクリプト
 - 完成の条件
@@ -56,7 +56,7 @@
   - 公開URLで仮キャラを動かせる（PCのキー操作は、スマホではM3まで確認できなくてよい）
   - カメラがキャラを追いかける
 
-## M2 マルチプレイの同期
+## M2 マルチプレイの同期（完了。M2b で Cloudflare に移行）
 
 - 推奨：Opus ／ エフォート high（同期は難しいため）
 - 作るもの
@@ -69,6 +69,27 @@
 - 完成の条件
   - 自動テストが通る
   - server を公開したあと、スマホのブラウザで公開URLを2つのタブで開くと、お互いのキャラが動いて見える
+
+## M2b サーバーを Cloudflare に移す
+
+- 推奨：Opus ／ エフォート high
+- 理由：Render の無料プランは使われないと止まるなど、後々問題になりやすいため。Cloudflare なら無料で、スマホからの管理も楽
+- 作るもの
+  - server を Cloudflare Workers ＋ Durable Objects に置き換える（Colyseus と Render の設定は削除）
+  - 1つの部屋（第1大陸）＝1つの Durable Object。WebSocket で接続する
+  - 移動の計算はサーバーで行う（shared の共通の移動計算をそのまま使う）。一定間隔で全員の位置を配る
+  - 誰もいないときは、部屋の処理が止まるようにする（費用と負荷を抑える）
+  - 無料プランで動く形にする（SQLite を使う形式の Durable Object など。公式ドキュメントで確認すること）
+  - client は Colyseus の SDK をやめ、ブラウザ標準の WebSocket でつなぐ。メッセージの型は shared に置く
+  - 自分の動きの予測・補正と、ほかのプレイヤーのなめらかな表示は、M2 の仕組みを引き継ぐ
+  - main への push で server を Cloudflare に公開する GitHub Actions（wrangler を使う）
+  - client の公開時に、server の接続先を渡す
+  - docs/deploy.md を Cloudflare 用に書き直す（開発者がスマホのブラウザで行う設定：Cloudflare の登録、APIトークンの作成、GitHub への登録）
+  - CLAUDE.md の「コマンド」欄と、Colyseus・Render の古い記述を更新する
+- 完成の条件
+  - build・typecheck・test が通る（2人分の接続をまねる自動テストを含む）
+  - docs/deploy.md の設定をしたあと、スマホのブラウザで公開URLを2つのタブで開くと、お互いのキャラが動いて見える
+  - 片方のタブを閉じると、もう片方からキャラが消える
 
 ## M3 スマホ操作
 

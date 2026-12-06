@@ -19,14 +19,16 @@
 
 - 言語：TypeScript（strict）
 - 3D描画：Babylon.js
-- サーバー：Node.js ＋ Colyseus
+- サーバー：Cloudflare Workers ＋ Durable Objects（WebSocket）。1つの部屋＝1つの Durable Object
+- 公開：client は GitHub Pages、server は Cloudflare（どちらも main への push で GitHub Actions から自動公開）
+- ※ M2b で Colyseus・Render から移行する。移行が終わるまで、Colyseus・Render の記述は古い情報として扱う
 - ビルド：Vite（client）
 - パッケージ管理：npm workspaces（client / server / shared）
 
 ## フォルダ構成
 
 - client/：描画・操作・UI（Babylon.js ＋ Vite）
-- server/：部屋の管理、位置の同期、当たり判定（Colyseus）
+- server/：部屋の管理、位置の同期、当たり判定（Cloudflare Workers ＋ Durable Objects）
 - shared/：client と server の両方で使う型・定数・データ
 - docs/：設計資料（docs/README.md が目次）
 - assets/：地形の高さデータなど
