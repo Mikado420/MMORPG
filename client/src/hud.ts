@@ -84,10 +84,10 @@ export class Hud {
     this.mpFill.style.width = `${(100 * Math.max(0, mp)) / maxMp}%`;
   }
 
-  /** 自分のレベルと経験値のバー */
-  showLevel(level: number, exp: number): void {
+  /** 自分の職業と、そのレベルと経験値のバー */
+  showLevel(jobName: string, level: number, exp: number): void {
     const need = expToNext(level);
-    const text = level >= MAX_LEVEL ? `Lv ${level}（最大）` : `Lv ${level}　EXP ${exp} / ${need}`;
+    const text = level >= MAX_LEVEL ? `${jobName} Lv ${level}（最大）` : `${jobName} Lv ${level}　EXP ${exp} / ${need}`;
     if (text === this.expLabel) return;
     this.expLabel = text;
     this.expText.textContent = text;

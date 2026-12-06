@@ -1,5 +1,5 @@
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { EquipmentView, InventoryEntry } from "@mmorpg/shared";
+import type { EquipmentView, InventoryEntry, JobId } from "@mmorpg/shared";
 import type { Ground } from "./ground";
 import type { NameTags } from "./nameTags";
 import type { Network, NetStatus } from "./net/network";
@@ -29,5 +29,7 @@ export interface GameMode {
   attach(net: Network, notices: Notices): void;
   onInventory(items: readonly InventoryEntry[]): void;
   onEquipment(view: EquipmentView): void;
+  /** 自分の職業と、今の職業のレベル（状態が届くたびに呼ぶ） */
+  onSelf?(self: { job: JobId; level: number }): void;
   onStatus(status: NetStatus): void;
 }

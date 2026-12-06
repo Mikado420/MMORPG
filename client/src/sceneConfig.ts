@@ -110,6 +110,33 @@ export const COMBAT_UI = {
   downTilt: 1.3,
 } as const;
 
+/** 職業ごとのキャラの色（体・向きの目印）と、魔道士の杖の色 */
+export const JOB_LOOK = {
+  self: {
+    swordsman: { body: "#E8B84A", nose: "#C0392B" },
+    mage: { body: "#9B6BE0", nose: "#FFE066" },
+  },
+  remote: {
+    swordsman: { body: "#4A90E2", nose: "#1F3A93" },
+    mage: { body: "#7A5AB8", nose: "#F2D24A" },
+  },
+  staff: "#7A5230",
+  orb: "#8FD8FF",
+} as const;
+
+/** 魔法の見た目（当たり判定には関係しない。height は地面からの高さ m、size は太さ m） */
+export const MAGIC_FX = {
+  bolt: { color: "#9FE8FF", size: 0.36, height: 1.1 },
+  fireball: { color: "#FF8A2A", size: 0.8, height: 1.1, glow: "#FFD27A" },
+  /** 弾が当たった・飛びきったときの光が出ている時間（秒） */
+  burstSec: 0.35,
+  /** 瞬間移動の光の柱が出ている時間（秒）・太さ・高さ（m） */
+  blinkSec: 0.45,
+  blinkColor: "#C9A8FF",
+  blinkWidth: 1.4,
+  blinkHeight: 2.6,
+} as const;
+
 /** スキルの斬撃の色 */
 export const SKILL_FX = {
   slashColor: "#9FE3FF",

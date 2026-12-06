@@ -1,9 +1,10 @@
 import {
   EQUIP_SLOTS,
   SLOT_NAMES,
-  SWORDSMAN_STATS,
+  JOB_DEFS,
   canEquip,
   equipLabel,
+  jobStats,
   totalEquipBonus,
   withEquipBonus,
   type EquipmentView,
@@ -35,10 +36,10 @@ export class EquipmentList {
     title.textContent = "装備";
     this.el.appendChild(title);
 
-    const stats = withEquipBonus(SWORDSMAN_STATS, totalEquipBonus(view.equipment));
+    const stats = withEquipBonus(jobStats(view.job), totalEquipBonus(view.equipment));
     const sum = document.createElement("div");
     sum.className = "equip-stats";
-    sum.textContent = `攻撃 ${stats.attack}　防御 ${stats.defense}`;
+    sum.textContent = `${JOB_DEFS[view.job].name}　攻撃 ${stats.attack}　防御 ${stats.defense}`;
     this.el.appendChild(sum);
 
     for (const slot of EQUIP_SLOTS) {
@@ -51,7 +52,7 @@ export class EquipmentList {
     bag.textContent = "装備の袋";
     this.el.appendChild(bag);
     view.gear.forEach((g, i) => {
-      const ok = EQUIP_SLOTS.some((s) => canEquip("swordsman", s, g));
+      const ok = EQUIP_SLOTS.some((s) => canEquip(view.job, s, g));
       this.el.appendChild(this.row(equipLabel(g), ok ? "着ける" : null, () => this.onEquip(i)));
     });
   }

@@ -5,15 +5,16 @@ import {
   SIM_DT,
   SPAWN_X,
   SPAWN_Z,
-  SWORDSMAN_MAX_MP,
   STARTER_STATS,
   copyMoveState,
   createMoveState,
+  jobMaxMp,
   moveDirection,
   stepMovement,
-  tryStartAttack,
-  tryStartSkill,
+  tryStartJobAttack,
+  tryStartJobSkill,
   type CombatTarget,
+  type JobId,
   type MoveState,
   type PlayerInput,
   type PlayerStateView,
@@ -21,7 +22,8 @@ import {
 import { SwingEffect } from "./attackFx";
 import { SkillEffects } from "./skillFx";
 import type { InputState } from "./input";
-import { createPlayerColors, createPlayerMesh, layDown, lerpAngle } from "./playerMesh";
+import type { MagicFx } from "./magicFx";
+import { createJobColors, createPlayerMesh, layDown, lerpAngle, setPlayerJob, type JobColors } from "./playerMesh";
 import { NET_VIEW } from "./sceneConfig";
 import type { Ground } from "./ground";
 
@@ -45,6 +47,9 @@ export class LocalPlayer {
   private offsetZ = 0;
   private swing: SwingEffect;
   private skillFx: SkillEffects;
+  private colors: JobColors;
+  /** 今の職業（サーバーから届いた値。つながっていないときは剣士）。攻撃・スキルの動きと見た目が変わる */
+  job: JobId = "swordsman";
   /** HP（サーバーから届いた値。つながっていないときは最大値のまま） */
   hp = STARTER_STATS.maxHp;
   maxHp = STARTER_STATS.maxHp;
@@ -64,7 +69,8 @@ export class LocalPlayer {
   get thrustCooldownLeft(): number {
     return this.cur.thrustCooldownLeft;
   }
-  readonly maxMp = SWORDSMAN_MAX_MP;
+  /** MP の最大値（職業で変わる。サーバーから届いた値） */
+  maxMp = jobMaxMp("swordsman");
 
   /** 入れない場所の判定（server と同じ式） */
   private walkable = (x: number, z: number): boolean => this.terrain.walkable(x, z);
@@ -74,12 +80,14 @@ export class LocalPlayer {
     scene: Scene,
     private terrain: Ground,
     private targets: () => Iterable<CombatTarget>,
+    private magic: MagicFx,
     start = { x: SPAWN_X, z: SPAWN_Z },
   ) {
     this.cur = createMoveState(start.x, start.z);
     this.prev = createMoveState(start.x, start.z);
-    const colors = createPlayerColors(scene, "self", "#E8B84A", "#C0392B");
-    this.mesh = createPlayerMesh(scene, "player", colors);
+    this.colors = createJobColors(scene, "self", "self");
+    this.mesh = createPlayerMesh(scene, "player", this.colors.swordsman);
+    setPlayerJob(this.mesh, this.job, this.colors);
     this.swing = new SwingEffect(scene, "selfSwing");
     this.skillFx = new SkillEffects(scene, "self");
   }
@@ -106,15 +114,17 @@ export class LocalPlayer {
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
       // スキルも同じ。使えるときだけ送る（MP・待ち時間は server と同じ計算）
       const skill = input.consumeSkill();
-      if (!dead && skill !== 0 && tryStartSkill(this.cur, skill, this.targets(), this.walkable)) {
+      const fromX = this.cur.x;
+      const fromZ = this.cur.z;
+      if (!dead && skill !== 0 && tryStartJobSkill(this.job, this.cur, skill, this.targets(), this.walkable)) {
         cmd.skill = skill;
-        this.skillFx.play(skill, this.cur.x, this.terrain.standHeight(this.cur.x, this.cur.z), this.cur.z, this.cur.facing);
+        this.showSkill(skill, fromX, fromZ);
         this.prev.facing = this.cur.facing;
       }
       // 攻撃できるときだけ攻撃を送る（待ち時間はサーバーと同じ計算なので、ふつうは食い違わない）
-      if (input.consumeAttack() && !dead && tryStartAttack(this.cur, this.targets())) {
+      if (input.consumeAttack() && !dead && tryStartJobAttack(this.job, this.cur, this.targets())) {
         cmd.attack = true;
-        this.swing.play(this.cur.x, this.terrain.standHeight(this.cur.x, this.cur.z), this.cur.z, this.cur.facing);
+        this.showAttack();
         // 攻撃の向きはすぐ見せる（向きの補正で振り向くとき、補間でゆっくり回らないように）
         this.prev.facing = this.cur.facing;
       }
@@ -140,8 +150,33 @@ export class LocalPlayer {
     this.skillFx.update(dt);
   }
 
+  /** 通常攻撃の動きをすぐ見せる（剣士は斬撃、魔道士は魔力弾） */
+  private showAttack(): void {
+    const { x, z, facing } = this.cur;
+    if (this.job === "mage") this.magic.fire("bolt", x, z, facing);
+    else this.swing.play(x, this.terrain.standHeight(x, z), z, facing);
+  }
+
+  /** スキルの動きをすぐ見せる（剣士は斬撃、魔道士は火球・瞬間移動。fromX・fromZ は使う前の位置） */
+  private showSkill(skill: 1 | 2, fromX: number, fromZ: number): void {
+    const { x, z, facing } = this.cur;
+    if (this.job !== "mage") this.skillFx.play(skill, x, this.terrain.standHeight(x, z), z, facing);
+    else if (skill === 1) this.magic.fire("fireball", x, z, facing);
+    else {
+      this.magic.blink(fromX, fromZ, x, z);
+      // 瞬間移動は、補間でゆっくり動かさず、すぐ着いたことにする
+      this.prev.x = x;
+      this.prev.z = z;
+    }
+  }
+
   /** サーバーから自分の状態が届いたら呼ぶ */
   reconcile(server: PlayerStateView): void {
+    if (server.job !== this.job) {
+      this.job = server.job;
+      setPlayerJob(this.mesh, this.job, this.colors);
+    }
+    this.maxMp = server.maxMp;
     this.hp = server.hp;
     this.maxHp = server.maxHp;
     this.level = server.level;
@@ -155,8 +190,8 @@ export class LocalPlayer {
     copyMoveState(server, this.cur);
     for (const cmd of this.pending) {
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
-      if (cmd.skill) tryStartSkill(this.cur, cmd.skill, this.targets(), this.walkable);
-      if (cmd.attack) tryStartAttack(this.cur, this.targets());
+      if (cmd.skill) tryStartJobSkill(this.job, this.cur, cmd.skill, this.targets(), this.walkable);
+      if (cmd.attack) tryStartJobAttack(this.job, this.cur, this.targets());
     }
 
     const dx = oldX - this.cur.x;

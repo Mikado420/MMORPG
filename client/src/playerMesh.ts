@@ -5,7 +5,10 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCapsule } from "@babylonjs/core/Meshes/Builders/capsuleBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { PLAYER_HEIGHT, PLAYER_RADIUS } from "@mmorpg/shared";
+import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
+import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
+import { PLAYER_HEIGHT, PLAYER_RADIUS, type JobId } from "@mmorpg/shared";
+import { JOB_LOOK } from "./sceneConfig";
 
 /** 仮キャラの色（体と、向きの目印） */
 export interface PlayerColors {
@@ -15,6 +18,26 @@ export interface PlayerColors {
 
 export function createPlayerColors(scene: Scene, name: string, body: string, nose: string): PlayerColors {
   return { body: flat(scene, `${name}Body`, body), nose: flat(scene, `${name}Nose`, nose) };
+}
+
+/** 職業ごとの色（自分は黄色と赤、ほかの人は青と濃い青。魔道士は紫） */
+export type JobColors = Record<JobId, PlayerColors>;
+
+export function createJobColors(scene: Scene, name: string, who: "self" | "remote"): JobColors {
+  const look = JOB_LOOK[who];
+  return {
+    swordsman: createPlayerColors(scene, `${name}Sword`, look.swordsman.body, look.swordsman.nose),
+    mage: createPlayerColors(scene, `${name}Mage`, look.mage.body, look.mage.nose),
+  };
+}
+
+/** 職業に合わせて、体の色と、魔道士の杖を切り替える */
+export function setPlayerJob(mesh: Mesh, job: JobId, colors: JobColors): void {
+  mesh.material = colors[job].body;
+  for (const child of mesh.getChildMeshes(true)) {
+    if (child.name.endsWith("Nose")) child.material = colors[job].nose;
+    if (child.name.endsWith("Staff")) child.setEnabled(job === "mage");
+  }
 }
 
 /** カプセル形の仮キャラを作る。足元の高さが y=0 になるようにする */
@@ -27,6 +50,20 @@ export function createPlayerMesh(scene: Scene, name: string, colors: PlayerColor
   nose.parent = mesh;
   nose.position = new Vector3(0, PLAYER_HEIGHT * 0.2, PLAYER_RADIUS);
   nose.material = colors.nose;
+
+  // 魔道士の杖（右手のあたり。職業が魔道士のときだけ見せる）
+  const staff = CreateCylinder(`${name}Staff`, { height: 1.7, diameter: 0.08, tessellation: 6 }, scene);
+  staff.parent = mesh;
+  staff.position = new Vector3(PLAYER_RADIUS + 0.15, -0.05, 0.2);
+  staff.material = flat(scene, `${name}StaffWood`, JOB_LOOK.staff);
+  const orb = CreateSphere(`${name}StaffOrb`, { diameter: 0.28, segments: 6 }, scene);
+  orb.parent = staff;
+  orb.position.y = 0.9;
+  const orbMat = flat(scene, `${name}StaffOrbMat`, JOB_LOOK.orb);
+  orbMat.emissiveColor = Color3.FromHexString(JOB_LOOK.orb);
+  orb.material = orbMat;
+  for (const m of [staff, orb]) m.isPickable = false;
+  staff.setEnabled(false);
 
   mesh.position.y = PLAYER_HEIGHT / 2;
   return mesh;

@@ -19,6 +19,8 @@ import {
   type EquipmentView,
   type EquipSlot,
   type InventoryEntry,
+  type JobId,
+  type JobResultMessage,
   type PlayerInput,
   type ServerMessage,
   type SteleId,
@@ -57,6 +59,8 @@ export class Network {
   /** 触れた石碑の一覧と、石碑での移動の結果が届いたときに呼ばれる */
   onSteles: (msg: StelesMessage) => void = () => {};
   onWarpResult: (result: WarpResultMessage) => void = () => {};
+  /** 転職の結果が届いたときに呼ばれる */
+  onJobResult: (result: JobResultMessage) => void = () => {};
   /** 洞窟に入れたか・洞窟の様子・宝箱の中身・洞窟から出られたか・洞窟に入れない、が届いたときに呼ばれる */
   onCaveEnter: (result: CaveEnterMessage) => void = () => {};
   onCaveStatus: (status: CaveStatusMessage) => void = () => {};
@@ -123,6 +127,8 @@ export class Network {
         this.onSteles(msg);
       } else if (msg.type === "warpResult") {
         this.onWarpResult(msg);
+      } else if (msg.type === "jobResult") {
+        this.onJobResult(msg);
       } else if (msg.type === "caveEnter") {
         if (msg.ok) this.moving();
         this.onCaveEnter(msg);
@@ -191,6 +197,11 @@ export class Network {
   /** 転移の石碑で、別の石碑へ移動したいと伝える。移動してよいかは server が決める */
   warp(to: SteleId): void {
     if (this.online) this.send({ type: "warp", to });
+  }
+
+  /** 転職所の神官の近くで、職業を変えたいと伝える。変えてよいかは server が決める */
+  changeJob(job: JobId): void {
+    if (this.online) this.send({ type: "changeJob", job });
   }
 
   /** 洞窟の入口で、洞窟に入りたいと伝える。入れるかは server が決める */

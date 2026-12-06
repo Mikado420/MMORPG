@@ -1,6 +1,6 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { PLAYER_HEIGHT } from "@mmorpg/shared";
+import { JOB_DEFS, PLAYER_HEIGHT } from "@mmorpg/shared";
 import { createCaveMode } from "./cave/caveMode";
 import { CombatOverlay } from "./combatOverlay";
 import { DropView } from "./dropView";
@@ -11,6 +11,7 @@ import { Hud } from "./hud";
 import { InputState } from "./input";
 import { InventoryPanel } from "./inventoryPanel";
 import { LocalPlayer } from "./localPlayer";
+import { MagicFx } from "./magicFx";
 import { Network } from "./net/network";
 import { caveIdFromUrl, cavePath, moveToRoom } from "./net/roomUrl";
 import { resolveServerUrl } from "./net/serverUrl";
@@ -48,8 +49,10 @@ const ground = mode.ground;
 const overlay = new CombatOverlay(scene);
 const enemies = new EnemyView(scene, ground, overlay);
 const drops = new DropView(scene, ground);
-const player = new LocalPlayer(scene, ground, () => enemies.targets(), mode.start);
-const remotes = new RemotePlayers(scene, ground);
+// 魔法の見た目（自分とほかの人の魔力弾・火球・瞬間移動）。弾は見えている敵に当たるところまで飛ばす
+const magic = new MagicFx(scene, ground, () => enemies.targets());
+const player = new LocalPlayer(scene, ground, () => enemies.targets(), magic, mode.start);
+const remotes = new RemotePlayers(scene, ground, magic);
 // 先にキャラを地面の高さに置いてからカメラを作る（カメラが地面の下から始まらないように）
 player.update(0, input, -Math.PI / 2, null);
 const followCamera = new FollowCamera(scene, player.position, mode.camera);
@@ -73,7 +76,10 @@ const net = new Network();
 net.onState = (state, selfId) => {
   const now = performance.now();
   const self = state.players.get(selfId);
-  if (self) player.reconcile(self);
+  if (self) {
+    player.reconcile(self);
+    mode.onSelf?.({ job: self.job, level: self.level });
+  }
   remotes.onState(state, selfId, now);
   enemies.onState(state.enemies, state.hits, selfId, now);
   drops.onState(state.drops);
@@ -98,6 +104,7 @@ net.onStatusChange = (status) => {
   if (status !== "online") {
     inventory.equipment.set(null);
     remotes.clear();
+    magic.clear();
     enemies.clear();
     drops.clear();
     feedback.clear();
@@ -114,6 +121,7 @@ engine.runRenderLoop(() => {
   const now = performance.now();
   remotes.update(now, dt);
   drops.update(dt);
+  magic.update(dt);
   followCamera.update(dt, input, player.position);
   mode.update(dt, player.position, followCamera.camera.position);
   // 部屋にいる人数（近くにいない人も含む。名前の一覧は全員ぶん届く）
@@ -121,8 +129,8 @@ engine.runRenderLoop(() => {
   hud.showHp(player.hp, player.maxHp);
   hud.showDeath(player.respawnLeft);
   hud.showMp(player.mp, player.maxMp);
-  hud.showLevel(player.level, player.exp);
-  skillButtons.update(player.slashCooldownLeft, player.thrustCooldownLeft, player.mp);
+  hud.showLevel(JOB_DEFS[player.job].name, player.level, player.exp);
+  skillButtons.update(player.job, player.slashCooldownLeft, player.thrustCooldownLeft, player.mp);
   scene.render();
   // 描いたあとのカメラで、HP のバーとダメージの数字の位置を合わせる
   overlay.begin();
