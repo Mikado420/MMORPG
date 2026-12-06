@@ -84,4 +84,30 @@ describe("進み具合の保存（合言葉）", () => {
     ws.close();
     await watcher.close();
   });
+
+  it("装備を外す・着ける・強化を頼む（通信）。外した状態は保存され、強化は親方の近くでだけできる", async () => {
+    const a = await TestClient.connect();
+    await waitFor(() => a.equipment !== null);
+    expect(a.equipment!.equipment.weapon).toMatchObject({ id: "wood_sword", plus: 0 });
+
+    a.sendRaw({ type: "unequip", slot: "weapon" });
+    await waitFor(() => a.equipment!.equipment.weapon === null);
+    expect(a.equipment!.gear).toHaveLength(1);
+
+    // 入室した場所は親方から遠い
+    a.sendRaw({ type: "enhance", slot: "armor" });
+    await waitFor(() => a.enhanceResult !== null);
+    expect(a.enhanceResult).toMatchObject({ ok: false, reason: "far", slot: "armor" });
+    await a.close();
+
+    // 外したままの状態で保存されている
+    const again = await TestClient.connect(a.token);
+    await waitFor(() => again.equipment !== null);
+    expect(again.equipment!.equipment.weapon).toBeNull();
+    expect(again.equipment!.gear).toEqual([{ id: "wood_sword", quality: 1, plus: 0 }]);
+    again.sendRaw({ type: "equip", index: 0 });
+    await waitFor(() => again.equipment!.equipment.weapon !== null);
+    expect(again.equipment!.gear).toEqual([]);
+    await again.close();
+  });
 });

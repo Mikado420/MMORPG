@@ -5,6 +5,8 @@ import {
   WS_PATH,
   WorldStateCache,
   type EnemySnapshot,
+  type EnhanceResultMessage,
+  type EquipmentView,
   type HitEvent,
   type InventoryEntry,
   type PlayerInput,
@@ -44,6 +46,9 @@ export class TestClient {
   enemyHistory = new Map<number, EnemySnapshot[]>();
   /** 自分の持ち物（届くまでは null） */
   inventory: InventoryEntry[] | null = null;
+  /** 自分の装備（届くまでは null）と、最後に届いた強化の結果 */
+  equipment: EquipmentView | null = null;
+  enhanceResult: EnhanceResultMessage | null = null;
   /** server が発行した合言葉と、自分の名前 */
   token = "";
   name = "";
@@ -74,6 +79,8 @@ export class TestClient {
         this.stateCount++;
       }
       if (msg.type === "inventory") this.inventory = msg.items;
+      if (msg.type === "equipment") this.equipment = msg;
+      if (msg.type === "enhanceResult") this.enhanceResult = msg;
     });
     ws.addEventListener("close", (e) => {
       this.closed = true;
