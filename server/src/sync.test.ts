@@ -104,14 +104,18 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     expect(a.scarecrowHp).toBeUndefined();
     expect(b.scarecrowHp).toBeUndefined();
 
-    // B だけがかかしのそば（東）へ歩くと、B にはかかしが見え、王都に残った A からは B が見えなくなる
-    await b.walkTo(SCARECROW_X + 2, SCARECROW_Z);
+    // B だけがかかしの北へ歩くと、B にはかかしが見え、王都に残った A からは B が見えなくなる
+    // （出現位置のゆらぎがあっても、送り続ける距離 VIEW_RADIUS_M + VIEW_HYSTERESIS_M より確実に遠くなる所まで行く）
+    const farZ = SCARECROW_Z + 10;
+    expect(Math.hypot(SCARECROW_X + 2 - SPAWN_X, farZ - SPAWN_Z)).toBeGreaterThan(VIEW_RADIUS_M + VIEW_HYSTERESIS_M + SPAWN_RADIUS);
+    await b.walkTo(SCARECROW_X + 2, farZ);
     await waitFor(() => b.scarecrowHp === SCARECROW_MAX_HP && b.see(a.id) === undefined);
     await waitFor(() => a.see(b.id) === undefined);
     expect(a.scarecrowHp).toBeUndefined();
 
-    // A も近づく（南）と、A にもかかしと B が見えるようになる
+    // A も近づく（南）と、A にもかかしと B が見えるようになる。B はかかしのすぐ東へ戻る
     await a.walkTo(SCARECROW_X, SCARECROW_Z - 2);
+    await b.walkTo(SCARECROW_X + 2, SCARECROW_Z);
     await waitFor(() => a.scarecrowHp === SCARECROW_MAX_HP && a.see(b.id) !== undefined && b.see(a.id) !== undefined);
 
     // 2人とも、かかしのほうを向いて1回ずつ攻撃する
