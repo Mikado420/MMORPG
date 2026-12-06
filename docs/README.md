@@ -24,6 +24,7 @@
 ## データ
 
 - ../assets/heightmap-01.f32：第1大陸の高さデータ（形式は heightmap-01.json）
+- ../assets/heightmap-01.hmp：client が読む、圧縮した高さデータ（約280KB。誤差2.5cm以内）。f32 を変えたら `npx tsx tools/pack-heightmap.ts` で作り直す
 - ../tools/map-01-terrain.py：高さデータと地形図を作るスクリプト（見どころ・川・道の座標の一覧もここにある）
 
 ## 座標の決まり（第1大陸）

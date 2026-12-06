@@ -3,3 +3,4 @@ export type * from "./types.js";
 export * from "./movement.js";
 export * from "./net.js";
 export * from "./terrain.js";
+export * from "./heightmapPack.js";

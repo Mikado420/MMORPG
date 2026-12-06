@@ -11,6 +11,9 @@ import { Terrain } from "./terrain/terrain";
 import { loadHeightmap } from "./terrain/heightmap";
 import { setupTouchControls } from "./touchControls";
 
+// 読み込み中の表示（index.html にある）。最初の1フレームを描いたら消す
+let loading: HTMLElement | null = document.getElementById("loading");
+
 const canvas = document.getElementById("game-canvas");
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error("canvas が見つかりません");
@@ -60,6 +63,8 @@ engine.runRenderLoop(() => {
   terrain.update(followCamera.camera.position.x, followCamera.camera.position.z);
   hud.show(net.status, remotes.count + 1);
   scene.render();
+  loading?.remove();
+  loading = null;
 });
 
 window.addEventListener("resize", () => {
