@@ -5,6 +5,7 @@
 ## まず見るもの
 
 - prototype-plan.md：プロトタイプの進め方（マイルストーンと完成の条件）
+- deploy.md：server を Render に公開する手順と、接続先の設定
 
 ## 設計資料（docs/design/）
 

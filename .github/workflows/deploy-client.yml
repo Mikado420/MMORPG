@@ -28,6 +28,8 @@ jobs:
         env:
           # リポジトリ名に合わせる（例：/MMORPG/）
           VITE_BASE: /${{ github.event.repository.name }}/
+          # 接続先の server（リポジトリの変数 SERVER_URL。未設定なら1人で動く。docs/deploy.md）
+          VITE_SERVER_URL: ${{ vars.SERVER_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
