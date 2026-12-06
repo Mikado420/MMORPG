@@ -100,7 +100,7 @@ describe("保存データ", () => {
     expect(loaded.equipment.armor).toEqual({ id: "cloth_clothes", quality: 1, plus: 0 });
   });
 
-  it("版2 では、外した装備は空のまま。袋と失敗の回数も読む。枠違い・職業違い・知らない種類は捨てる", () => {
+  it("版2 では、外した装備は空のまま。袋と失敗の回数も読む。知らない種類は捨て、職業に合わない武器は袋へ移す", () => {
     const loaded = migrateSave({
       version: 2,
       job: "swordsman",
@@ -116,10 +116,12 @@ describe("保存データ", () => {
       ],
       enhanceFails: 3.9,
     })!;
-    expect(loaded.equipment).toEqual({ weapon: null, armor: null });
+    // 剣士が杖を着けていた：杖は捨てずに袋へ移し、剣士の最初の武器を着ける。防具は外したまま
+    expect(loaded.equipment).toEqual({ weapon: starterEquipment().weapon, armor: null });
     expect(loaded.gear).toEqual([
       { id: "cloth_clothes", quality: 2, plus: 1 },
       { id: "apprentice_staff", quality: EQUIP_MAX_QUALITY, plus: EQUIP_MAX_PLUS },
+      { id: "apprentice_staff", quality: 1, plus: 0 },
     ]);
     expect(loaded.enhanceFails).toBe(3);
   });
@@ -163,6 +165,77 @@ describe("保存データ", () => {
     expect(migrateSave({ version: 4, steles: ["farm", "farm", "moon", 1] })!.steles).toEqual(["capital", "farm"]);
     expect(migrateSave({ version: 4, steles: "x" })!.steles).toEqual(["capital"]);
     expect(newPlayerSave("a").steles).toEqual(["capital"]);
+  });
+
+  it("魔道士の記録：職業ごとのレベル・経験値と、杖の装備をそのまま読む（保存して読み直しても同じ）", () => {
+    const save = newPlayerSave("魔法使い");
+    save.job = "mage";
+    save.jobs.swordsman = { level: 7, exp: 21 };
+    save.jobs.mage = { level: 3, exp: 5 };
+    save.equipment.weapon = { id: "apprentice_staff", quality: 2, plus: 1 };
+    save.gear = [{ id: "wood_sword", quality: 1, plus: 0 }];
+    const loaded = migrateSave(JSON.parse(JSON.stringify(save)))!;
+    expect(loaded).toEqual(save);
+    expect(loaded.jobs.swordsman).toEqual({ level: 7, exp: 21 });
+    expect(loaded.jobs.mage).toEqual({ level: 3, exp: 5 });
+  });
+
+  it("職業に合わない武器を着けた記録：外して袋に入れ、袋にその職業の武器があれば（一番強いものを）着ける", () => {
+    const loaded = migrateSave({
+      version: 4,
+      job: "mage",
+      equipment: { weapon: { id: "copper_sword", quality: 1, plus: 0 }, armor: { id: "leather_armor", quality: 1, plus: 0 } },
+      gear: [
+        { id: "apprentice_staff", quality: 1, plus: 0 },
+        { id: "wood_sword", quality: 1, plus: 0 },
+        { id: "apprentice_staff", quality: 3, plus: 2 },
+      ],
+    })!;
+    expect(loaded.job).toBe("mage");
+    // 強いほう（★3 +2）の杖を着け、剣は袋へ。防具は職業を問わないのでそのまま
+    expect(loaded.equipment.weapon).toEqual({ id: "apprentice_staff", quality: 3, plus: 2 });
+    expect(loaded.equipment.armor).toEqual({ id: "leather_armor", quality: 1, plus: 0 });
+    expect(loaded.gear).toEqual([
+      { id: "apprentice_staff", quality: 1, plus: 0 },
+      { id: "wood_sword", quality: 1, plus: 0 },
+      { id: "copper_sword", quality: 1, plus: 0 },
+    ]);
+    // 読み替えたものは、もう一度読んでも変わらない
+    expect(migrateSave(JSON.parse(JSON.stringify(loaded)))).toEqual(loaded);
+  });
+
+  it("職業に合わない武器を着けた記録で、袋に杖がなければ最初の武器を渡す。袋がいっぱいでも装備は捨てない", () => {
+    const gear = Array.from({ length: MAX_GEAR_BAG }, () => ({ id: "cloth_clothes", quality: 1, plus: 0 }));
+    const loaded = migrateSave({
+      version: 4,
+      job: "mage",
+      equipment: { weapon: { id: "tusk_sword", quality: 2, plus: 3 }, armor: null },
+      gear,
+    })!;
+    expect(loaded.equipment).toEqual({ weapon: { id: "apprentice_staff", quality: 1, plus: 0 }, armor: null });
+    expect(loaded.gear).toHaveLength(MAX_GEAR_BAG + 1);
+    expect(loaded.gear[MAX_GEAR_BAG]).toEqual({ id: "tusk_sword", quality: 2, plus: 3 });
+  });
+
+  it("武器を外していた魔道士は、外したまま読む。枠違いの装備は捨てず袋へ移す", () => {
+    const loaded = migrateSave({
+      version: 4,
+      job: "mage",
+      equipment: { weapon: { id: "cloth_clothes", quality: 1, plus: 0 }, armor: null },
+      gear: [{ id: "apprentice_staff", quality: 1, plus: 0 }],
+    })!;
+    expect(loaded.equipment).toEqual({ weapon: null, armor: null });
+    expect(loaded.gear).toEqual([
+      { id: "apprentice_staff", quality: 1, plus: 0 },
+      { id: "cloth_clothes", quality: 1, plus: 0 },
+    ]);
+  });
+
+  it("知らない職業は、剣士として読む。職業ごとの記録が欠けていてもはじめの値になる", () => {
+    const loaded = migrateSave({ version: 4, job: "dragon", jobs: { mage: { level: 4, exp: 2 } } })!;
+    expect(loaded.job).toBe("swordsman");
+    expect(loaded.jobs.swordsman).toEqual({ level: 1, exp: 0 });
+    expect(loaded.jobs.mage).toEqual({ level: 4, exp: 2 });
   });
 
   it("袋は上限を超えて読まない", () => {

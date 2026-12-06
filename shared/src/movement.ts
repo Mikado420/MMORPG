@@ -46,7 +46,10 @@ export interface MoveState {
   attackCooldownLeft: number;
   /** MP（スキルで減る。回復は stepMovement で行う） */
   mp: number;
-  /** 斬り払い・踏み込み斬りの、次に使えるまでの残り時間（秒）。始めるのは skills.ts の tryStartSkill */
+  /**
+   * スキル1・2 の、次に使えるまでの残り時間（秒）。名前は剣士のスキルのままだが、職業を問わず使う
+   * （剣士は斬り払い・踏み込み斬り、魔道士は火球・瞬間移動）。始めるのは shared/jobSkills.ts の tryStartJobSkill
+   */
   slashCooldownLeft: number;
   thrustCooldownLeft: number;
 }
@@ -62,7 +65,8 @@ export interface MoveInput {
   skill?: number;
 }
 
-export function createMoveState(x = 0, z = 0): MoveState {
+/** mp は最初の MP（職業の最大値を渡す。なければ剣士の最大値） */
+export function createMoveState(x = 0, z = 0, mp = SWORDSMAN_MAX_MP): MoveState {
   return {
     x,
     z,
@@ -72,7 +76,7 @@ export function createMoveState(x = 0, z = 0): MoveState {
     dodgeDirX: 0,
     dodgeDirZ: 1,
     attackCooldownLeft: 0,
-    mp: SWORDSMAN_MAX_MP,
+    mp,
     slashCooldownLeft: 0,
     thrustCooldownLeft: 0,
   };

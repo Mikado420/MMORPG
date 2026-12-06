@@ -93,6 +93,14 @@ export function equipLabel(e: EquipSave): string {
   return `${name} ${"★".repeat(e.quality)}${e.plus > 0 ? ` +${e.plus}` : ""}`;
 }
 
+/** 職業ごとの最初の武器（転職したとき、その職業の武器を持っていなければ渡す） */
+export const STARTER_WEAPON: Record<JobId, EquipId> = { swordsman: "wood_sword", mage: "apprentice_staff" };
+
+/** その職業の最初の武器（品質★1・強化なし） */
+export function starterWeapon(job: JobId): EquipSave {
+  return { id: STARTER_WEAPON[job], quality: 1, plus: 0 };
+}
+
 /** 最初に持っている装備（品質★1・強化なし） */
 export function starterEquipment(): Record<EquipSlot, EquipSave | null> {
   return {
@@ -139,3 +147,58 @@ export function enhanceCost(slot: EquipSlot, plus: number): { item: ItemId; coun
 
 /** 強化できる、鍛冶屋の親方からの距離（話しかけられる距離にこのぶんを足す。m） */
 export const ENHANCE_RANGE_SLACK = 2;
+
+// ---- 職業に合わせた装備の整え（転職・読み込み） ----
+
+/** 着けている装備と、外した装備の袋 */
+export interface GearState {
+  equipment: Record<EquipSlot, EquipSave | null>;
+  gear: EquipSave[];
+}
+
+/** 装備の強さ（攻撃力と防御力の合計。どれを着けるか選ぶのに使う） */
+function gearPower(e: EquipSave): number {
+  const b = equipBonus(e);
+  return b.attack + b.defense;
+}
+
+/**
+ * 職業に合わせて、装備を整える（渡したものは書き換えず、整えた結果を返す）。
+ * - その職業に合わない装備は外して袋に入れ、かわりに、袋にあるその枠で一番強い装備を着ける
+ *   （なければ、武器の枠だけは、その職業の最初の武器を渡す）
+ * - fillEmpty なら、空いている枠にも同じように着ける（転職したとき。読み込みのときは、外していたままにする）
+ * 袋に入れる場所がなければ null（maxBag は袋の最大の数）
+ */
+export function adaptEquipmentToJob(
+  job: JobId,
+  equipment: Record<EquipSlot, EquipSave | null>,
+  gear: readonly EquipSave[],
+  fillEmpty: boolean,
+  maxBag: number = MAX_GEAR_BAG,
+): GearState | null {
+  const copy = (e: EquipSave | null): EquipSave | null => (e ? { ...e } : null);
+  const eq: Record<EquipSlot, EquipSave | null> = { weapon: copy(equipment.weapon), armor: copy(equipment.armor) };
+  const bag = gear.map((g) => ({ ...g }));
+  for (const slot of EQUIP_SLOTS) {
+    const cur = eq[slot];
+    if (cur ? canEquip(job, slot, cur) : !fillEmpty) continue;
+    // 袋の中で、その枠に着けられる一番強いもの（同じ強さなら前にあるもの）
+    let best = -1;
+    bag.forEach((g, i) => {
+      if (canEquip(job, slot, g) && (best < 0 || gearPower(g) > gearPower(bag[best]!))) best = i;
+    });
+    if (best >= 0) {
+      const next = bag[best]!;
+      if (cur) bag[best] = cur;
+      else bag.splice(best, 1);
+      eq[slot] = { ...next };
+      continue;
+    }
+    if (cur) {
+      if (bag.length >= maxBag) return null;
+      bag.push(cur);
+    }
+    eq[slot] = slot === "weapon" ? starterWeapon(job) : null;
+  }
+  return { equipment: eq, gear: bag };
+}

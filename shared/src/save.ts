@@ -10,7 +10,16 @@ import {
   SAVE_TOKEN_BYTES,
 } from "./constants.js";
 import { isRecipeId } from "./craft.js";
-import { MAX_GEAR_BAG, canEquip, isEquipId, starterEquipment } from "./equipment.js";
+import {
+  EQUIP_DEFS,
+  EQUIP_SLOTS,
+  MAX_GEAR_BAG,
+  adaptEquipmentToJob,
+  isEquipId,
+  starterEquipment,
+  starterWeapon,
+  type EquipId,
+} from "./equipment.js";
 import { ITEM_IDS, MAX_ITEM_STACK, isItemId, type InventoryEntry } from "./items.js";
 import { HOME_STELE, STELE_IDS, isSteleId, type SteleId } from "./steles.js";
 
@@ -129,7 +138,7 @@ function fromV0(data: Obj, fallbackName: string): PlayerSave {
 function fromV1(data: Obj, fallbackName: string): PlayerSave {
   const save = fromV3(data, fallbackName);
   const starter = starterEquipment();
-  save.equipment = { weapon: save.equipment.weapon ?? starter.weapon, armor: save.equipment.armor ?? starter.armor };
+  save.equipment = { weapon: save.equipment.weapon ?? starterWeapon(save.job), armor: save.equipment.armor ?? starter.armor };
   return save;
 }
 
@@ -143,7 +152,7 @@ function fromV3(data: Obj, fallbackName: string): PlayerSave {
   return fromV4(data, fallbackName);
 }
 
-/** 版4 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい） */
+/** 版4 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
 function fromV4(data: Obj, fallbackName: string): PlayerSave {
   const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
   if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
@@ -151,10 +160,22 @@ function fromV4(data: Obj, fallbackName: string): PlayerSave {
   for (const job of JOB_IDS) save.jobs[job] = readLevel(jobs[job]);
   save.items = readItems(data.items);
   const eq = isObj(data.equipment) ? data.equipment : {};
-  save.equipment = { weapon: readEquip(eq.weapon, "weapon", save.job), armor: readEquip(eq.armor, "armor", save.job) };
-  save.gear = Array.isArray(data.gear)
+  const gear = Array.isArray(data.gear)
     ? data.gear.map((g) => readEquip(g)).filter((g): g is EquipSave => g !== null).slice(0, MAX_GEAR_BAG)
     : [];
+  // 枠に合わない装備（武器の枠の防具など）は、捨てずに袋へ移す
+  const equipment: Record<EquipSlot, EquipSave | null> = { weapon: null, armor: null };
+  for (const slot of EQUIP_SLOTS) {
+    const e = readEquip(eq[slot]);
+    if (!e) continue;
+    if (EQUIP_DEFS[e.id as EquipId].slot === slot) equipment[slot] = e;
+    else gear.push(e);
+  }
+  // 今の職業に合わない装備（剣を持った魔道士など）は、外して袋に入れ、袋にあるその職業の装備を着ける
+  // （なければ最初の武器）。外していた枠は、外したままにする。袋はあふれてもよい（捨てない）
+  const adapted = adaptEquipmentToJob(save.job, equipment, gear, false, Infinity)!;
+  save.equipment = adapted.equipment;
+  save.gear = adapted.gear;
   save.enhanceFails = toInt(data.enhanceFails, 0, 1000, 0);
   const crafts = isObj(data.crafts) ? data.crafts : {};
   for (const craft of CRAFT_IDS) save.crafts[craft] = readLevel(crafts[craft]);
@@ -200,11 +221,10 @@ function readItems(v: unknown): InventoryEntry[] {
   return ITEM_IDS.filter((item) => (counts.get(item) ?? 0) > 0).map((item) => ({ item, count: counts.get(item)! }));
 }
 
-/** 装備1つを読む。知らない種類は捨てる。slot を渡すと、その枠に着けられないもの（枠違い・職業違い）も捨てる */
-function readEquip(v: unknown, slot?: EquipSlot, job: JobId = "swordsman"): EquipSave | null {
+/** 装備1つを読む。知らない種類は捨てる */
+function readEquip(v: unknown): EquipSave | null {
   if (!isObj(v) || !isEquipId(v.id)) return null;
-  const e = { id: v.id, quality: toInt(v.quality, 1, EQUIP_MAX_QUALITY, 1), plus: toInt(v.plus, 0, EQUIP_MAX_PLUS, 0) };
-  return slot && !canEquip(job, slot, e) ? null : e;
+  return { id: v.id, quality: toInt(v.quality, 1, EQUIP_MAX_QUALITY, 1), plus: toInt(v.plus, 0, EQUIP_MAX_PLUS, 0) };
 }
 
 function toInt(v: unknown, min: number, max: number, fallback: number): number {

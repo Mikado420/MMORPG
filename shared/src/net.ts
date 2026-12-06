@@ -4,7 +4,8 @@ import type { EnemyAct, EnemyKind } from "./enemyDefs.js";
 import type { CraftFinishOutcome, CraftStartOutcome, RecipeId } from "./craft.js";
 import type { CaveDeniedMessage, CaveEnterMessage, CaveLeaveMessage, CaveStatusMessage, ChestMessage, EnterCaveMessage, LeaveCaveMessage } from "./caveNet.js";
 import type { InventoryEntry, ItemId } from "./items.js";
-import type { EquipSave, EquipSlot, LevelSave } from "./save.js";
+import type { JobChangeOutcome } from "./jobs.js";
+import type { EquipSave, EquipSlot, JobId, LevelSave } from "./save.js";
 import type { SteleId, WarpFailReason } from "./steles.js";
 
 /** WebSocket で接続するパス（例：wss://xxx.workers.dev/ws） */
@@ -22,7 +23,7 @@ export interface PlayerInput {
   dodge: boolean;
   /** この回に通常攻撃をしたいか（送る量を減らすため、true のときだけ付ける） */
   attack?: boolean;
-  /** この回に使いたいスキル（1：斬り払い、2：踏み込み斬り。使うときだけ付ける） */
+  /** この回に使いたいスキル（1：斬り払い・火球、2：踏み込み斬り・瞬間移動。使うときだけ付ける） */
   skill?: 1 | 2;
 }
 
@@ -49,7 +50,9 @@ export interface PlayerStateView {
   maxHp: number;
   /** 倒れているとき、復活までの残り時間（秒）。生きていれば 0 */
   respawnLeft: number;
-  /** レベルと、今のレベルでたまっている経験値 */
+  /** 今の職業（見た目と、攻撃・スキルの動きが変わる） */
+  job: JobId;
+  /** 今の職業のレベルと、今のレベルでたまっている経験値 */
   level: number;
   exp: number;
   /** server が最後に処理した入力の seq */
@@ -161,6 +164,12 @@ export interface CraftFinishMessage {
   scores: number[];
 }
 
+/** 転職所の神官の近くで、職業を変える（変えてよいか・装備の入れ替えは server が決める） */
+export interface ChangeJobMessage {
+  type: "changeJob";
+  job: JobId;
+}
+
 /** 転移の石碑で、触れたことのある別の石碑へ移動する（石碑の近くでだけ受け付ける） */
 export interface WarpMessage {
   type: "warp";
@@ -171,6 +180,7 @@ export type ClientMessage =
   | EnterCaveMessage
   | LeaveCaveMessage
   | WarpMessage
+  | ChangeJobMessage
   | InputMessage
   | HelloMessage
   | RenameMessage
@@ -238,6 +248,9 @@ export interface EquipmentView {
   gear: EquipSave[];
   /** 強化に続けて失敗した回数 */
   enhanceFails: number;
+  /** 今の職業と、職業ごとのレベル・経験値（今の職業のぶんは、戦うと増えるので状態のメッセージの値を使う） */
+  job: JobId;
+  jobs: Record<JobId, LevelSave>;
   /** 鍛冶（生産）のレベルと経験値 */
   smithing: LevelSave;
   /** 使えるレシピ */
@@ -264,6 +277,9 @@ export type CraftStartedMessage = { type: "craftStarted" } & CraftStartOutcome;
 /** 鍛冶の結果（作った人にだけ届く） */
 export type CraftResultMessage = { type: "craftResult" } & CraftFinishOutcome;
 
+/** 転職の結果（頼んだ人にだけ届く。転職できたら、装備は装備のメッセージで変わる） */
+export type JobResultMessage = { type: "jobResult" } & JobChangeOutcome;
+
 /** 触れたことのある転移の石碑（自分にだけ届く。入室したときと、新しく触れたときに届く） */
 export interface StelesMessage {
   type: "steles";
@@ -283,6 +299,7 @@ export type ServerMessage =
   | CaveDeniedMessage
   | StelesMessage
   | WarpResultMessage
+  | JobResultMessage
   | WelcomeMessage
   | StateMessage
   | InventoryMessage

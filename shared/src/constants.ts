@@ -213,6 +213,53 @@ export const THRUST_STEP = 0.5;
 export const THRUST_RANGE = 2.5;
 export const THRUST_ARC_DEG = 90;
 
+// ---- 魔道士（B8。数値はまだ仮。あとで調整する） ----
+
+/** 魔道士の HP・攻撃力・防御力・MP の最大値（打たれ弱いかわりに、遠くから魔法で戦う） */
+export const MAGE_MAX_HP = 70;
+export const MAGE_ATTACK = 22;
+export const MAGE_DEFENSE = 2;
+export const MAGE_MAX_MP = 100;
+
+/** 魔道士は、戦っている間も MP が少し回復する（魔力弾を撃ち続けられるように。1秒あたり） */
+export const MAGE_COMBAT_MP_REGEN = 2;
+
+/** 魔力弾（通常攻撃）：MP の消費、次に撃てるまでの時間（秒）、攻撃力の倍率 */
+export const MAGIC_BOLT_MP_COST = 1;
+export const MAGIC_BOLT_COOLDOWN = 0.6;
+export const MAGIC_BOLT_POWER = 0.9;
+
+/** 魔力弾：飛ぶ速さ（m/秒）、届く距離（m）、弾の半径（m） */
+export const MAGIC_BOLT_SPEED = 26;
+export const MAGIC_BOLT_RANGE = 20;
+export const MAGIC_BOLT_RADIUS = 0.3;
+
+/** 火球（スキル1）：MP の消費、待ち時間（秒）、攻撃力の倍率 */
+export const FIREBALL_MP_COST = 12;
+export const FIREBALL_COOLDOWN = 4;
+export const FIREBALL_POWER = 2.2;
+
+/** 火球：飛ぶ速さ（m/秒）、届く距離（m）、弾の半径（m）、当たった場所で爆発する半径（m） */
+export const FIREBALL_SPEED = 18;
+export const FIREBALL_RANGE = 24;
+export const FIREBALL_RADIUS = 0.45;
+export const FIREBALL_BLAST_RADIUS = 3;
+
+/** 瞬間移動（スキル2）：MP の消費、待ち時間（秒）、移動する距離（m） */
+export const BLINK_MP_COST = 8;
+export const BLINK_COOLDOWN = 5;
+export const BLINK_DISTANCE = 8;
+
+/**
+ * 瞬間移動・魔法の弾が壁に当たるかを確かめる間隔（m）。これ以上の厚みの壁は、すり抜けない
+ * （壁の角をかすめるだけの、これより短い欠けは見のがす）
+ */
+export const MAGIC_PATH_STEP = 0.1;
+
+/** 魔道士が攻撃・スキルを使うときの向きの補正（遠くまで飛ぶので、遠い相手まで・ずれは小さめ） */
+export const MAGE_AIM_ASSIST_RANGE = 16;
+export const MAGE_AIM_ASSIST_MAX_DEG = 25;
+
 // ---- レベルと経験値（数値はまだ仮。あとで調整する） ----
 
 /** レベルの上限 */

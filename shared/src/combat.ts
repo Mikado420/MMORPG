@@ -118,16 +118,23 @@ export function isInAttackFan(
 }
 
 /**
- * 攻撃するときの向きの補正。近く（AIM_ASSIST_RANGE 以内）で、向きのずれが AIM_ASSIST_MAX_DEG 以内の
- * 一番近い相手へ向き直る。いなければ今の向きのまま
+ * 攻撃するときの向きの補正。近く（range 以内。ふだんは AIM_ASSIST_RANGE）で、向きのずれが
+ * maxDeg 以内（ふだんは AIM_ASSIST_MAX_DEG）の一番近い相手へ向き直る。いなければ今の向きのまま
  */
-export function aimAssistFacing(x: number, z: number, facing: number, targets: Iterable<CombatTarget>): number {
-  const maxDiff = (AIM_ASSIST_MAX_DEG * Math.PI) / 180;
+export function aimAssistFacing(
+  x: number,
+  z: number,
+  facing: number,
+  targets: Iterable<CombatTarget>,
+  range = AIM_ASSIST_RANGE,
+  maxDeg = AIM_ASSIST_MAX_DEG,
+): number {
+  const maxDiff = (maxDeg * Math.PI) / 180;
   let best = facing;
   let bestDist = Infinity;
   for (const t of targets) {
     const dist = Math.hypot(t.x - x, t.z - z) - t.radius;
-    if (dist > AIM_ASSIST_RANGE || dist >= bestDist) continue;
+    if (dist > range || dist >= bestDist) continue;
     const to = facingTo(x, z, t.x, t.z);
     if (angleDiff(facing, to) > maxDiff) continue;
     best = to;
