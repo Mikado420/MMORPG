@@ -5,7 +5,7 @@ import type { ItemId } from "./items.js";
 import type { EquipSave, EquipSlot, JobId } from "./save.js";
 
 /** 装備の種類 */
-export type EquipId = "wood_sword" | "apprentice_staff" | "cloth_clothes";
+export type EquipId = "wood_sword" | "apprentice_staff" | "cloth_clothes" | "copper_sword" | "leather_armor";
 
 export interface EquipDef {
   id: EquipId;
@@ -22,6 +22,8 @@ export const EQUIP_DEFS: Record<EquipId, EquipDef> = {
   wood_sword: { id: "wood_sword", name: "木の剣", slot: "weapon", job: "swordsman", attack: 6, defense: 0 },
   apprentice_staff: { id: "apprentice_staff", name: "見習いの杖", slot: "weapon", job: "mage", attack: 5, defense: 0 },
   cloth_clothes: { id: "cloth_clothes", name: "布の服", slot: "armor", job: null, attack: 0, defense: 4 },
+  copper_sword: { id: "copper_sword", name: "銅の剣", slot: "weapon", job: "swordsman", attack: 10, defense: 0 },
+  leather_armor: { id: "leather_armor", name: "革の防具", slot: "armor", job: null, attack: 0, defense: 8 },
 };
 
 export const EQUIP_IDS = Object.keys(EQUIP_DEFS) as EquipId[];

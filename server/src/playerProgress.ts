@@ -1,5 +1,15 @@
 import {
   CRAFT_IDS,
+  CRAFT_MAX_BATCH,
+  RECIPE_DEFS,
+  craftExp,
+  craftMaterials,
+  craftQuality,
+  isRecipeKnown,
+  isRecipeId,
+  type CraftFailReason,
+  type CraftFinishOutcome,
+  type RecipeId,
   EQUIP_MAX_PLUS,
   EQUIP_SLOTS,
   MAX_GEAR_BAG,
@@ -40,6 +50,8 @@ export class PlayerProgress {
   /** 強化に続けて失敗した回数（成功すると 0） */
   enhanceFails: number;
   private crafts: Record<CraftId, LevelSave>;
+  /** レシピ書で覚えたレシピ */
+  private recipes: string[];
   /** まだ保存していない変化があるか */
   dirty = false;
 
@@ -52,6 +64,7 @@ export class PlayerProgress {
     this.gear = save.gear.map((g) => ({ ...g }));
     this.enhanceFails = save.enhanceFails;
     this.crafts = Object.fromEntries(CRAFT_IDS.map((c) => [c, { ...save.crafts[c] }])) as Record<CraftId, LevelSave>;
+    this.recipes = [...save.recipes];
   }
 
   /** 今の職業のレベル */
@@ -115,6 +128,8 @@ export class PlayerProgress {
       equipment: { weapon: copyEquip(this.equipment.weapon), armor: copyEquip(this.equipment.armor) },
       gear: this.gear.map((g) => ({ ...g })),
       enhanceFails: this.enhanceFails,
+      smithing: this.craftLevel("smithing"),
+      recipes: this.knownRecipes(),
     };
   }
 
@@ -176,6 +191,54 @@ export class PlayerProgress {
     return { ok: true, success, rate, plus: item.plus };
   }
 
+  /** 生産のレベルと、今のレベルでたまっている経験値 */
+  craftLevel(craft: CraftId): LevelSave {
+    return { ...this.crafts[craft] };
+  }
+
+  /** 使えるレシピ（最初から使えるものと、覚えたもの） */
+  knownRecipes(): RecipeId[] {
+    return (Object.keys(RECIPE_DEFS) as RecipeId[]).filter((id) => isRecipeKnown(id, this.recipes));
+  }
+
+  /** レシピ書を使って、レシピを覚える。すでに使える・知らないレシピなら false */
+  learnRecipe(id: string): boolean {
+    if (!isRecipeId(id) || isRecipeKnown(id, this.recipes)) return false;
+    this.recipes.push(id);
+    this.dirty = true;
+    return true;
+  }
+
+  /** そのレシピを count 個、今作れるか。作れないときは理由（距離・時間の確認は呼ぶ側） */
+  checkCraft(id: unknown, count: unknown): CraftFailReason | null {
+    if (!isRecipeId(id)) return "unknown_recipe";
+    const def = RECIPE_DEFS[id];
+    if (!isRecipeKnown(id, this.recipes)) return "locked";
+    if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > CRAFT_MAX_BATCH) return "bad_count";
+    if (this.crafts[def.craft].level < def.minLevel) return "level";
+    if (count > MAX_GEAR_BAG - this.gear.length) return "bag_full";
+    if (craftMaterials(def, count).some((m) => this.count(m.item) < m.count)) return "no_material";
+    return null;
+  }
+
+  /**
+   * ミニゲームの成績で、count 個まとめて作る（素材は個数ぶん減り、できた装備は袋に入る）。
+   * 成績の形・かかった時間は呼ぶ側で確かめ済みとする。作れなければ理由を返す
+   */
+  finishCraft(id: unknown, count: unknown, scores: readonly number[]): CraftFinishOutcome {
+    const reason = this.checkCraft(id, count);
+    if (reason) return { ok: false, reason };
+    const def = RECIPE_DEFS[id as RecipeId];
+    const n = count as number;
+    for (const m of craftMaterials(def, n)) this.items.set(m.item, this.count(m.item) - m.count);
+    const { quality, raw, capped } = craftQuality(scores, this.crafts[def.craft].level);
+    for (let i = 0; i < n; i++) this.gear.push({ id: def.result, quality, plus: 0 });
+    const exp = craftExp(def, n, quality);
+    const levelUps = gainExp(this.crafts[def.craft], exp);
+    this.dirty = true;
+    return { ok: true, recipe: def.id, count: n, quality, raw, capped, exp, level: this.crafts[def.craft].level, levelUps };
+  }
+
   /** 保存する形に直す */
   toSave(): PlayerSave {
     const save = newPlayerSave(this.name);
@@ -186,6 +249,7 @@ export class PlayerProgress {
     save.gear = this.gear.map((g) => ({ ...g }));
     save.enhanceFails = this.enhanceFails;
     for (const c of CRAFT_IDS) save.crafts[c] = { ...this.crafts[c] };
+    save.recipes = [...this.recipes];
     return save;
   }
 }

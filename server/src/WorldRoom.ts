@@ -115,6 +115,13 @@ export class WorldRoom extends DurableObject {
       const slot = (msg as { slot?: unknown }).slot;
       const out = this.sim.enhance(id, slot);
       if (out) this.send(ws, { type: "enhanceResult", slot: slot as EquipSlot, ...out });
+    } else if (msg?.type === "craftStart") {
+      const m = msg as { recipe?: unknown; count?: unknown };
+      const out = this.sim.craftStart(id, m.recipe, m.count);
+      if (out) this.send(ws, { type: "craftStarted", ...out });
+    } else if (msg?.type === "craftFinish") {
+      const out = this.sim.craftFinish(id, (msg as { scores?: unknown }).scores);
+      if (out) this.send(ws, { type: "craftResult", ...out });
     } else if (msg?.type === "rename") {
       const name = sanitizeName(msg.name);
       if (name) this.sim.rename(id, name);

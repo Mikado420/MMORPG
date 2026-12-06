@@ -25,6 +25,8 @@ import {
   tryStartAttack,
   tryStartSkill,
   type DropSnapshot,
+  type CraftFinishOutcome,
+  type CraftStartOutcome,
   type EnhanceOutcome,
   type EquipSlot,
   type EquipmentView,
@@ -36,6 +38,7 @@ import {
   type PlayerSnapshot,
   type SkillId,
 } from "@mmorpg/shared";
+import { CraftSessions } from "./craftSession.js";
 import { Drops, type Picker } from "./drops.js";
 import { Enemies, type EnemySim } from "./enemies.js";
 import { PlayerProgress } from "./playerProgress.js";
@@ -52,6 +55,8 @@ export interface WorldSimOptions {
   rng?: () => number;
   /** 敵の出現位置 */
   spawns?: readonly EnemySpawn[];
+  /** 今の時刻（ミリ秒。鍛冶のミニゲームの時間を測るのに使う） */
+  now?: () => number;
 }
 
 /**
@@ -71,6 +76,7 @@ export class WorldSim {
   /** 装備が変わったプレイヤー（本人に装備を送り直す） */
   private equipmentDirty = new Set<string>();
   private rng: () => number;
+  private crafts: CraftSessions;
   /** 入室・退室・名前の変更があった（全員に名前の一覧を送り直す） */
   private namesDirty = false;
   /** 計算した回数 */
@@ -83,6 +89,7 @@ export class WorldSim {
   ) {
     const rng = options.rng ?? Math.random;
     this.rng = rng;
+    this.crafts = new CraftSessions(options.now ?? Date.now);
     this.enemies = new Enemies(options.spawns, rng);
     this.drops = new Drops(this.walkable, rng);
   }
@@ -126,7 +133,32 @@ export class WorldSim {
     if (!this.players.delete(id)) return;
     this.inventoryDirty.delete(id);
     this.equipmentDirty.delete(id);
+    this.crafts.cancel(id);
     this.namesDirty = true;
+  }
+
+  /** 鍛冶を始める（鍛冶屋の親方の近くで）。結果を返す（頼んだ人にだけ知らせる） */
+  craftStart(id: string, recipe: unknown, count: unknown): CraftStartOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    if (sim.hp <= 0) return { ok: false, reason: "dead" };
+    return this.crafts.start(id, sim.progress, this.nearSmith(sim.move.x, sim.move.z), recipe, count);
+  }
+
+  /** ミニゲームの成績を受け取って作る。作ったら持ち物・装備を送り直す */
+  craftFinish(id: string, scores: unknown): CraftFinishOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    if (sim.hp <= 0) {
+      this.crafts.cancel(id);
+      return { ok: false, reason: "dead" };
+    }
+    const out = this.crafts.finish(id, sim.progress, this.nearSmith(sim.move.x, sim.move.z), scores);
+    if (out.ok) {
+      this.inventoryDirty.add(id);
+      this.equipmentChanged(id, sim);
+    }
+    return out;
   }
 
   /** 袋の index 番目の装備を着ける。攻撃力・防御力はすぐ変わる */

@@ -77,7 +77,8 @@ describe("保存データ", () => {
       crafts: { smithing: { level: 1, exp: 0 } },
     };
     const loaded = migrateSave(v1)!;
-    expect(loaded.version).toBe(2);
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.recipes).toEqual([]);
     expect(loaded.name).toBe("公開中の人");
     expect(loaded.jobs.swordsman).toEqual({ level: 6, exp: 40 });
     expect(loaded.items).toEqual([{ item: "slime_jelly", count: 9 }]);
@@ -121,6 +122,19 @@ describe("保存データ", () => {
       { id: "apprentice_staff", quality: EQUIP_MAX_QUALITY, plus: EQUIP_MAX_PLUS },
     ]);
     expect(loaded.enhanceFails).toBe(3);
+  });
+
+  it("版2（生産のレベルはあるが、レシピ書の枠がない）を読み替える。生産レベルは残る", () => {
+    const loaded = migrateSave({ version: 2, crafts: { smithing: { level: 5, exp: 9 } } })!;
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.crafts.smithing).toEqual({ level: 5, exp: 9 });
+    expect(loaded.recipes).toEqual([]);
+  });
+
+  it("版3 のレシピ書は、知っているレシピだけ・重複なしで読む", () => {
+    const loaded = migrateSave({ version: 3, recipes: ["copper_sword", "copper_sword", "nothing", 3] })!;
+    expect(loaded.recipes).toEqual(["copper_sword"]);
+    expect(migrateSave({ version: 3, recipes: "x" })!.recipes).toEqual([]);
   });
 
   it("袋は上限を超えて読まない", () => {

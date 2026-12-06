@@ -1,8 +1,9 @@
 // client と server のやりとりで使う名前と形（WebSocket で JSON を送る）
 
 import type { EnemyAct, EnemyKind } from "./enemyDefs.js";
+import type { CraftFinishOutcome, CraftStartOutcome, RecipeId } from "./craft.js";
 import type { InventoryEntry, ItemId } from "./items.js";
-import type { EquipSave, EquipSlot } from "./save.js";
+import type { EquipSave, EquipSlot, LevelSave } from "./save.js";
 
 /** WebSocket で接続するパス（例：wss://xxx.workers.dev/ws） */
 export const WS_PATH = "/ws";
@@ -140,7 +141,29 @@ export interface EnhanceMessage {
   slot: EquipSlot;
 }
 
-export type ClientMessage = InputMessage | HelloMessage | RenameMessage | EquipMessage | UnequipMessage | EnhanceMessage;
+/** 鍛冶を始める（鍛冶屋の親方の近くでだけ受け付ける）。素材は終わるまで減らない */
+export interface CraftStartMessage {
+  type: "craftStart";
+  recipe: RecipeId;
+  /** まとめて作る数 */
+  count: number;
+}
+
+/** ミニゲームの成績を送って、作り終える（リング1回ごとの点数。server が品質を決める） */
+export interface CraftFinishMessage {
+  type: "craftFinish";
+  scores: number[];
+}
+
+export type ClientMessage =
+  | InputMessage
+  | HelloMessage
+  | RenameMessage
+  | EquipMessage
+  | UnequipMessage
+  | EnhanceMessage
+  | CraftStartMessage
+  | CraftFinishMessage;
 
 // ---- server → client ----
 
@@ -200,6 +223,10 @@ export interface EquipmentView {
   gear: EquipSave[];
   /** 強化に続けて失敗した回数 */
   enhanceFails: number;
+  /** 鍛冶（生産）のレベルと経験値 */
+  smithing: LevelSave;
+  /** 使えるレシピ */
+  recipes: RecipeId[];
 }
 
 export interface EquipmentMessage extends EquipmentView {
@@ -216,13 +243,21 @@ export type EnhanceOutcome =
 
 export type EnhanceResultMessage = { type: "enhanceResult"; slot: EquipSlot } & EnhanceOutcome;
 
+/** 鍛冶を始められたか（始めた人にだけ届く。ok ならミニゲームを始める） */
+export type CraftStartedMessage = { type: "craftStarted" } & CraftStartOutcome;
+
+/** 鍛冶の結果（作った人にだけ届く） */
+export type CraftResultMessage = { type: "craftResult" } & CraftFinishOutcome;
+
 export type ServerMessage =
   | WelcomeMessage
   | StateMessage
   | InventoryMessage
   | NamesMessage
   | EquipmentMessage
-  | EnhanceResultMessage;
+  | EnhanceResultMessage
+  | CraftStartedMessage
+  | CraftResultMessage;
 
 /** client から見た部屋全体の状態（キーは id） */
 export interface WorldStateView {

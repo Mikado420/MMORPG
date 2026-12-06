@@ -27,6 +27,22 @@ describe("進み具合の保存（合言葉）", () => {
     await again.close();
   });
 
+  it("鍛冶を頼む（通信）。親方から遠いと始められず、始めていない成績は受け付けない。保存に生産とレシピ書の枠がある", async () => {
+    const a = await TestClient.connect();
+    await waitFor(() => a.equipment !== null);
+    expect(a.equipment!.smithing).toEqual({ level: 1, exp: 0 });
+    expect(a.equipment!.recipes).toEqual(["copper_sword", "leather_armor"]);
+
+    a.sendRaw({ type: "craftStart", recipe: "copper_sword", count: 1 });
+    await waitFor(() => a.craftStarted !== null);
+    expect(a.craftStarted).toMatchObject({ ok: false, reason: "far" });
+
+    a.sendRaw({ type: "craftFinish", scores: [100, 100, 100, 100] });
+    await waitFor(() => a.craftResult !== null);
+    expect(a.craftResult).toMatchObject({ ok: false, reason: "no_session" });
+    await a.close();
+  });
+
   it("使えない名前は受け付けない", async () => {
     const a = await TestClient.connect();
     const before = a.name;

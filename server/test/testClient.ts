@@ -5,6 +5,8 @@ import {
   WS_PATH,
   WorldStateCache,
   type EnemySnapshot,
+  type CraftResultMessage,
+  type CraftStartedMessage,
   type EnhanceResultMessage,
   type EquipmentView,
   type HitEvent,
@@ -49,6 +51,9 @@ export class TestClient {
   /** 自分の装備（届くまでは null）と、最後に届いた強化の結果 */
   equipment: EquipmentView | null = null;
   enhanceResult: EnhanceResultMessage | null = null;
+  /** 最後に届いた、鍛冶を始められたかの知らせと、鍛冶の結果 */
+  craftStarted: CraftStartedMessage | null = null;
+  craftResult: CraftResultMessage | null = null;
   /** server が発行した合言葉と、自分の名前 */
   token = "";
   name = "";
@@ -81,6 +86,8 @@ export class TestClient {
       if (msg.type === "inventory") this.inventory = msg.items;
       if (msg.type === "equipment") this.equipment = msg;
       if (msg.type === "enhanceResult") this.enhanceResult = msg;
+      if (msg.type === "craftStarted") this.craftStarted = msg;
+      if (msg.type === "craftResult") this.craftResult = msg;
     });
     ws.addEventListener("close", (e) => {
       this.closed = true;

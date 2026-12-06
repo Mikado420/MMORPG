@@ -9,11 +9,12 @@ import {
   PLAYER_NAME_PREFIX,
   SAVE_TOKEN_BYTES,
 } from "./constants.js";
+import { isRecipeId } from "./craft.js";
 import { MAX_GEAR_BAG, canEquip, isEquipId, starterEquipment } from "./equipment.js";
 import { ITEM_IDS, MAX_ITEM_STACK, isItemId, type InventoryEntry } from "./items.js";
 
 /** 今の保存データの版 */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** 職業（2つ目の魔道士は B8 で使えるようになる） */
 export type JobId = "swordsman" | "mage";
@@ -42,7 +43,7 @@ export interface EquipSave {
   plus: number;
 }
 
-/** プレイヤー1人ぶんの記録（版2） */
+/** プレイヤー1人ぶんの記録（版3） */
 export interface PlayerSave {
   version: typeof SAVE_VERSION;
   name: string;
@@ -57,6 +58,8 @@ export interface PlayerSave {
   /** 装備の強化に続けて失敗した回数（成功すると 0 に戻る。救済の確率に使う） */
   enhanceFails: number;
   crafts: Record<CraftId, LevelSave>;
+  /** レシピ書で覚えたレシピ（最初から使えるレシピは入れない。版3 から） */
+  recipes: string[];
 }
 
 /** 合言葉の形（base64url の文字だけ。長さは決まっている） */
@@ -97,6 +100,7 @@ export function newPlayerSave(name: string): PlayerSave {
     gear: [],
     enhanceFails: 0,
     crafts: { smithing: { level: 1, exp: 0 } },
+    recipes: [],
   };
 }
 
@@ -119,14 +123,19 @@ function fromV0(data: Obj, fallbackName: string): PlayerSave {
  * 空いている枠には最初の装備を持たせる
  */
 function fromV1(data: Obj, fallbackName: string): PlayerSave {
-  const save = fromV2(data, fallbackName);
+  const save = fromV3(data, fallbackName);
   const starter = starterEquipment();
   save.equipment = { weapon: save.equipment.weapon ?? starter.weapon, armor: save.equipment.armor ?? starter.armor };
   return save;
 }
 
-/** 版2 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい） */
+/** 版2 を読む。版3 との違いはレシピ書の枠だけで、なければ空になる */
 function fromV2(data: Obj, fallbackName: string): PlayerSave {
+  return fromV3(data, fallbackName);
+}
+
+/** 版3 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい） */
+function fromV3(data: Obj, fallbackName: string): PlayerSave {
   const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
   if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
   const jobs = isObj(data.jobs) ? data.jobs : {};
@@ -140,6 +149,7 @@ function fromV2(data: Obj, fallbackName: string): PlayerSave {
   save.enhanceFails = toInt(data.enhanceFails, 0, 1000, 0);
   const crafts = isObj(data.crafts) ? data.crafts : {};
   for (const craft of CRAFT_IDS) save.crafts[craft] = readLevel(crafts[craft]);
+  save.recipes = Array.isArray(data.recipes) ? [...new Set(data.recipes.filter(isRecipeId))] : [];
   return save;
 }
 
@@ -153,6 +163,7 @@ export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerS
   if (version === 0) return fromV0(raw, fallbackName);
   if (version === 1) return fromV1(raw, fallbackName);
   if (version === 2) return fromV2(raw, fallbackName);
+  if (version === 3) return fromV3(raw, fallbackName);
   return null;
 }
 
