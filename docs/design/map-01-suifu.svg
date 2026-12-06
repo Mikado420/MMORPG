@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1150" viewBox="0 0 1000 1150" font-family="Noto Sans CJK JP">
+<rect width="1000" height="1150" fill="#ffffff"/>
+<rect x="0" y="0" width="200" height="200" fill="#cfe8c0"/>
+<rect x="200" y="0" width="200" height="200" fill="#4f7a45"/>
+<rect x="400" y="0" width="200" height="200" fill="#3f6a3a"/>
+<rect x="600" y="0" width="200" height="200" fill="#8a9aa6"/>
+<rect x="800" y="0" width="200" height="200" fill="#8a9aa6"/>
+<rect x="0" y="200" width="200" height="200" fill="#7fb6d9"/>
+<rect x="200" y="200" width="200" height="200" fill="#5f8f52"/>
+<rect x="400" y="200" width="200" height="200" fill="#5f8f52"/>
+<rect x="600" y="200" width="200" height="200" fill="#5f8f52"/>
+<rect x="800" y="200" width="200" height="200" fill="#8a9aa6"/>
+<rect x="0" y="400" width="200" height="200" fill="#7fb6d9"/>
+<rect x="200" y="400" width="200" height="200" fill="#a9d08e"/>
+<rect x="400" y="400" width="200" height="200" fill="#c5e39a"/>
+<rect x="600" y="400" width="200" height="200" fill="#d9cf8a"/>
+<rect x="800" y="400" width="200" height="200" fill="#d9cf8a"/>
+<rect x="0" y="600" width="200" height="200" fill="#a9d08e"/>
+<rect x="200" y="600" width="200" height="200" fill="#c5e39a"/>
+<rect x="400" y="600" width="200" height="200" fill="#c5e39a"/>
+<rect x="600" y="600" width="200" height="200" fill="#d9cf8a"/>
+<rect x="800" y="600" width="200" height="200" fill="#d9cf8a"/>
+<rect x="0" y="800" width="200" height="200" fill="#e8dcb5"/>
+<rect x="200" y="800" width="200" height="200" fill="#e8dcb5"/>
+<rect x="400" y="800" width="200" height="200" fill="#f2efe6"/>
+<rect x="600" y="800" width="200" height="200" fill="#e8dcb5"/>
+<rect x="800" y="800" width="200" height="200" fill="#b9b2a3"/>
+<rect x="0" y="960" width="1000" height="40" fill="#5b9bd5"/>
+<text x="500" y="988" font-size="22" fill="#fff" text-anchor="middle">海（港から第2大陸へ）</text>
+<ellipse cx="170" cy="400" rx="150" ry="170" fill="#4a90c2" opacity="0.85"/>
+<line x1="0" y1="0" x2="0" y2="1000" stroke="#00000022"/>
+<line x1="0" y1="0" x2="1000" y2="0" stroke="#00000022"/>
+<line x1="200" y1="0" x2="200" y2="1000" stroke="#00000022"/>
+<line x1="0" y1="200" x2="1000" y2="200" stroke="#00000022"/>
+<line x1="400" y1="0" x2="400" y2="1000" stroke="#00000022"/>
+<line x1="0" y1="400" x2="1000" y2="400" stroke="#00000022"/>
+<line x1="600" y1="0" x2="600" y2="1000" stroke="#00000022"/>
+<line x1="0" y1="600" x2="1000" y2="600" stroke="#00000022"/>
+<line x1="800" y1="0" x2="800" y2="1000" stroke="#00000022"/>
+<line x1="0" y1="800" x2="1000" y2="800" stroke="#00000022"/>
+<line x1="1000" y1="0" x2="1000" y2="1000" stroke="#00000022"/>
+<line x1="0" y1="1000" x2="1000" y2="1000" stroke="#00000022"/>
+<text x="8" y="22" font-size="18" fill="#0007">A</text>
+<text x="208" y="22" font-size="18" fill="#0007">B</text>
+<text x="408" y="22" font-size="18" fill="#0007">C</text>
+<text x="608" y="22" font-size="18" fill="#0007">D</text>
+<text x="808" y="22" font-size="18" fill="#0007">E</text>
+<text x="985" y="190" font-size="18" fill="#0007" text-anchor="end">1</text>
+<text x="985" y="390" font-size="18" fill="#0007" text-anchor="end">2</text>
+<text x="985" y="590" font-size="18" fill="#0007" text-anchor="end">3</text>
+<text x="985" y="790" font-size="18" fill="#0007" text-anchor="end">4</text>
+<text x="985" y="990" font-size="18" fill="#0007" text-anchor="end">5</text>
+<polyline points="500,900 500,520" fill="none" stroke="#8b5a2b" stroke-width="7" stroke-dasharray="14 8" stroke-linecap="round"/>
+<polyline points="500,520 500,300" fill="none" stroke="#8b5a2b" stroke-width="7" stroke-dasharray="14 8" stroke-linecap="round"/>
+<polyline points="500,300 500,120" fill="none" stroke="#8b5a2b" stroke-width="7" stroke-dasharray="14 8" stroke-linecap="round"/>
+<polyline points="500,900 700,720" fill="none" stroke="#8b5a2b" stroke-width="7" stroke-dasharray="14 8" stroke-linecap="round"/>
+<polyline points="700,720 890,520" fill="none" stroke="#8b5a2b" stroke-width="7" stroke-dasharray="14 8" stroke-linecap="round"/>
+<polyline points="500,900 120,720" fill="none" stroke="#8b5a2b" stroke-width="7" stroke-dasharray="14 8" stroke-linecap="round"/>
+<polyline points="500,520 300,520 130,705" fill="none" stroke="#8b5a2b" stroke-width="7" stroke-dasharray="14 8" stroke-linecap="round"/>
+<polyline points="500,300 780,300 880,140" fill="none" stroke="#8b5a2b" stroke-width="7" stroke-dasharray="14 8" stroke-linecap="round"/>
+<polyline points="500,120 300,110 130,110" fill="none" stroke="#8b5a2b" stroke-width="7" stroke-dasharray="14 8" stroke-linecap="round"/>
+<line x1="120" y1="700" x2="140" y2="500" stroke="#ffffff" stroke-width="4" stroke-dasharray="6 6"/>
+<rect x="484" y="884" width="32" height="32" rx="6" fill="#ffffff" stroke="#333" stroke-width="3"/>
+<rect x="492" y="892" width="16" height="16" fill="#c0392b"/>
+<text x="500" y="944" font-size="24" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">王都</text>
+<rect x="684" y="704" width="32" height="32" rx="6" fill="#ffffff" stroke="#333" stroke-width="3"/>
+<rect x="692" y="712" width="16" height="16" fill="#c0392b"/>
+<text x="700" y="764" font-size="24" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">農村</text>
+<rect x="104" y="704" width="32" height="32" rx="6" fill="#ffffff" stroke="#333" stroke-width="3"/>
+<rect x="112" y="712" width="16" height="16" fill="#c0392b"/>
+<text x="120" y="764" font-size="24" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">湖畔の村</text>
+<rect x="484" y="284" width="32" height="32" rx="6" fill="#ffffff" stroke="#333" stroke-width="3"/>
+<rect x="492" y="292" width="16" height="16" fill="#c0392b"/>
+<text x="500" y="344" font-size="24" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">森の村</text>
+<polygon points="890,500 910,536 870,536" fill="#2c2c2c" stroke="#fff" stroke-width="2"/>
+<text x="890" y="566" font-size="21" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">D1 洞窟</text>
+<polygon points="150,450 170,486 130,486" fill="#2c2c2c" stroke="#fff" stroke-width="2"/>
+<text x="150" y="516" font-size="21" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">D2 湖底遺跡</text>
+<polygon points="560,100 580,136 540,136" fill="#2c2c2c" stroke="#fff" stroke-width="2"/>
+<text x="560" y="166" font-size="21" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">D3 根の迷宮</text>
+<polygon points="110.0,88.0 115.9,101.9 130.9,103.2 119.5,113.1 122.9,127.8 110.0,120.0 97.1,127.8 100.5,113.1 89.1,103.2 104.1,101.9" fill="#c0392b" stroke="#fff" stroke-width="2"/>
+<text x="110" y="156" font-size="21" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">守護獣の聖域</text>
+<polygon points="880.0,668.0 885.9,681.9 900.9,683.2 889.5,693.1 892.9,707.8 880.0,700.0 867.1,707.8 870.5,693.1 859.1,683.2 874.1,681.9" fill="#e67e22" stroke="#fff" stroke-width="2"/>
+<text x="880" y="736" font-size="21" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">猪王</text>
+<polygon points="880.0,138.0 885.9,151.9 900.9,153.2 889.5,163.1 892.9,177.8 880.0,170.0 867.1,177.8 870.5,163.1 859.1,153.2 874.1,151.9" fill="#e67e22" stroke="#fff" stroke-width="2"/>
+<text x="880" y="206" font-size="21" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">霧の主</text>
+<circle cx="500" cy="520" r="12" fill="#6c5ce7" stroke="#fff" stroke-width="3"/>
+<text x="500" y="560" font-size="20" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">転移の石碑</text>
+<circle cx="440" cy="120" r="34" fill="#2e5a2a" stroke="#fff" stroke-width="3"/>
+<text x="400" y="76" font-size="22" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">古樹</text>
+<text x="170" y="330" font-size="28" fill="#fff" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">鏡の湖</text>
+<text x="560" y="690" font-size="24" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">陽だまりの草原</text>
+<text x="300" y="640" font-size="20" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">草原</text>
+<text x="800" y="620" font-size="26" fill="#222" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">風車の丘</text>
+<text x="330" y="250" font-size="26" fill="#fff" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">古樹の森</text>
+<text x="900" y="330" font-size="24" fill="#fff" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">霧の渓谷</text>
+<text x="940" y="60" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">大滝</text>
+<text x="300" y="155" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold" stroke="#ffffffcc" stroke-width="4" paint-order="stroke">結界</text>
+<rect x="30" y="1016" width="28" height="28" rx="5" fill="#fff" stroke="#333" stroke-width="3"/><rect x="37" y="1023" width="14" height="14" fill="#c0392b"/>
+<text x="70" y="1038" font-size="22" fill="#222">街・村</text>
+<polygon points="224,1014 240,1044 208,1044" fill="#2c2c2c"/>
+<text x="250" y="1038" font-size="22" fill="#222">ダンジョン入口</text>
+<polygon points="454.0,1015.0 458.1,1024.3 468.3,1025.4 460.7,1032.2 462.8,1042.1 454.0,1037.0 445.2,1042.1 447.3,1032.2 439.7,1025.4 449.9,1024.3" fill="#e67e22"/>
+<text x="480" y="1038" font-size="22" fill="#222">ボス</text>
+<circle cx="634" cy="1030" r="11" fill="#6c5ce7"/>
+<text x="660" y="1038" font-size="22" fill="#222">転移の石碑</text>
+<line x1="800" y1="1030" x2="830" y2="1030" stroke="#8b5a2b" stroke-width="7" stroke-dasharray="10 6"/>
+<text x="840" y="1038" font-size="22" fill="#222">道</text>
+<text x="30" y="1100" font-size="20" fill="#555">1マス＝約400m（大陸全体 約2km四方）。北が上。白い点線は湖の遺跡への小舟。</text>
+</svg>

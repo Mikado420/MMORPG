@@ -1,0 +1,13 @@
+{
+  "width": 1000,
+  "height": 1000,
+  "format": "float32 little-endian, row-major",
+  "rowOrder": "row 0 = north, column 0 = west",
+  "cellSizeMeters": 2.0,
+  "heightUnit": "meters",
+  "seaLevel": 0.0,
+  "lakeLevel": 24.0,
+  "min": -31.00557828158437,
+  "max": 405.0679381719068,
+  "note": "第1大陸「翠風の大陸」の高さ[m]。0未満は海底・湖底"
+}
