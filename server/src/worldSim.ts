@@ -6,7 +6,10 @@ import {
   SIM_DT,
   SIM_TICK_RATE,
   SPAWN_RADIUS,
+  SPAWN_X,
+  SPAWN_Z,
   createMoveState,
+  isWalkable,
   sanitizeMoveInput,
   stepMovement,
   type MoveInput,
@@ -34,6 +37,11 @@ interface PlayerSim {
 export class WorldSim {
   private players = new Map<string, PlayerSim>();
 
+  /** @param heights 地形の高さデータ（入れない場所の判定に使う） */
+  constructor(private heights: Float32Array) {}
+
+  private walkable = (x: number, z: number): boolean => isWalkable(this.heights, x, z);
+
   get size(): number {
     return this.players.size;
   }
@@ -42,11 +50,17 @@ export class WorldSim {
     return this.players.has(id);
   }
 
-  /** 出現の中心のまわりに、少しずらして置く */
+  /** 王都の出現位置のまわりに、少しずらして置く（入れない場所なら中心に置く） */
   addPlayer(id: string): void {
     const angle = Math.random() * Math.PI * 2;
-    const r = Math.random() * SPAWN_RADIUS;
-    const move = createMoveState(Math.cos(angle) * r, Math.sin(angle) * r);
+    const r = Math.sqrt(Math.random()) * SPAWN_RADIUS;
+    let x = SPAWN_X + Math.cos(angle) * r;
+    let z = SPAWN_Z + Math.sin(angle) * r;
+    if (!this.walkable(x, z)) {
+      x = SPAWN_X;
+      z = SPAWN_Z;
+    }
+    const move = createMoveState(x, z);
     this.players.set(id, { move, queue: [], lastReceivedSeq: 0, lastSeq: 0, tokens: INPUT_BURST });
   }
 
@@ -81,7 +95,7 @@ export class WorldSim {
       let steps = sim.queue.length > INPUT_CATCHUP_QUEUE ? 2 : 1;
       while (steps > 0 && sim.tokens >= 1 && sim.queue.length > 0) {
         const input = sim.queue.shift()!;
-        stepMovement(sim.move, input, SIM_DT);
+        stepMovement(sim.move, input, SIM_DT, this.walkable);
         sim.tokens -= 1;
         sim.lastSeq = input.seq;
         steps--;

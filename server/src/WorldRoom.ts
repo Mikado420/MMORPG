@@ -7,6 +7,7 @@ import {
   WORLD_ROOM_MAX_CLIENTS,
   type ServerMessage,
 } from "@mmorpg/shared";
+import { loadHeights } from "./terrainData";
 import { WorldSim } from "./worldSim";
 
 /** WebSocket ごとに覚えておく情報（Cloudflare が接続に結びつけて保存する） */
@@ -29,13 +30,21 @@ const CLOSE_POLICY_VIOLATION = 1008;
  * 誰もいなくなったらタイマーを止め、Cloudflare が部屋をメモリから外せるようにする。
  */
 export class WorldRoom extends DurableObject {
-  private sim = new WorldSim();
+  private sim!: WorldSim;
   private rates = new Map<string, RateCounter>();
   /** 送りすぎで切断した接続（閉じ終わるまでのメッセージを無視する） */
   private kicked = new Set<string>();
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private broadcastTimer: ReturnType<typeof setInterval> | null = null;
   private lastTickAt = 0;
+
+  constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+    super(ctx, env);
+    // 地形を読み込み終わるまで、入室やメッセージの処理を待たせる
+    ctx.blockConcurrencyWhile(async () => {
+      this.sim = new WorldSim(await loadHeights());
+    });
+  }
 
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") {

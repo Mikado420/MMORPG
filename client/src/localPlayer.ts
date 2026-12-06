@@ -3,8 +3,11 @@ import type { Scene } from "@babylonjs/core/scene";
 import {
   PLAYER_HEIGHT,
   SIM_DT,
+  SPAWN_X,
+  SPAWN_Z,
   copyMoveState,
   createMoveState,
+  isWalkable,
   moveDirection,
   stepMovement,
   type PlayerInput,
@@ -23,8 +26,8 @@ import type { Terrain } from "./terrain/terrain";
 export class LocalPlayer {
   readonly mesh: Mesh;
   /** 今の計算結果と、1回前の計算結果（表示はこの間を補う） */
-  private cur = createMoveState();
-  private prev = createMoveState();
+  private cur = createMoveState(SPAWN_X, SPAWN_Z);
+  private prev = createMoveState(SPAWN_X, SPAWN_Z);
   private accumulator = 0;
   private seq = 0;
   /** 送ったが、まだサーバーの結果に含まれていない入力 */
@@ -32,6 +35,9 @@ export class LocalPlayer {
   /** 補正で生じたずれ。少しずつ 0 に戻して、ワープに見えないようにする */
   private offsetX = 0;
   private offsetZ = 0;
+
+  /** 入れない場所の判定（server と同じ式） */
+  private walkable = (x: number, z: number): boolean => isWalkable(this.terrain.heights, x, z);
 
   constructor(scene: Scene, private terrain: Terrain) {
     const colors = createPlayerColors(scene, "self", "#E8B84A", "#C0392B");
@@ -54,7 +60,7 @@ export class LocalPlayer {
       copyMoveState(this.cur, this.prev);
       const dir = moveDirection(input.forward, input.right, cameraAlpha);
       const cmd: PlayerInput = { seq: ++this.seq, mx: dir.x, mz: dir.z, dodge: input.consumeDodge() };
-      stepMovement(this.cur, cmd, SIM_DT);
+      stepMovement(this.cur, cmd, SIM_DT, this.walkable);
       if (send) {
         this.pending.push(cmd);
         send(cmd);
@@ -82,7 +88,7 @@ export class LocalPlayer {
     const oldX = this.cur.x;
     const oldZ = this.cur.z;
     copyMoveState(server, this.cur);
-    for (const cmd of this.pending) stepMovement(this.cur, cmd, SIM_DT);
+    for (const cmd of this.pending) stepMovement(this.cur, cmd, SIM_DT, this.walkable);
 
     const dx = oldX - this.cur.x;
     const dz = oldZ - this.cur.z;

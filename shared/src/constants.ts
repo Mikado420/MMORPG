@@ -32,8 +32,18 @@ export const DODGE_COOLDOWN = 0.6;
 /** 移動できる範囲（原点から東西南北それぞれ、m）。第1大陸は約2km四方 */
 export const WORLD_HALF_SIZE = 1000;
 
+/**
+ * 出現位置の中心（m）。王都の中央あたり。
+ * 地形図スクリプトの王都（マス x=500、y=878）にあたり、城壁の内側の入れる場所
+ */
+export const SPAWN_X = 0;
+export const SPAWN_Z = -757;
+
 /** 入室したときに出現する範囲の半径（m）。重ならないように少しずらす */
 export const SPAWN_RADIUS = 4;
+
+/** 歩いて登れる斜面の最大の角度（度）。これより急な所（崖・渓谷の壁）には入れない */
+export const MAX_WALK_SLOPE_DEG = 40;
 
 // ---- マルチプレイの同期 ----
 

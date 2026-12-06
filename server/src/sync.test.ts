@@ -3,6 +3,9 @@ import {
   MAX_MESSAGES_PER_SECOND,
   PLAYER_WALK_SPEED,
   SIM_DT,
+  SPAWN_RADIUS,
+  SPAWN_X,
+  SPAWN_Z,
   WS_PATH,
   type PlayerInput,
   type PlayerSnapshot,
@@ -99,6 +102,8 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     await waitFor(() => a.see(b.id) !== undefined && b.see(a.id) !== undefined);
     const startX = b.see(a.id)!.x;
     const startZ = b.see(a.id)!.z;
+    // 出現位置は王都（Worker が地形を読み込めていれば、ここに現れる）
+    expect(Math.hypot(startX - SPAWN_X, startZ - SPAWN_Z)).toBeLessThanOrEqual(SPAWN_RADIUS);
 
     // A が東へ1秒ぶん（30回）歩く
     a.sendInputs(1, 30, 1, 0);

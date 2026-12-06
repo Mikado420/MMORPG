@@ -79,8 +79,14 @@ export function sanitizeMoveInput(raw: unknown): MoveInput | null {
   return { mx, mz, dodge };
 }
 
-/** 移動の計算を dt 秒ぶん進める（state を書き換える） */
-export function stepMovement(state: MoveState, input: MoveInput, dt: number): void {
+/** その場所に立てるか（海・湖・急な斜面などは false）。shared/src/walkable.ts の isWalkable を使う */
+export type WalkableFn = (x: number, z: number) => boolean;
+
+/**
+ * 移動の計算を dt 秒ぶん進める（state を書き換える）。
+ * walkable があれば、入れない場所には進まない（壁にそって滑る）。client の予測と server で同じものを渡す
+ */
+export function stepMovement(state: MoveState, input: MoveInput, dt: number, walkable?: WalkableFn): void {
   state.dodgeCooldownLeft = Math.max(0, state.dodgeCooldownLeft - dt);
   const moving = input.mx !== 0 || input.mz !== 0;
 
@@ -102,18 +108,38 @@ export function stepMovement(state: MoveState, input: MoveInput, dt: number): vo
     // 回避の残り時間ぶんだけ、回避の速さで進む
     const t = Math.min(dt, state.dodgeTimeLeft);
     const speed = DODGE_DISTANCE / DODGE_DURATION;
-    state.x += state.dodgeDirX * speed * t;
-    state.z += state.dodgeDirZ * speed * t;
+    moveBy(state, state.dodgeDirX * speed * t, state.dodgeDirZ * speed * t, walkable);
     state.dodgeTimeLeft = Math.max(0, state.dodgeTimeLeft - dt);
     state.facing = Math.atan2(state.dodgeDirX, state.dodgeDirZ);
   } else {
-    state.x += input.mx * PLAYER_WALK_SPEED * dt;
-    state.z += input.mz * PLAYER_WALK_SPEED * dt;
+    moveBy(state, input.mx * PLAYER_WALK_SPEED * dt, input.mz * PLAYER_WALK_SPEED * dt, walkable);
     if (moving) state.facing = Math.atan2(input.mx, input.mz);
   }
 
-  state.x = clamp(state.x, -WORLD_HALF_SIZE, WORLD_HALF_SIZE);
-  state.z = clamp(state.z, -WORLD_HALF_SIZE, WORLD_HALF_SIZE);
+}
+
+/**
+ * dx, dz だけ進む。入れない場所なら、片方の軸だけ進む（壁にそって滑る）。それも無理ならその場に止まる。
+ * いま立っている場所が入れない場所なら（本来ありえない）、抜け出せるよう制限しない
+ */
+function moveBy(state: MoveState, dx: number, dz: number, walkable?: WalkableFn): void {
+  const nx = clamp(state.x + dx, -WORLD_HALF_SIZE, WORLD_HALF_SIZE);
+  const nz = clamp(state.z + dz, -WORLD_HALF_SIZE, WORLD_HALF_SIZE);
+  if (!walkable || !walkable(state.x, state.z) || walkable(nx, nz)) {
+    state.x = nx;
+    state.z = nz;
+    return;
+  }
+  // 動きが大きい軸から試す
+  const xFirst = Math.abs(dx) >= Math.abs(dz);
+  const tries: Array<[number, number]> = xFirst ? [[nx, state.z], [state.x, nz]] : [[state.x, nz], [nx, state.z]];
+  for (const [tx, tz] of tries) {
+    if ((tx !== state.x || tz !== state.z) && walkable(tx, tz)) {
+      state.x = tx;
+      state.z = tz;
+      return;
+    }
+  }
 }
 
 function clamp(v: number, min: number, max: number): number {

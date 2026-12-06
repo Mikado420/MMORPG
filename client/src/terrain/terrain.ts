@@ -29,7 +29,8 @@ export class Terrain {
 
   constructor(
     private scene: Scene,
-    private data: Float32Array,
+    /** 高さデータ（server と同じものを入れない場所の判定にも使う） */
+    readonly heights: Float32Array,
     lodScale = 1,
   ) {
     this.lodScale = lodScale;
@@ -55,7 +56,7 @@ export class Terrain {
 
   /** キャラが立つ高さ（足元、m） */
   standHeight(x: number, z: number): number {
-    return standHeight(this.data, x, z);
+    return standHeight(this.heights, x, z);
   }
 
   /** 毎フレーム呼ぶ。カメラの近くから順に、必要な区画を作り直す */
@@ -99,7 +100,7 @@ export class Terrain {
 
   private build(chunk: Chunk, lod: number): void {
     const step = TERRAIN.lodSteps[lod]!;
-    const vd = buildChunkData(this.data, chunk.col0, chunk.row0, TERRAIN.chunkCells, step, step * TERRAIN.skirtPerStep);
+    const vd = buildChunkData(this.heights, chunk.col0, chunk.row0, TERRAIN.chunkCells, step, step * TERRAIN.skirtPerStep);
     this.release(chunk);
     const mesh = new Mesh(`terrain-${chunk.col0}-${chunk.row0}`, this.scene);
     vd.applyToMesh(mesh);

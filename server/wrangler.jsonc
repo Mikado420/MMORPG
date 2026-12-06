@@ -9,6 +9,8 @@
   },
   // 無料プランで使えるのは SQLite 形式の Durable Object だけ
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WorldRoom"] }],
+  // 高さデータ（.hmp）を、中身そのままの ArrayBuffer として読み込む
+  "rules": [{ "type": "Data", "globs": ["**/*.hmp"], "fallthrough": true }],
   // ログ（入室・退室など）を Cloudflare の画面で見られるようにする
   "observability": { "enabled": true },
   // 開発中（npm run dev）の待ち受け。ポートは shared の SERVER_PORT と同じにする

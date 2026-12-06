@@ -33,3 +33,5 @@
 - 高さデータは1000×1000マス。1マス＝2m（全体で約2km四方）
 - 1行目が北、1列目が西。x は東向き、y は南向き
 - スクリプト内の座標（0〜1000）は、このマスの番号と同じ
+- ワールド座標（m）は、マスの番号から `colToWorld` / `rowToWorld`（shared/src/terrain.ts）で求める。出現位置（王都）は x=0, z=-757（マス x=500、y=878 のあたり）
+- 入れない場所（海・湖・急な斜面・大陸の外）は shared/src/walkable.ts の `isWalkable`。client の予測と server で同じ式を使う。斜面の限界角度は `MAX_WALK_SLOPE_DEG`（40度）

@@ -1,0 +1,27 @@
+// 入れない場所の判定（client の予測と server で同じ式を使う）
+
+import { MAX_WALK_SLOPE_DEG, WORLD_HALF_SIZE } from "./constants.js";
+import { groundHeight, waterLevel } from "./terrain.js";
+
+/** 斜面の角度を求めるとき、前後左右にずらして高さを見る距離（m） */
+const SLOPE_SAMPLE_M = 1;
+
+/** その場所の斜面の角度（度）。0 が平ら、90 が垂直 */
+export function slopeAngleDeg(data: Float32Array, x: number, z: number): number {
+  const e = SLOPE_SAMPLE_M;
+  const gx = (groundHeight(data, x + e, z) - groundHeight(data, x - e, z)) / (2 * e);
+  const gz = (groundHeight(data, x, z + e) - groundHeight(data, x, z - e)) / (2 * e);
+  return (Math.atan(Math.hypot(gx, gz)) * 180) / Math.PI;
+}
+
+/**
+ * その場所に立てるか。次の場所には入れない：
+ * - 大陸の外
+ * - 海・湖（地面が水面より低い所。水面は waterLevel と同じ）
+ * - 急な斜面（MAX_WALK_SLOPE_DEG より急）
+ */
+export function isWalkable(data: Float32Array, x: number, z: number): boolean {
+  if (!(Math.abs(x) <= WORLD_HALF_SIZE && Math.abs(z) <= WORLD_HALF_SIZE)) return false;
+  if (groundHeight(data, x, z) < waterLevel(x, z)) return false;
+  return slopeAngleDeg(data, x, z) <= MAX_WALK_SLOPE_DEG;
+}
