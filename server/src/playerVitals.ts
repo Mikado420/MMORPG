@@ -3,8 +3,12 @@ import {
   MP_REGEN_PER_SEC,
   PLAYER_RESPAWN_SEC,
   REGEN_IDLE_SEC,
+  SPAWN_RADIUS,
+  SPAWN_X,
+  SPAWN_Z,
   SWORDSMAN_MAX_MP,
   createMoveState,
+  type WalkableFn,
 } from "@mmorpg/shared";
 import type { PlayerSim } from "./playerSim.js";
 
@@ -49,4 +53,13 @@ export function regenerate(sim: PlayerSim, dt: number): void {
   const whole = Math.floor(sim.hpFrac);
   sim.hpFrac -= whole;
   sim.hp = Math.min(sim.stats.maxHp, sim.hp + whole);
+}
+
+/** 王都の転移の石碑の前（出現位置のまわり）のどこか。入れない場所なら中心 */
+export function spawnPoint(walkable: WalkableFn): { x: number; z: number } {
+  const angle = Math.random() * Math.PI * 2;
+  const r = Math.sqrt(Math.random()) * SPAWN_RADIUS;
+  const x = SPAWN_X + Math.cos(angle) * r;
+  const z = SPAWN_Z + Math.sin(angle) * r;
+  return walkable(x, z) ? { x, z } : { x: SPAWN_X, z: SPAWN_Z };
 }

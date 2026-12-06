@@ -1,29 +1,15 @@
 import {
   INPUT_BURST,
   INPUT_CATCHUP_QUEUE,
-  MAX_INPUTS_PER_MESSAGE,
-  MAX_QUEUED_INPUTS,
   SIM_DT,
   SIM_TICK_RATE,
-  SPAWN_RADIUS,
-  SPAWN_X,
-  SPAWN_Z,
   ENHANCE_RANGE_SLACK,
   NPCS,
   NPC_CONFIG,
   PLAZA_X,
   PLAZA_Z,
-  SKILL_DEFS,
-  SLASH_HITS,
-  SLASH_HIT_INTERVAL,
-  calcDamage,
-  enemyExp,
-  isInAttackFan,
   isWalkable,
-  sanitizeMoveInput,
   stepMovement,
-  tryStartAttack,
-  tryStartSkill,
   type DropSnapshot,
   type CraftFinishOutcome,
   type CraftStartOutcome,
@@ -36,14 +22,16 @@ import {
   type InventoryEntry,
   type PickupEvent,
   type PlayerSnapshot,
-  type SkillId,
 } from "@mmorpg/shared";
 import { CraftSessions } from "./craftSession.js";
 import { Drops, type Picker } from "./drops.js";
-import { Enemies, type EnemySim } from "./enemies.js";
+import { Enemies } from "./enemies.js";
+import { PlayerCombat } from "./playerCombat.js";
 import { PlayerProgress } from "./playerProgress.js";
-import { markCombat, regenerate, respawn, tickDead } from "./playerVitals.js";
-import { createPlayerSim, playerSnapshot, statsWithEquipment, type PlayerSim } from "./playerSim.js";
+import { regenerate, respawn, spawnPoint, tickDead } from "./playerVitals.js";
+import { PlayerUpdates, type SteleUpdate } from "./playerUpdates.js";
+import { touchSteles, warp, type WarpOutcome } from "./steleTravel.js";
+import { createPlayerSim, playerSnapshot, queueInputs, statsWithEquipment, type PlayerSim } from "./playerSim.js";
 
 function isEquipSlot(v: unknown): v is EquipSlot {
   return v === "weapon" || v === "armor";
@@ -68,17 +56,14 @@ export class WorldSim {
   private players = new Map<string, PlayerSim>();
   readonly enemies: Enemies;
   readonly drops: Drops;
-  /** 前回 takeHits()・takePickups() を呼んでから当たった攻撃と、拾われたアイテム */
-  private hits: HitEvent[] = [];
+  /** 攻撃の当たり判定とダメージ */
+  private combat: PlayerCombat;
+  /** 前回 takePickups() を呼んでから拾われたアイテム */
   private pickups: PickupEvent[] = [];
-  /** 持ち物が変わったプレイヤー（本人に一覧を送り直す） */
-  private inventoryDirty = new Set<string>();
-  /** 装備が変わったプレイヤー（本人に装備を送り直す） */
-  private equipmentDirty = new Set<string>();
+  /** 本人・全員に送り直すものの印 */
+  private updates = new PlayerUpdates(this.players);
   private rng: () => number;
   private crafts: CraftSessions;
-  /** 入室・退室・名前の変更があった（全員に名前の一覧を送り直す） */
-  private namesDirty = false;
   /** 計算した回数 */
   tickCount = 0;
 
@@ -92,6 +77,7 @@ export class WorldSim {
     this.crafts = new CraftSessions(options.now ?? Date.now);
     this.enemies = new Enemies(options.spawns, rng);
     this.drops = new Drops(this.walkable, rng);
+    this.combat = new PlayerCombat(this.enemies, this.drops, this.walkable, this.players);
   }
 
   private walkable = (x: number, z: number): boolean => isWalkable(this.heights, x, z);
@@ -109,32 +95,15 @@ export class WorldSim {
    * at はテストで場所を決めたいときだけ使う。progress は保存されていた記録（なければ、はじめての人）
    */
   addPlayer(id: string, at?: { x: number; z: number }, progress = new PlayerProgress()): void {
-    const spot = at ?? this.spawnPoint();
+    const spot = at ?? spawnPoint(this.walkable);
     this.players.set(id, createPlayerSim(spot.x, spot.z, progress));
-    this.inventoryDirty.add(id);
-    this.equipmentDirty.add(id);
-    this.namesDirty = true;
-  }
-
-  /** 王都の出現位置のまわりのどこか（入れない場所なら中心） */
-  private spawnPoint(): { x: number; z: number } {
-    const angle = Math.random() * Math.PI * 2;
-    const r = Math.sqrt(Math.random()) * SPAWN_RADIUS;
-    let x = SPAWN_X + Math.cos(angle) * r;
-    let z = SPAWN_Z + Math.sin(angle) * r;
-    if (!this.walkable(x, z)) {
-      x = SPAWN_X;
-      z = SPAWN_Z;
-    }
-    return { x, z };
+    this.updates.join(id);
   }
 
   removePlayer(id: string): void {
     if (!this.players.delete(id)) return;
-    this.inventoryDirty.delete(id);
-    this.equipmentDirty.delete(id);
+    this.updates.leave(id);
     this.crafts.cancel(id);
-    this.namesDirty = true;
   }
 
   /** 鍛冶を始める（鍛冶屋の親方の近くで）。結果を返す（頼んだ人にだけ知らせる） */
@@ -155,7 +124,7 @@ export class WorldSim {
     }
     const out = this.crafts.finish(id, sim.progress, this.nearSmith(sim.move.x, sim.move.z), scores);
     if (out.ok) {
-      this.inventoryDirty.add(id);
+      this.updates.inventoryChanged(id);
       this.equipmentChanged(id, sim);
     }
     return out;
@@ -180,7 +149,7 @@ export class WorldSim {
     if (!this.nearSmith(sim.move.x, sim.move.z)) return { ok: false, reason: "far" };
     const out = sim.progress.enhance(slot, this.rng());
     if (out.ok) {
-      this.inventoryDirty.add(id);
+      this.updates.inventoryChanged(id);
       this.equipmentChanged(id, sim);
     }
     return out;
@@ -195,18 +164,26 @@ export class WorldSim {
 
   private equipmentChanged(id: string, sim: PlayerSim): void {
     sim.stats = statsWithEquipment(sim.progress);
-    this.equipmentDirty.add(id);
+    this.updates.equipmentChanged(id);
   }
 
   /** 前回呼んでから装備が変わった人と、その装備を取り出す */
   takeEquipmentUpdates(): Array<[string, EquipmentView]> {
-    const list: Array<[string, EquipmentView]> = [];
-    for (const id of this.equipmentDirty) {
-      const sim = this.players.get(id);
-      if (sim) list.push([id, sim.progress.equipmentView()]);
-    }
-    this.equipmentDirty.clear();
-    return list;
+    return this.updates.takeEquipment();
+  }
+
+  /** 転移の石碑で、触れたことのある別の石碑へ移る。結果を返す（頼んだ人にだけ知らせる） */
+  warp(id: string, to: unknown): WarpOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    const out = warp(sim, to);
+    if (out.ok) this.crafts.cancel(id);
+    return out;
+  }
+
+  /** 前回呼んでから石碑の記録が変わった人と、知っている石碑・新しく触れた石碑を取り出す */
+  takeSteleUpdates(): SteleUpdate[] {
+    return this.updates.takeSteles();
   }
 
   /** 名前を変える（確かめ済みの名前を渡す） */
@@ -214,16 +191,13 @@ export class WorldSim {
     const progress = this.players.get(id)?.progress;
     if (!progress || progress.name === name) return;
     progress.rename(name);
-    this.namesDirty = true;
+    this.updates.namesChanged();
   }
 
   /** 入室・退室・名前の変更があれば、全員の名前の一覧を返す（なければ null） */
   takeNamesUpdate(): Array<{ id: string; name: string }> | null {
-    if (!this.namesDirty) return null;
-    this.namesDirty = false;
-    return [...this.players].map(([id, sim]) => ({ id, name: sim.progress.name }));
+    return this.updates.takeNames();
   }
-
 
   /** テスト用：その人の HP を変える */
   setHp(id: string, hp: number): void {
@@ -239,19 +213,7 @@ export class WorldSim {
   /** client から届いた入力の配列を受け取る。おかしなものは捨てる */
   receiveInputs(id: string, raw: unknown): void {
     const sim = this.players.get(id);
-    if (!sim || !Array.isArray(raw) || raw.length > MAX_INPUTS_PER_MESSAGE) return;
-    for (const item of raw) {
-      const seq = (item as { seq?: unknown } | null)?.seq;
-      if (typeof seq !== "number" || !Number.isInteger(seq) || seq <= sim.lastReceivedSeq) continue;
-      const input = sanitizeMoveInput(item);
-      if (!input) continue;
-      sim.lastReceivedSeq = seq;
-      sim.queue.push({ ...input, seq });
-    }
-    // ためすぎたら古いものから捨てる（client はあとで正しい位置に直される）
-    if (sim.queue.length > MAX_QUEUED_INPUTS) {
-      sim.queue.splice(0, sim.queue.length - MAX_QUEUED_INPUTS);
-    }
+    if (sim) queueInputs(sim, raw);
   }
 
   /** 決まった間隔で呼び、たまった入力を処理する */
@@ -259,7 +221,7 @@ export class WorldSim {
     this.tickCount++;
     const gained = (deltaMs / 1000) * SIM_TICK_RATE;
     this.enemies.tick(deltaMs / 1000, this.targets(), this.walkable, (e, p) => {
-      p.hp = this.enemyHit(e, p.id);
+      p.hp = this.combat.enemyHit(e, p.id);
     });
     for (const [id, sim] of this.players) {
       if (sim.hp <= 0) {
@@ -267,36 +229,31 @@ export class WorldSim {
         if (sim.queue.length > 0) sim.lastSeq = sim.queue[sim.queue.length - 1]!.seq;
         sim.queue.length = 0;
         if (tickDead(sim, deltaMs / 1000)) {
-          const spot = this.spawnPoint();
+          const spot = spawnPoint(this.walkable);
           respawn(sim, spot.x, spot.z);
         }
         continue;
       }
       regenerate(sim, deltaMs / 1000);
-      if (sim.slashHitsLeft > 0) {
-        sim.slashTimer -= deltaMs / 1000;
-        if (sim.slashTimer <= 0) {
-          sim.slashHitsLeft--;
-          sim.slashTimer += SLASH_HIT_INTERVAL;
-          this.skillHit(id, sim, 1);
-        }
-      }
+      this.combat.tickSlash(id, sim, deltaMs / 1000);
       sim.tokens = Math.min(INPUT_BURST, sim.tokens + gained);
       // 入力はまとめて届くが、ふだんは1回に1つずつ進めて動きを滑らかにする
       let steps = sim.queue.length > INPUT_CATCHUP_QUEUE ? 2 : 1;
       while (steps > 0 && sim.tokens >= 1 && sim.queue.length > 0) {
         const input = sim.queue.shift()!;
         stepMovement(sim.move, input, SIM_DT, this.walkable);
-        if (input.skill === 1 || input.skill === 2) this.skill(id, sim, input.skill);
-        if (input.attack) this.attack(id, sim);
+        if (input.skill === 1 || input.skill === 2) this.combat.skill(id, sim, input.skill);
+        if (input.attack) this.combat.attack(id, sim);
         sim.tokens -= 1;
         sim.lastSeq = input.seq;
         steps--;
       }
+      const learned = touchSteles(sim);
+      if (learned) this.updates.steleLearned(id, learned);
     }
     for (const p of this.drops.tick(deltaMs / 1000, this.targets())) {
       this.players.get(p.playerId)?.progress.addItem(p.item, p.count);
-      this.inventoryDirty.add(p.playerId);
+      this.updates.inventoryChanged(p.playerId);
       this.pickups.push(p);
     }
   }
@@ -308,66 +265,9 @@ export class WorldSim {
     return list;
   }
 
-  /** 敵の体当たり・突進がプレイヤーに当たった。当たったあとの HP を返す */
-  private enemyHit(enemy: EnemySim, playerId: string): number {
-    const sim = this.players.get(playerId);
-    if (!sim) return 0;
-    const damage = calcDamage(enemy.stats.attack * enemy.def.power, enemy.stats.element, sim.stats);
-    sim.hp = Math.max(0, sim.hp - damage);
-    markCombat(sim);
-    this.hits.push({ attackerId: enemy.id, targetId: playerId, damage, hp: sim.hp });
-    return sim.hp;
-  }
-
-  /** プレイヤーの攻撃1回ぶんを敵に当てる。倒したら、アイテムを落とし、経験値を配る */
-  private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number): void {
-    const damage = calcDamage(sim.stats.attack * power, "none", enemy.stats);
-    const killed = this.enemies.damage(enemy, damage, id);
-    markCombat(sim);
-    this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp });
-    if (!killed) return;
-    this.drops.spawn(enemy.x, enemy.z, enemy.def.drops);
-    // ダメージを与えた全員に経験値を配る
-    const exp = enemyExp(enemy.kind, enemy.level);
-    for (const pid of enemy.attackers) this.players.get(pid)?.progress.gainExp(exp);
-  }
-
-  /** スキル（MP・待ち時間の判定と、踏み込みの移動は client と同じ式。当たりとダメージは server が決める） */
-  private skill(id: string, sim: PlayerSim, skill: SkillId): void {
-    if (!tryStartSkill(sim.move, skill, this.enemies.alive(), this.walkable)) return;
-    sim.skillCount++;
-    sim.lastSkill = skill;
-    this.skillHit(id, sim, skill);
-    if (skill === 1) {
-      sim.slashHitsLeft = SLASH_HITS - 1;
-      sim.slashTimer = SLASH_HIT_INTERVAL;
-    }
-  }
-
-  /** スキルの1回ぶんの斬り。扇形に入った敵すべてにダメージを与える */
-  private skillHit(id: string, sim: PlayerSim, skill: SkillId): void {
-    const def = SKILL_DEFS[skill];
-    const { x, z, facing } = sim.move;
-    for (const enemy of [...this.enemies.alive()]) {
-      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power);
-    }
-  }
-
-  /** 通常攻撃（client と同じ式で向きを補正し、扇形に入った敵すべてにダメージを与える） */
-  private attack(id: string, sim: PlayerSim): void {
-    if (!tryStartAttack(sim.move, this.enemies.alive())) return;
-    sim.attackCount++;
-    const { x, z, facing } = sim.move;
-    for (const enemy of [...this.enemies.alive()]) {
-      if (isInAttackFan(x, z, facing, enemy)) this.hitEnemy(id, sim, enemy, 1);
-    }
-  }
-
   /** 前回呼んでから当たった攻撃を取り出す（配信のたびに呼ぶ） */
   takeHits(): HitEvent[] {
-    const hits = this.hits;
-    this.hits = [];
-    return hits;
+    return this.combat.takeHits();
   }
 
   /** 前回呼んでから拾われたアイテムを取り出す（配信のたびに呼ぶ） */
@@ -379,13 +279,7 @@ export class WorldSim {
 
   /** 前回呼んでから持ち物が変わった人と、その持ち物の一覧を取り出す */
   takeInventoryUpdates(): Array<[string, InventoryEntry[]]> {
-    const list: Array<[string, InventoryEntry[]]> = [];
-    for (const id of this.inventoryDirty) {
-      const sim = this.players.get(id);
-      if (sim) list.push([id, sim.progress.inventory()]);
-    }
-    this.inventoryDirty.clear();
-    return list;
+    return this.updates.takeInventory();
   }
 
   enemySnapshot(): EnemySnapshot[] {

@@ -180,7 +180,7 @@ export const REGEN_IDLE_SEC = 5;
 /** 倒れてから、王都の転移の石碑の前で復活するまでの時間（秒） */
 export const PLAYER_RESPAWN_SEC = 5;
 
-/** 王都の転移の石碑の位置（m）。復活の出現位置（SPAWN_X, SPAWN_Z）のすぐ北。見た目だけで、移動の機能はまだない */
+/** 王都の転移の石碑の位置（m）。復活の出現位置（SPAWN_X, SPAWN_Z）のすぐ北。石碑の一覧は steles.ts */
 export const STELE_X = SPAWN_X;
 export const STELE_Z = SPAWN_Z + 6;
 

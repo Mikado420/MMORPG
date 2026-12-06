@@ -31,7 +31,7 @@ describe("進み具合の保存（合言葉）", () => {
     const a = await TestClient.connect();
     await waitFor(() => a.equipment !== null);
     expect(a.equipment!.smithing).toEqual({ level: 1, exp: 0 });
-    expect(a.equipment!.recipes).toEqual(["copper_sword", "leather_armor"]);
+    expect(a.equipment!.recipes).toEqual(["copper_sword", "leather_armor", "tusk_sword", "hide_armor"]);
 
     a.sendRaw({ type: "craftStart", recipe: "copper_sword", count: 1 });
     await waitFor(() => a.craftStarted !== null);
@@ -88,6 +88,20 @@ describe("進み具合の保存（合言葉）", () => {
     second.sendInputs(1, 3, 1, 0);
     await waitFor(() => second.see(second.id)?.lastSeq === 3);
     await second.close();
+  });
+
+  it("石碑（通信）。入ると王都の石碑だけを知っていて、知らない石碑・遠い所からは移れない", async () => {
+    const a = await TestClient.connect();
+    await waitFor(() => a.steles !== null);
+    expect(a.steles).toEqual({ type: "steles", known: ["capital"] });
+    a.sendRaw({ type: "warp", to: "farm" });
+    await waitFor(() => a.warpResult !== null);
+    expect(a.warpResult).toEqual({ type: "warpResult", ok: false, reason: "unknown" });
+    a.warpResult = null;
+    a.sendRaw({ type: "warp", to: "capital" });
+    await waitFor(() => a.warpResult !== null);
+    expect(a.warpResult).toMatchObject({ ok: false });
+    await a.close();
   });
 
   it("hello を送るまでは部屋に入らない", async () => {

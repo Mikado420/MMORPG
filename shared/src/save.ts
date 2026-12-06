@@ -12,9 +12,10 @@ import {
 import { isRecipeId } from "./craft.js";
 import { MAX_GEAR_BAG, canEquip, isEquipId, starterEquipment } from "./equipment.js";
 import { ITEM_IDS, MAX_ITEM_STACK, isItemId, type InventoryEntry } from "./items.js";
+import { HOME_STELE, STELE_IDS, isSteleId, type SteleId } from "./steles.js";
 
 /** 今の保存データの版 */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** 職業（2つ目の魔道士は B8 で使えるようになる） */
 export type JobId = "swordsman" | "mage";
@@ -43,7 +44,7 @@ export interface EquipSave {
   plus: number;
 }
 
-/** プレイヤー1人ぶんの記録（版3） */
+/** プレイヤー1人ぶんの記録（版4） */
 export interface PlayerSave {
   version: typeof SAVE_VERSION;
   name: string;
@@ -60,6 +61,8 @@ export interface PlayerSave {
   crafts: Record<CraftId, LevelSave>;
   /** レシピ書で覚えたレシピ（最初から使えるレシピは入れない。版3 から） */
   recipes: string[];
+  /** 触れた転移の石碑（王都の石碑は必ず入る。版4 から） */
+  steles: SteleId[];
 }
 
 /** 合言葉の形（base64url の文字だけ。長さは決まっている） */
@@ -101,6 +104,7 @@ export function newPlayerSave(name: string): PlayerSave {
     enhanceFails: 0,
     crafts: { smithing: { level: 1, exp: 0 } },
     recipes: [],
+    steles: [HOME_STELE],
   };
 }
 
@@ -134,8 +138,13 @@ function fromV2(data: Obj, fallbackName: string): PlayerSave {
   return fromV3(data, fallbackName);
 }
 
-/** 版3 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい） */
+/** 版3 を読む。版4 との違いは転移の石碑の記録だけで、なければ王都の石碑だけを知っている */
 function fromV3(data: Obj, fallbackName: string): PlayerSave {
+  return fromV4(data, fallbackName);
+}
+
+/** 版4 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい） */
+function fromV4(data: Obj, fallbackName: string): PlayerSave {
   const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
   if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
   const jobs = isObj(data.jobs) ? data.jobs : {};
@@ -150,6 +159,9 @@ function fromV3(data: Obj, fallbackName: string): PlayerSave {
   const crafts = isObj(data.crafts) ? data.crafts : {};
   for (const craft of CRAFT_IDS) save.crafts[craft] = readLevel(crafts[craft]);
   save.recipes = Array.isArray(data.recipes) ? [...new Set(data.recipes.filter(isRecipeId))] : [];
+  const steles = new Set<SteleId>(Array.isArray(data.steles) ? data.steles.filter(isSteleId) : []);
+  steles.add(HOME_STELE);
+  save.steles = STELE_IDS.filter((id) => steles.has(id));
   return save;
 }
 
@@ -164,6 +176,7 @@ export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerS
   if (version === 1) return fromV1(raw, fallbackName);
   if (version === 2) return fromV2(raw, fallbackName);
   if (version === 3) return fromV3(raw, fallbackName);
+  if (version === 4) return fromV4(raw, fallbackName);
   return null;
 }
 

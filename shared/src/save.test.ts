@@ -137,6 +137,34 @@ describe("保存データ", () => {
     expect(migrateSave({ version: 3, recipes: "x" })!.recipes).toEqual([]);
   });
 
+  it("版3（石碑の記録がない、公開中のデータ）は、王都の石碑だけを知っている形で読み、ほかは変えない", () => {
+    const v3 = {
+      version: 3,
+      name: "公開中の人",
+      job: "swordsman",
+      jobs: { swordsman: { level: 6, exp: 40 }, mage: { level: 1, exp: 0 } },
+      items: [{ item: "slime_jelly", count: 9 }],
+      equipment: { weapon: { id: "copper_sword", quality: 3, plus: 2 }, armor: null },
+      gear: [],
+      enhanceFails: 1,
+      crafts: { smithing: { level: 4, exp: 7 } },
+      recipes: [],
+    };
+    const loaded = migrateSave(v3)!;
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.steles).toEqual(["capital"]);
+    expect(loaded.jobs.swordsman).toEqual({ level: 6, exp: 40 });
+    expect(loaded.equipment).toEqual({ weapon: { id: "copper_sword", quality: 3, plus: 2 }, armor: null });
+    expect(loaded.crafts.smithing).toEqual({ level: 4, exp: 7 });
+    expect(loaded.items).toEqual([{ item: "slime_jelly", count: 9 }]);
+  });
+
+  it("版4 の石碑の記録は、知っている石碑だけ・重複なしで読み、王都の石碑は必ず入る", () => {
+    expect(migrateSave({ version: 4, steles: ["farm", "farm", "moon", 1] })!.steles).toEqual(["capital", "farm"]);
+    expect(migrateSave({ version: 4, steles: "x" })!.steles).toEqual(["capital"]);
+    expect(newPlayerSave("a").steles).toEqual(["capital"]);
+  });
+
   it("袋は上限を超えて読まない", () => {
     const gear = Array.from({ length: MAX_GEAR_BAG + 5 }, () => ({ id: "cloth_clothes", quality: 1, plus: 0 }));
     expect(migrateSave({ version: 2, gear })!.gear).toHaveLength(MAX_GEAR_BAG);

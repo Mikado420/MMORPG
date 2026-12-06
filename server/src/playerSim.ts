@@ -1,5 +1,8 @@
 import {
   INPUT_BURST,
+  MAX_INPUTS_PER_MESSAGE,
+  MAX_QUEUED_INPUTS,
+  sanitizeMoveInput,
   REGEN_IDLE_SEC,
   SWORDSMAN_MAX_MP,
   SWORDSMAN_STATS,
@@ -99,4 +102,21 @@ export function playerSnapshot(id: string, sim: PlayerSim): PlayerSnapshot {
     exp: progress.exp,
     lastSeq,
   };
+}
+
+/** client から届いた入力の配列を、処理待ちに足す。おかしなもの・古いものは捨てる */
+export function queueInputs(sim: PlayerSim, raw: unknown): void {
+  if (!Array.isArray(raw) || raw.length > MAX_INPUTS_PER_MESSAGE) return;
+  for (const item of raw) {
+    const seq = (item as { seq?: unknown } | null)?.seq;
+    if (typeof seq !== "number" || !Number.isInteger(seq) || seq <= sim.lastReceivedSeq) continue;
+    const input = sanitizeMoveInput(item);
+    if (!input) continue;
+    sim.lastReceivedSeq = seq;
+    sim.queue.push({ ...input, seq });
+  }
+  // ためすぎたら古いものから捨てる（client はあとで正しい位置に直される）
+  if (sim.queue.length > MAX_QUEUED_INPUTS) {
+    sim.queue.splice(0, sim.queue.length - MAX_QUEUED_INPUTS);
+  }
 }

@@ -4,6 +4,7 @@ import type { EnemyAct, EnemyKind } from "./enemyDefs.js";
 import type { CraftFinishOutcome, CraftStartOutcome, RecipeId } from "./craft.js";
 import type { InventoryEntry, ItemId } from "./items.js";
 import type { EquipSave, EquipSlot, LevelSave } from "./save.js";
+import type { SteleId, WarpFailReason } from "./steles.js";
 
 /** WebSocket で接続するパス（例：wss://xxx.workers.dev/ws） */
 export const WS_PATH = "/ws";
@@ -155,7 +156,14 @@ export interface CraftFinishMessage {
   scores: number[];
 }
 
+/** 転移の石碑で、触れたことのある別の石碑へ移動する（石碑の近くでだけ受け付ける） */
+export interface WarpMessage {
+  type: "warp";
+  to: SteleId;
+}
+
 export type ClientMessage =
+  | WarpMessage
   | InputMessage
   | HelloMessage
   | RenameMessage
@@ -249,7 +257,20 @@ export type CraftStartedMessage = { type: "craftStarted" } & CraftStartOutcome;
 /** 鍛冶の結果（作った人にだけ届く） */
 export type CraftResultMessage = { type: "craftResult" } & CraftFinishOutcome;
 
+/** 触れたことのある転移の石碑（自分にだけ届く。入室したときと、新しく触れたときに届く） */
+export interface StelesMessage {
+  type: "steles";
+  known: SteleId[];
+  /** 今回新しく触れた石碑（入室したときは付かない） */
+  learned?: SteleId;
+}
+
+/** 石碑での移動の結果（頼んだ人にだけ届く。移動できたら、位置は状態のメッセージで変わる） */
+export type WarpResultMessage = { type: "warpResult" } & ({ ok: true; to: SteleId } | { ok: false; reason: WarpFailReason });
+
 export type ServerMessage =
+  | StelesMessage
+  | WarpResultMessage
   | WelcomeMessage
   | StateMessage
   | InventoryMessage

@@ -7,14 +7,13 @@ import {
   STATE_PATCH_INTERVAL_MS,
   WORLD_ROOM_MAX_CLIENTS,
   isSaveToken,
-  sanitizeName,
-  type EquipSlot,
   type ServerMessage,
 } from "@mmorpg/shared";
 import { NetStats } from "./netStats";
 import { PlayerProgress } from "./playerProgress";
 import { PlayerStore } from "./playerStore";
 import { RateLimiter } from "./rateLimiter";
+import { routeMessage } from "./routeMessage";
 import { loadHeights } from "./terrainData";
 import { ClientView, makeFrame } from "./viewSync";
 import { WorldSim } from "./worldSim";
@@ -33,7 +32,7 @@ const CLOSE_POLICY_VIOLATION = 1008;
 
 /**
  * 第1大陸の部屋（1つの部屋＝1つの Durable Object）。
- * 入力を受け取り、server で移動・攻撃・敵の動きを計算して、一定間隔で、1人ずつその人の近くの人・敵・落ちているアイテム・当たった攻撃の変わったところを配る。
+ * 入力を受け取り、server で移動・攻撃・敵の動き・石碑での移動を計算して、一定間隔で、1人ずつその人の近くの人・敵・落ちているアイテム・当たった攻撃の変わったところを配る。
  * プレイヤーの記録はこの部屋の保存領域（SQLite）に、合言葉ごとに保存する。
  * 誰もいなくなったらタイマーを止め、Cloudflare が部屋をメモリから外せるようにする。
  */
@@ -99,7 +98,7 @@ export class WorldRoom extends DurableObject {
     } catch {
       return;
     }
-    const msg = data as { type?: unknown; inputs?: unknown; token?: unknown; name?: unknown } | null;
+    const msg = data as { type?: unknown; token?: unknown } | null;
     if (!token) {
       // まだ入室していない接続は、hello だけを受け付ける
       if (msg?.type === "hello") this.hello(ws, id, msg.token);
@@ -108,24 +107,7 @@ export class WorldRoom extends DurableObject {
     // メモリから外れたあとに起こされたときは、保存した記録で入り直したことにする
     if (!this.sim.has(id)) this.join(ws, id, token, this.loadProgress(token) ?? new PlayerProgress());
 
-    if (msg?.type === "input") this.sim.receiveInputs(id, msg.inputs);
-    else if (msg?.type === "equip") this.sim.equip(id, (msg as { index?: unknown }).index);
-    else if (msg?.type === "unequip") this.sim.unequip(id, (msg as { slot?: unknown }).slot);
-    else if (msg?.type === "enhance") {
-      const slot = (msg as { slot?: unknown }).slot;
-      const out = this.sim.enhance(id, slot);
-      if (out) this.send(ws, { type: "enhanceResult", slot: slot as EquipSlot, ...out });
-    } else if (msg?.type === "craftStart") {
-      const m = msg as { recipe?: unknown; count?: unknown };
-      const out = this.sim.craftStart(id, m.recipe, m.count);
-      if (out) this.send(ws, { type: "craftStarted", ...out });
-    } else if (msg?.type === "craftFinish") {
-      const out = this.sim.craftFinish(id, (msg as { scores?: unknown }).scores);
-      if (out) this.send(ws, { type: "craftResult", ...out });
-    } else if (msg?.type === "rename") {
-      const name = sanitizeName(msg.name);
-      if (name) this.sim.rename(id, name);
-    }
+    routeMessage(this.sim, id, msg, (reply) => this.send(ws, reply));
   }
 
   override webSocketClose(ws: WebSocket, code: number): void {
@@ -282,7 +264,8 @@ export class WorldRoom extends DurableObject {
     // 持ち物・装備が変わった人には、本人にだけ送る
     const inventory = this.sim.takeInventoryUpdates();
     const equipment = this.sim.takeEquipmentUpdates();
-    if (inventory.length === 0 && equipment.length === 0) return;
+    const steles = this.sim.takeSteleUpdates();
+    if (inventory.length === 0 && equipment.length === 0 && steles.length === 0) return;
     const byId = new Map(sockets.map((ws) => [this.attachmentOf(ws)?.id, ws]));
     for (const [id, items] of inventory) {
       const ws = byId.get(id);
@@ -291,6 +274,10 @@ export class WorldRoom extends DurableObject {
     for (const [id, view] of equipment) {
       const ws = byId.get(id);
       if (ws) this.send(ws, { type: "equipment", ...view });
+    }
+    for (const { id, ...rest } of steles) {
+      const ws = byId.get(id);
+      if (ws) this.send(ws, { type: "steles", ...rest });
     }
   }
 

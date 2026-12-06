@@ -14,6 +14,8 @@ import {
   type PlayerInput,
   type PlayerSnapshot,
   type ServerMessage,
+  type StelesMessage,
+  type WarpResultMessage,
 } from "@mmorpg/shared";
 import { createTestHarness, type TestHarness } from "wrangler";
 import { afterAll, beforeAll } from "vitest";
@@ -54,6 +56,9 @@ export class TestClient {
   /** 最後に届いた、鍛冶を始められたかの知らせと、鍛冶の結果 */
   craftStarted: CraftStartedMessage | null = null;
   craftResult: CraftResultMessage | null = null;
+  /** 最後に届いた、触れた石碑の一覧と、石碑での移動の結果 */
+  steles: StelesMessage | null = null;
+  warpResult: WarpResultMessage | null = null;
   /** server が発行した合言葉と、自分の名前 */
   token = "";
   name = "";
@@ -88,6 +93,8 @@ export class TestClient {
       if (msg.type === "enhanceResult") this.enhanceResult = msg;
       if (msg.type === "craftStarted") this.craftStarted = msg;
       if (msg.type === "craftResult") this.craftResult = msg;
+      if (msg.type === "steles") this.steles = msg;
+      if (msg.type === "warpResult") this.warpResult = msg;
     });
     ws.addEventListener("close", (e) => {
       this.closed = true;

@@ -18,6 +18,7 @@ import {
   enhanceRate,
   totalEquipBonus,
   ITEM_IDS,
+  STELE_IDS,
   JOB_IDS,
   MAX_ITEM_STACK,
   defaultName,
@@ -33,6 +34,7 @@ import {
   type JobId,
   type LevelSave,
   type PlayerSave,
+  type SteleId,
 } from "@mmorpg/shared";
 
 /**
@@ -52,6 +54,8 @@ export class PlayerProgress {
   private crafts: Record<CraftId, LevelSave>;
   /** レシピ書で覚えたレシピ */
   private recipes: string[];
+  /** 触れた転移の石碑 */
+  private steles: Set<SteleId>;
   /** まだ保存していない変化があるか */
   dirty = false;
 
@@ -65,6 +69,24 @@ export class PlayerProgress {
     this.enhanceFails = save.enhanceFails;
     this.crafts = Object.fromEntries(CRAFT_IDS.map((c) => [c, { ...save.crafts[c] }])) as Record<CraftId, LevelSave>;
     this.recipes = [...save.recipes];
+    this.steles = new Set(save.steles);
+  }
+
+  /** 触れたことのある転移の石碑（決まった並び順） */
+  knownSteles(): SteleId[] {
+    return STELE_IDS.filter((id) => this.steles.has(id));
+  }
+
+  knowsStele(id: SteleId): boolean {
+    return this.steles.has(id);
+  }
+
+  /** 石碑に触れたことを覚える。はじめて触れたら true */
+  learnStele(id: SteleId): boolean {
+    if (this.steles.has(id)) return false;
+    this.steles.add(id);
+    this.dirty = true;
+    return true;
   }
 
   /** 今の職業のレベル */
@@ -250,6 +272,7 @@ export class PlayerProgress {
     save.enhanceFails = this.enhanceFails;
     for (const c of CRAFT_IDS) save.crafts[c] = { ...this.crafts[c] };
     save.recipes = [...this.recipes];
+    save.steles = this.knownSteles();
     return save;
   }
 }
