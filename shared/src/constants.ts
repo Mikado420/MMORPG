@@ -86,6 +86,9 @@ export const MAX_MESSAGE_LENGTH = 2000;
 /** 1人の client が1秒に送れるメッセージの上限（超えたら切断） */
 export const MAX_MESSAGES_PER_SECOND = 40;
 
+/** server が送っている量（1秒あたりのバイト数）を記録に出す間隔（ミリ秒） */
+export const NET_STATS_INTERVAL_MS = 10_000;
+
 /** サーバーへの接続を待つ最大の時間（ミリ秒） */
 export const CONNECT_TIMEOUT_MS = 15_000;
 

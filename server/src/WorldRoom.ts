@@ -11,6 +11,7 @@ import {
   sanitizeName,
   type ServerMessage,
 } from "@mmorpg/shared";
+import { NetStats } from "./netStats";
 import { PlayerProgress } from "./playerProgress";
 import { PlayerStore } from "./playerStore";
 import { loadHeights } from "./terrainData";
@@ -52,6 +53,8 @@ export class WorldRoom extends DurableObject {
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private broadcastTimer: ReturnType<typeof setInterval> | null = null;
   private lastTickAt = 0;
+  /** 送った量の記録 */
+  private netStats = new NetStats();
 
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
@@ -235,6 +238,7 @@ export class WorldRoom extends DurableObject {
     if (this.broadcastTimer) clearInterval(this.broadcastTimer);
     this.tickTimer = null;
     this.broadcastTimer = null;
+    this.netStats.reset();
     console.log("[WorldRoom] 誰もいないので止めます");
   }
 
@@ -256,6 +260,7 @@ export class WorldRoom extends DurableObject {
       if (namesText) this.send(ws, namesText);
       this.send(ws, text);
     }
+    this.netStats.tick(Date.now(), sockets.length);
     // 持ち物が変わった人には、本人にだけ一覧を送る
     const updates = this.sim.takeInventoryUpdates();
     if (updates.length === 0) return;
@@ -267,8 +272,10 @@ export class WorldRoom extends DurableObject {
   }
 
   private send(ws: WebSocket, msg: ServerMessage | string): void {
+    const text = typeof msg === "string" ? msg : JSON.stringify(msg);
+    this.netStats.count(text);
     try {
-      ws.send(typeof msg === "string" ? msg : JSON.stringify(msg));
+      ws.send(text);
     } catch {
       // 閉じかけの接続は webSocketClose で片付く
     }
