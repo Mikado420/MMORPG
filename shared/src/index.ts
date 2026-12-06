@@ -2,3 +2,4 @@ export * from "./constants.js";
 export type * from "./types.js";
 export * from "./movement.js";
 export * from "./net.js";
+export * from "./terrain.js";

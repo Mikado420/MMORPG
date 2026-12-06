@@ -1,6 +1,7 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type WorldStateView } from "@mmorpg/shared";
+import { PLAYER_HEIGHT, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type WorldStateView } from "@mmorpg/shared";
+import type { Terrain } from "./terrain/terrain";
 import { createPlayerColors, createPlayerMesh, lerpAngle, type PlayerColors } from "./playerMesh";
 
 /** ある時刻に受け取った位置 */
@@ -25,7 +26,10 @@ export class RemotePlayers {
   private remotes = new Map<string, Remote>();
   private colors: PlayerColors;
 
-  constructor(private scene: Scene) {
+  constructor(
+    private scene: Scene,
+    private terrain: Terrain,
+  ) {
     this.colors = createPlayerColors(scene, "remote", "#4A90E2", "#1F3A93");
   }
 
@@ -71,11 +75,11 @@ export class RemotePlayers {
       const a = buf[0]!;
       const b = buf[1];
       if (!b || renderT <= a.t) {
-        place(mesh, a.x, a.z, a.facing);
+        this.place(mesh, a.x, a.z, a.facing);
         continue;
       }
       const k = (renderT - a.t) / (b.t - a.t);
-      place(mesh, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, lerpAngle(a.facing, b.facing, k));
+      this.place(mesh, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, lerpAngle(a.facing, b.facing, k));
     }
   }
 
@@ -87,13 +91,15 @@ export class RemotePlayers {
 
   private create(id: string, snap: Snapshot): Remote {
     const mesh = createPlayerMesh(this.scene, `remote-${id}`, this.colors);
-    place(mesh, snap.x, snap.z, snap.facing);
+    this.place(mesh, snap.x, snap.z, snap.facing);
     return { mesh, buf: [snap] };
   }
-}
 
-function place(mesh: Mesh, x: number, z: number, facing: number): void {
-  mesh.position.x = x;
-  mesh.position.z = z;
-  mesh.rotation.y = facing;
+  /** 位置と向きを決める。高さは地面に合わせる */
+  private place(mesh: Mesh, x: number, z: number, facing: number): void {
+    mesh.position.x = x;
+    mesh.position.z = z;
+    mesh.position.y = this.terrain.standHeight(x, z) + PLAYER_HEIGHT / 2;
+    mesh.rotation.y = facing;
+  }
 }

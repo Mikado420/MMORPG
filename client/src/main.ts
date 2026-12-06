@@ -7,6 +7,8 @@ import { Network } from "./net/network";
 import { resolveServerUrl } from "./net/serverUrl";
 import { RemotePlayers } from "./remotePlayers";
 import { createEmptyScene } from "./scene";
+import { Terrain } from "./terrain/terrain";
+import { loadHeightmap } from "./terrain/heightmap";
 import { setupTouchControls } from "./touchControls";
 
 const canvas = document.getElementById("game-canvas");
@@ -20,10 +22,18 @@ const scene = createEmptyScene(engine);
 
 const input = new InputState(canvas);
 setupTouchControls(input);
-const player = new LocalPlayer(scene);
-const remotes = new RemotePlayers(scene);
+
+// 第1大陸の地形（?lod=0.6 のように付けると、細かく描く範囲を狭くして軽くできる）
+const lodParam = Number(new URLSearchParams(window.location.search).get("lod"));
+const heights = await loadHeightmap();
+const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
+
+const player = new LocalPlayer(scene, terrain);
+const remotes = new RemotePlayers(scene, terrain);
 const followCamera = new FollowCamera(scene, player.position);
 const hud = new Hud();
+player.update(0, input, followCamera.alpha, null);
+terrain.prepare(player.position.x, player.position.z);
 
 // サーバーとの接続（接続先がなければ1人で動かす）
 const net = new Network();
@@ -46,6 +56,7 @@ engine.runRenderLoop(() => {
   player.update(dt, input, followCamera.alpha, net.online ? sendInput : null);
   remotes.update(performance.now());
   followCamera.update(dt, input, player.position);
+  terrain.update(followCamera.camera.position.x, followCamera.camera.position.z);
   hud.show(net.status, remotes.count + 1);
   scene.render();
 });

@@ -1,6 +1,7 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import {
+  PLAYER_HEIGHT,
   SIM_DT,
   copyMoveState,
   createMoveState,
@@ -12,6 +13,7 @@ import {
 import type { InputState } from "./input";
 import { createPlayerColors, createPlayerMesh, lerpAngle } from "./playerMesh";
 import { NET_VIEW } from "./sceneConfig";
+import type { Terrain } from "./terrain/terrain";
 
 /**
  * 自分のキャラ。
@@ -31,7 +33,7 @@ export class LocalPlayer {
   private offsetX = 0;
   private offsetZ = 0;
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, private terrain: Terrain) {
     const colors = createPlayerColors(scene, "self", "#E8B84A", "#C0392B");
     this.mesh = createPlayerMesh(scene, "player", colors);
   }
@@ -67,6 +69,8 @@ export class LocalPlayer {
     const a = this.accumulator / SIM_DT;
     this.mesh.position.x = this.prev.x + (this.cur.x - this.prev.x) * a + this.offsetX;
     this.mesh.position.z = this.prev.z + (this.cur.z - this.prev.z) * a + this.offsetZ;
+    // 地面の高さに沿って歩く（足元の高さ＋カプセルの半分）
+    this.mesh.position.y = this.terrain.standHeight(this.mesh.position.x, this.mesh.position.z) + PLAYER_HEIGHT / 2;
     this.mesh.rotation.y = lerpAngle(this.prev.facing, this.cur.facing, a);
   }
 

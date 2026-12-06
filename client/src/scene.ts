@@ -1,14 +1,12 @@
 import type { Engine } from "@babylonjs/core/Engines/engine";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { Scene } from "@babylonjs/core/scene";
 import { SCENE } from "./sceneConfig";
 
-/** 空と地面だけの空のシーンを作る */
+/** 空と光だけのシーン（地形は Terrain が作る）を作る */
 export function createEmptyScene(engine: Engine): Scene {
   const scene = new Scene(engine);
 
@@ -26,17 +24,6 @@ export function createEmptyScene(engine: Engine): Scene {
   hemi.groundColor = new Color3(0.35, 0.35, 0.4);
   const sun = new DirectionalLight("sun", new Vector3(-0.5, -1, -0.3), scene);
   sun.intensity = 0.6;
-
-  // 地面
-  const ground = CreateGround(
-    "ground",
-    { width: SCENE.groundSize, height: SCENE.groundSize },
-    scene,
-  );
-  const groundMat = new StandardMaterial("groundMat", scene);
-  groundMat.diffuseColor = Color3.FromHexString(SCENE.groundColor);
-  groundMat.specularColor = Color3.Black();
-  ground.material = groundMat;
 
   return scene;
 }
