@@ -2,7 +2,6 @@ import { DurableObject } from "cloudflare:workers";
 import {
   CLOSE_CODE_REPLACED,
   MAX_MESSAGE_LENGTH,
-  MAX_MESSAGES_PER_SECOND,
   SAVE_INTERVAL_MS,
   SIM_TICK_RATE,
   STATE_PATCH_INTERVAL_MS,
@@ -14,6 +13,7 @@ import {
 import { NetStats } from "./netStats";
 import { PlayerProgress } from "./playerProgress";
 import { PlayerStore } from "./playerStore";
+import { RateLimiter } from "./rateLimiter";
 import { loadHeights } from "./terrainData";
 import { WorldSim } from "./worldSim";
 
@@ -24,12 +24,6 @@ import { WorldSim } from "./worldSim";
 interface Attachment {
   id: string;
   token?: string;
-}
-
-/** 1つの接続の、メッセージの数を数える（送りすぎを防ぐ） */
-interface RateCounter {
-  windowStart: number;
-  count: number;
 }
 
 /** 送りすぎたときの切断の理由コード（WebSocket の決まりで「規則違反」） */
@@ -47,7 +41,7 @@ export class WorldRoom extends DurableObject {
   /** 入室している人の id → 合言葉（保存に使う） */
   private tokens = new Map<string, string>();
   private lastSaveAt = 0;
-  private rates = new Map<string, RateCounter>();
+  private rates = new RateLimiter();
   /** 送りすぎで切断した接続（閉じ終わるまでのメッセージを無視する） */
   private kicked = new Set<string>();
   private tickTimer: ReturnType<typeof setInterval> | null = null;
@@ -86,7 +80,7 @@ export class WorldRoom extends DurableObject {
     const att = this.attachmentOf(ws);
     if (!att || this.kicked.has(att.id)) return;
     const { id, token } = att;
-    if (!this.withinRate(id)) {
+    if (!this.rates.allow(id)) {
       console.warn(`[WorldRoom] 送りすぎのため切断 id=${id}`);
       this.kicked.add(id);
       ws.close(CLOSE_POLICY_VIOLATION, "too many messages");
@@ -195,7 +189,7 @@ export class WorldRoom extends DurableObject {
     this.saveOne(id);
     this.sim.removePlayer(id);
     this.tokens.delete(id);
-    this.rates.delete(id);
+    this.rates.forget(id);
     console.log(`[WorldRoom] 退室 id=${id} 人数=${this.sim.size}`);
     if (this.sim.size === 0) this.stopLoop();
   }
@@ -287,17 +281,5 @@ export class WorldRoom extends DurableObject {
 
   private attachmentOf(ws: WebSocket): Attachment | null {
     return (ws.deserializeAttachment() as Attachment | null) ?? null;
-  }
-
-  /** 1秒ごとに数え直し、上限以内なら true */
-  private withinRate(id: string): boolean {
-    const now = Date.now();
-    let r = this.rates.get(id);
-    if (!r || now - r.windowStart >= 1000) {
-      r = { windowStart: now, count: 0 };
-      this.rates.set(id, r);
-    }
-    r.count++;
-    return r.count <= MAX_MESSAGES_PER_SECOND;
   }
 }
