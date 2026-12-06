@@ -6,13 +6,18 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch --conditions=source src/index.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.30",
+    "@colyseus/schema": "^5.0.52",
     "@colyseus/ws-transport": "^0.18.5",
     "@mmorpg/shared": "*"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "^0.18.10"
   }
 }

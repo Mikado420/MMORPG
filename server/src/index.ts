@@ -1,16 +1,16 @@
-import { Server } from "@colyseus/core";
-import { WebSocketTransport } from "@colyseus/ws-transport";
-import { SERVER_PORT, WORLD_ROOM_NAME } from "@mmorpg/shared";
-import { WorldRoom } from "./rooms/WorldRoom.js";
+import { SERVER_PORT } from "@mmorpg/shared";
+import { createGameServer } from "./app.js";
 
 // 公開先（Render など）では環境変数 PORT が渡される
 const port = Number(process.env.PORT ?? SERVER_PORT);
 
-const server = new Server({
-  transport: new WebSocketTransport(),
-});
-
-server.define(WORLD_ROOM_NAME, WorldRoom);
-
+const server = createGameServer();
 await server.listen(port);
 console.log(`[server] 起動しました ws://localhost:${port}`);
+
+// Render などは終了するときに SIGTERM を送る。部屋を片付けてから終わる
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.once(signal, () => {
+    void server.gracefullyShutdown(true);
+  });
+}
