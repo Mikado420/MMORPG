@@ -5,7 +5,7 @@ import { PLAYER_HEIGHT, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type Sk
 import { SwingEffect } from "./attackFx";
 import { SkillEffects } from "./skillFx";
 import type { Terrain } from "./terrain/terrain";
-import { createPlayerColors, createPlayerMesh, lerpAngle, type PlayerColors } from "./playerMesh";
+import { createPlayerColors, createPlayerMesh, layDown, lerpAngle, type PlayerColors } from "./playerMesh";
 
 /** ある時刻に受け取った位置 */
 interface Snapshot {
@@ -17,6 +17,8 @@ interface Snapshot {
   attackCount: number;
   skillCount: number;
   lastSkill: SkillId;
+  /** 倒れているか */
+  down: boolean;
 }
 
 interface Remote {
@@ -56,7 +58,7 @@ export class RemotePlayers {
     state.players.forEach((p, id) => {
       if (id === selfId) return;
       seen.add(id);
-      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing, attackCount: p.attackCount, skillCount: p.skillCount, lastSkill: p.lastSkill };
+      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing, attackCount: p.attackCount, skillCount: p.skillCount, lastSkill: p.lastSkill, down: p.hp <= 0 };
       const remote = this.remotes.get(id);
       if (!remote) {
         this.remotes.set(id, this.create(id, snap));
@@ -91,10 +93,10 @@ export class RemotePlayers {
       const a = buf[0]!;
       const b = buf[1];
       if (!b || renderT <= a.t) {
-        this.place(mesh, a.x, a.z, a.facing);
+        this.place(mesh, a.x, a.z, a.facing, a.down);
       } else {
         const k = (renderT - a.t) / (b.t - a.t);
-        this.place(mesh, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, lerpAngle(a.facing, b.facing, k));
+        this.place(mesh, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, lerpAngle(a.facing, b.facing, k), a.down);
       }
       // 表示している時点までに攻撃が増えていたら、攻撃の動きを見せる
       if (a.attackCount !== remote.shownAttackCount) {
@@ -139,10 +141,11 @@ export class RemotePlayers {
   }
 
   /** 位置と向きを決める。高さは地面に合わせる */
-  private place(mesh: Mesh, x: number, z: number, facing: number): void {
+  private place(mesh: Mesh, x: number, z: number, facing: number, down = false): void {
     mesh.position.x = x;
     mesh.position.z = z;
     mesh.position.y = this.terrain.standHeight(x, z) + PLAYER_HEIGHT / 2;
     mesh.rotation.y = facing;
+    layDown(mesh, down);
   }
 }

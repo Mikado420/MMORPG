@@ -46,3 +46,9 @@ export function lerpAngle(a: number, b: number, t: number): number {
   if (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
 }
+
+/** 倒れているときは横に寝かせ、地面に近づける（位置の高さは、立っているときのものを渡す） */
+export function layDown(mesh: Mesh, down: boolean): void {
+  mesh.rotation.x = down ? Math.PI / 2 : 0;
+  if (down) mesh.position.y -= PLAYER_HEIGHT / 2 - PLAYER_RADIUS;
+}

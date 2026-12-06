@@ -21,7 +21,7 @@ import {
 import { SwingEffect } from "./attackFx";
 import { SkillEffects } from "./skillFx";
 import type { InputState } from "./input";
-import { createPlayerColors, createPlayerMesh, lerpAngle } from "./playerMesh";
+import { createPlayerColors, createPlayerMesh, layDown, lerpAngle } from "./playerMesh";
 import { NET_VIEW } from "./sceneConfig";
 import type { Terrain } from "./terrain/terrain";
 
@@ -51,6 +51,8 @@ export class LocalPlayer {
   /** レベルと経験値（サーバーから届いた値） */
   level = 1;
   exp = 0;
+  /** 倒れているとき、復活までの残り時間（秒）。生きていれば 0 */
+  respawnLeft = 0;
 
   /** MP と、スキルの待ち時間の残り（予測の値。表示に使う） */
   get mp(): number {
@@ -93,18 +95,21 @@ export class LocalPlayer {
     while (this.accumulator >= SIM_DT) {
       this.accumulator -= SIM_DT;
       copyMoveState(this.cur, this.prev);
-      const dir = moveDirection(input.forward, input.right, cameraAlpha);
-      const cmd: PlayerInput = { seq: ++this.seq, mx: dir.x, mz: dir.z, dodge: input.consumeDodge() };
+      // 倒れている間は、入力を受け付けない（server も無視する）
+      const dead = this.hp <= 0;
+      const dir = dead ? { x: 0, z: 0 } : moveDirection(input.forward, input.right, cameraAlpha);
+      const dodge = input.consumeDodge() && !dead;
+      const cmd: PlayerInput = { seq: ++this.seq, mx: dir.x, mz: dir.z, dodge };
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
       // スキルも同じ。使えるときだけ送る（MP・待ち時間は server と同じ計算）
       const skill = input.consumeSkill();
-      if (skill !== 0 && tryStartSkill(this.cur, skill, this.targets(), this.walkable)) {
+      if (!dead && skill !== 0 && tryStartSkill(this.cur, skill, this.targets(), this.walkable)) {
         cmd.skill = skill;
         this.skillFx.play(skill, this.cur.x, this.terrain.standHeight(this.cur.x, this.cur.z), this.cur.z, this.cur.facing);
         this.prev.facing = this.cur.facing;
       }
       // 攻撃できるときだけ攻撃を送る（待ち時間はサーバーと同じ計算なので、ふつうは食い違わない）
-      if (input.consumeAttack() && tryStartAttack(this.cur, this.targets())) {
+      if (input.consumeAttack() && !dead && tryStartAttack(this.cur, this.targets())) {
         cmd.attack = true;
         this.swing.play(this.cur.x, this.terrain.standHeight(this.cur.x, this.cur.z), this.cur.z, this.cur.facing);
         // 攻撃の向きはすぐ見せる（向きの補正で振り向くとき、補間でゆっくり回らないように）
@@ -126,6 +131,7 @@ export class LocalPlayer {
     this.mesh.position.z = this.prev.z + (this.cur.z - this.prev.z) * a + this.offsetZ;
     // 地面の高さに沿って歩く（足元の高さ＋カプセルの半分）
     this.mesh.position.y = this.terrain.standHeight(this.mesh.position.x, this.mesh.position.z) + PLAYER_HEIGHT / 2;
+    layDown(this.mesh, this.hp <= 0);
     this.mesh.rotation.y = lerpAngle(this.prev.facing, this.cur.facing, a);
     this.swing.update(dt);
     this.skillFx.update(dt);
@@ -137,6 +143,7 @@ export class LocalPlayer {
     this.maxHp = server.maxHp;
     this.level = server.level;
     this.exp = server.exp;
+    this.respawnLeft = server.respawnLeft;
     const ack = server.lastSeq ?? 0;
     while (this.pending.length > 0 && this.pending[0]!.seq <= ack) this.pending.shift();
 

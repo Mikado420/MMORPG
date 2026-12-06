@@ -14,6 +14,8 @@ export class Hud {
   private expFill: HTMLDivElement;
   private expText: HTMLDivElement;
   private expLabel = "";
+  private deathEl: HTMLDivElement;
+  private deathLabel = "";
 
   constructor() {
     this.el = document.createElement("div");
@@ -40,6 +42,20 @@ export class Hud {
     document.body.appendChild(exp);
     this.expFill = exp.querySelector<HTMLDivElement>("#self-exp-fill")!;
     this.expText = exp.querySelector<HTMLDivElement>("#self-exp-text")!;
+
+    this.deathEl = document.createElement("div");
+    this.deathEl.id = "death-screen";
+    this.deathEl.hidden = true;
+    document.body.appendChild(this.deathEl);
+  }
+
+  /** 倒れているあいだ、画面を暗くして復活までの秒数を出す（0 なら消す） */
+  showDeath(respawnLeft: number): void {
+    const text = respawnLeft > 0 ? `倒れた…\n王都で復活まで ${Math.ceil(respawnLeft)} 秒` : "";
+    if (text === this.deathLabel) return;
+    this.deathLabel = text;
+    this.deathEl.hidden = text === "";
+    this.deathEl.textContent = text;
   }
 
   show(status: NetStatus, playerCount: number): void {

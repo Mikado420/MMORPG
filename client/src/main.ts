@@ -17,6 +17,7 @@ import { Notices } from "./notices";
 import { createEmptyScene } from "./scene";
 import { Terrain } from "./terrain/terrain";
 import { loadHeightmap } from "./terrain/heightmap";
+import { createSteleMesh } from "./steleMesh";
 import { SkillButtons } from "./skillButtons";
 import { setupTouchControls } from "./touchControls";
 
@@ -40,6 +41,7 @@ const lodParam = Number(new URLSearchParams(window.location.search).get("lod"));
 const heights = await loadHeightmap();
 const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
 
+createSteleMesh(scene, terrain);
 const overlay = new CombatOverlay(scene);
 const enemies = new EnemyView(scene, terrain, overlay);
 const drops = new DropView(scene, terrain);
@@ -97,6 +99,7 @@ engine.runRenderLoop(() => {
   terrain.update(followCamera.camera.position.x, followCamera.camera.position.z);
   hud.show(net.status, remotes.count + 1);
   hud.showHp(player.hp, player.maxHp);
+  hud.showDeath(player.respawnLeft);
   hud.showMp(player.mp, player.maxMp);
   hud.showLevel(player.level, player.exp);
   skillButtons.update(player.slashCooldownLeft, player.thrustCooldownLeft, player.mp);
