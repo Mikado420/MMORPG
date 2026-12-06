@@ -30,9 +30,10 @@ const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
 
 const player = new LocalPlayer(scene, terrain);
 const remotes = new RemotePlayers(scene, terrain);
+// 先にキャラを地面の高さに置いてからカメラを作る（カメラが地面の下から始まらないように）
+player.update(0, input, -Math.PI / 2, null);
 const followCamera = new FollowCamera(scene, player.position);
 const hud = new Hud();
-player.update(0, input, followCamera.alpha, null);
 terrain.prepare(player.position.x, player.position.z);
 
 // サーバーとの接続（接続先がなければ1人で動かす）
