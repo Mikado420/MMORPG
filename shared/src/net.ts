@@ -31,6 +31,7 @@ export interface PlayerStateView {
 /** server が配るルーム全体の状態（client から見える形） */
 export interface WorldStateView {
   players: {
+    readonly size: number;
     forEach(cb: (player: PlayerStateView, sessionId: string) => void): void;
     get(sessionId: string): PlayerStateView | undefined;
   };

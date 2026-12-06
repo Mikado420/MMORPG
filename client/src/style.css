@@ -46,3 +46,17 @@ body {
   height: 80px !important;
   font-size: 18px !important;
 }
+
+#net-status {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font: 13px/1.4 system-ui, sans-serif;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}

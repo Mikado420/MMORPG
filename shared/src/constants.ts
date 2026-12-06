@@ -57,3 +57,9 @@ export const INPUT_BURST = 5;
 
 /** 1人の client が1秒に送れるメッセージの上限（超えたら切断） */
 export const MAX_MESSAGES_PER_SECOND = 120;
+
+/**
+ * サーバーへの接続を待つ最大の時間（ミリ秒）。
+ * Render の無料プランは、しばらく使わないと止まり、起きるまで1分ほどかかる
+ */
+export const CONNECT_TIMEOUT_MS = 90_000;

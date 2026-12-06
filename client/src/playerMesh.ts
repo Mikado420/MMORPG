@@ -1,0 +1,48 @@
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { CreateCapsule } from "@babylonjs/core/Meshes/Builders/capsuleBuilder";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { Scene } from "@babylonjs/core/scene";
+import { PLAYER_HEIGHT, PLAYER_RADIUS } from "@mmorpg/shared";
+
+/** 仮キャラの色（体と、向きの目印） */
+export interface PlayerColors {
+  body: StandardMaterial;
+  nose: StandardMaterial;
+}
+
+export function createPlayerColors(scene: Scene, name: string, body: string, nose: string): PlayerColors {
+  return { body: flat(scene, `${name}Body`, body), nose: flat(scene, `${name}Nose`, nose) };
+}
+
+/** カプセル形の仮キャラを作る。足元の高さが y=0 になるようにする */
+export function createPlayerMesh(scene: Scene, name: string, colors: PlayerColors): Mesh {
+  const mesh = CreateCapsule(name, { height: PLAYER_HEIGHT, radius: PLAYER_RADIUS }, scene);
+  mesh.material = colors.body;
+
+  // 向きが分かるように、前側に小さな目印をつける
+  const nose = CreateBox(`${name}Nose`, { width: 0.3, height: 0.2, depth: 0.4 }, scene);
+  nose.parent = mesh;
+  nose.position = new Vector3(0, PLAYER_HEIGHT * 0.2, PLAYER_RADIUS);
+  nose.material = colors.nose;
+
+  mesh.position.y = PLAYER_HEIGHT / 2;
+  return mesh;
+}
+
+function flat(scene: Scene, name: string, hex: string): StandardMaterial {
+  const mat = new StandardMaterial(name, scene);
+  mat.diffuseColor = Color3.FromHexString(hex);
+  mat.specularColor = Color3.Black();
+  return mat;
+}
+
+/** 角度 a から b へ、近い回り方で t だけ進めた角度 */
+export function lerpAngle(a: number, b: number, t: number): number {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}

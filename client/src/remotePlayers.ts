@@ -1,0 +1,99 @@
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { Scene } from "@babylonjs/core/scene";
+import { REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type WorldStateView } from "@mmorpg/shared";
+import { createPlayerColors, createPlayerMesh, lerpAngle, type PlayerColors } from "./playerMesh";
+
+/** ある時刻に受け取った位置 */
+interface Snapshot {
+  t: number;
+  x: number;
+  z: number;
+  facing: number;
+}
+
+interface Remote {
+  mesh: Mesh;
+  /** 古い順 */
+  buf: Snapshot[];
+}
+
+/**
+ * ほかのプレイヤーの表示。
+ * 届いた位置を少し遅らせて（REMOTE_INTERP_DELAY_MS）、2つの位置の間を補って動かす。
+ */
+export class RemotePlayers {
+  private remotes = new Map<string, Remote>();
+  private colors: PlayerColors;
+
+  constructor(private scene: Scene) {
+    this.colors = createPlayerColors(scene, "remote", "#4A90E2", "#1F3A93");
+  }
+
+  get count(): number {
+    return this.remotes.size;
+  }
+
+  /** サーバーから全員の状態が届いたら呼ぶ（now は performance.now()） */
+  onState(state: WorldStateView, selfId: string, now: number): void {
+    const seen = new Set<string>();
+    state.players.forEach((p, id) => {
+      if (id === selfId) return;
+      seen.add(id);
+      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing };
+      const remote = this.remotes.get(id);
+      if (!remote) {
+        this.remotes.set(id, this.create(id, snap));
+        return;
+      }
+      const last = remote.buf[remote.buf.length - 1];
+      // しばらく止まっていた後は、動き出しが飛ばないよう直前の位置を足す
+      if (last && now - last.t > STATE_PATCH_INTERVAL_MS * 2) {
+        remote.buf.push({ ...last, t: now - STATE_PATCH_INTERVAL_MS });
+      }
+      remote.buf.push(snap);
+    });
+
+    // いなくなったプレイヤーを消す
+    for (const [id, remote] of this.remotes) {
+      if (!seen.has(id)) {
+        remote.mesh.dispose();
+        this.remotes.delete(id);
+      }
+    }
+  }
+
+  /** 毎フレーム呼ぶ */
+  update(now: number): void {
+    const renderT = now - REMOTE_INTERP_DELAY_MS;
+    for (const { mesh, buf } of this.remotes.values()) {
+      // 表示する時刻より前の、いらない位置を捨てる
+      while (buf.length >= 2 && buf[1]!.t <= renderT) buf.shift();
+      const a = buf[0]!;
+      const b = buf[1];
+      if (!b || renderT <= a.t) {
+        place(mesh, a.x, a.z, a.facing);
+        continue;
+      }
+      const k = (renderT - a.t) / (b.t - a.t);
+      place(mesh, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, lerpAngle(a.facing, b.facing, k));
+    }
+  }
+
+  /** 全員を消す（切断したとき） */
+  clear(): void {
+    for (const remote of this.remotes.values()) remote.mesh.dispose();
+    this.remotes.clear();
+  }
+
+  private create(id: string, snap: Snapshot): Remote {
+    const mesh = createPlayerMesh(this.scene, `remote-${id}`, this.colors);
+    place(mesh, snap.x, snap.z, snap.facing);
+    return { mesh, buf: [snap] };
+  }
+}
+
+function place(mesh: Mesh, x: number, z: number, facing: number): void {
+  mesh.position.x = x;
+  mesh.position.z = z;
+  mesh.rotation.y = facing;
+}
