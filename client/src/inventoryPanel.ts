@@ -1,16 +1,20 @@
 import { ITEM_NAMES, PLAYER_NAME_MAX, sanitizeName, type InventoryEntry } from "@mmorpg/shared";
 import { EquipmentList } from "./equipmentList";
 import { isTyping } from "./input";
+import { TransferSection } from "./transferSection";
 
 /**
  * 持ち物の画面（自分の名前と、持ち物の名前と個数）。右上の「持ち物」ボタンか、I キーで開け閉めする。
- * 中身は server から届いた一覧をそのまま見せる。名前はここで変えられる（変えてよいかは server が決める）
+ * 中身は server から届いた一覧をそのまま見せる。名前はここで変えられる（変えてよいかは server が決める）。
+ * 引き継ぎコードもここで発行する
  */
 export class InventoryPanel {
   /** 名前を変えたいとき呼ばれる（確かめ済みの名前が渡る） */
   onRename: (name: string) => void = () => {};
   /** 装備の部分（着ける・外す） */
   readonly equipment = new EquipmentList();
+  /** 引き継ぎコードの部分（発行・再発行） */
+  readonly transfer = new TransferSection();
   private panel: HTMLDivElement;
   private list: HTMLUListElement;
   private nameText: HTMLSpanElement;
@@ -41,7 +45,8 @@ export class InventoryPanel {
         <div class="bag-rename-error"></div>
       </form>
       <div class="bag-equip"></div>
-      <div class="bag-title">持ち物</div><ul class="bag-list"></ul>`;
+      <div class="bag-title">持ち物</div><ul class="bag-list"></ul>
+      <div class="bag-transfer-slot"></div>`;
     const q = <T extends Element>(sel: string) => this.panel.querySelector<T>(sel)!;
     this.list = q<HTMLUListElement>(".bag-list");
     this.nameText = q<HTMLSpanElement>(".bag-name-text");
@@ -50,6 +55,7 @@ export class InventoryPanel {
     this.input = q<HTMLInputElement>(".bag-rename input");
     this.error = q<HTMLDivElement>(".bag-rename-error");
     q<HTMLDivElement>(".bag-equip").appendChild(this.equipment.el);
+    q<HTMLDivElement>(".bag-transfer-slot").replaceWith(this.transfer.el);
     document.body.append(btn, this.panel);
 
     this.editBtn.addEventListener("click", () => this.startEdit());
@@ -84,6 +90,7 @@ export class InventoryPanel {
     this.nameText.textContent = name || "（オフライン）";
     if (!online) this.endEdit();
     this.editBtn.hidden = !online || !this.form.hidden;
+    this.transfer.setOnline(online);
   }
 
   toggle(): void {

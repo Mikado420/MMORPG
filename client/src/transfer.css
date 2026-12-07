@@ -1,0 +1,48 @@
+/* 持ち物の画面の、引き継ぎコード */
+.bag-transfer {
+  margin-top: 8px;
+  pointer-events: auto;
+}
+
+.bag-transfer [hidden] {
+  display: none !important;
+}
+
+.transfer-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #ffe9a8;
+  font: bold 16px ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.transfer-note {
+  max-width: 240px;
+  color: #ccc;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.bag-transfer button {
+  margin-top: 4px;
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(90, 70, 40, 0.9);
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+}
+
+.bag-transfer button:disabled {
+  opacity: 0.5;
+}
+
+.transfer-code button {
+  margin-top: 0;
+  font-size: 12px;
+  letter-spacing: 0;
+}

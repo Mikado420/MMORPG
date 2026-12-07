@@ -97,6 +97,8 @@ inventory.equipment.onEquip = (i) => net.equip(i);
 inventory.equipment.onUnequip = (slot) => net.unequip(slot);
 net.onNames = () => inventory.setName(net.selfName, net.online);
 inventory.onRename = (name) => net.rename(name);
+inventory.transfer.onIssue = () => net.issueTransfer();
+net.onTransferCode = (msg) => inventory.transfer.set(msg);
 mode.attach(net, notices);
 net.onStatusChange = (status) => {
   inventory.setName(net.selfName, status === "online");

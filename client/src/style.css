@@ -404,7 +404,12 @@ body {
   background: rgba(20, 15, 10, 0.8);
   color: #fff;
   font: 14px/1.6 system-ui, sans-serif;
-  pointer-events: none;
+  /* 中身が増えても、スマホの横画面で下まで見られるように、はみ出すぶんは中でスクロールする */
+  box-sizing: border-box;
+  max-height: calc(100% - 56px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 #bag-panel[hidden] {

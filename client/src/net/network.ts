@@ -25,6 +25,7 @@ import {
   type ServerMessage,
   type SteleId,
   type StelesMessage,
+  type TransferCodeMessage,
   type WarpResultMessage,
   type WorldStateView,
 } from "@mmorpg/shared";
@@ -67,6 +68,8 @@ export class Network {
   onChest: (chest: ChestMessage) => void = () => {};
   onCaveLeave: (result: CaveLeaveMessage) => void = () => {};
   onCaveDenied: () => void = () => {};
+  /** 引き継ぎコードの発行の結果が届いたときに呼ばれる */
+  onTransferCode: (msg: TransferCodeMessage) => void = () => {};
   /** 部屋にいる人の名前の一覧が届いたときに呼ばれる */
   onNames: (names: ReadonlyMap<string, string>) => void = () => {};
   /** 部屋にいる人の名前（id → 名前） */
@@ -142,6 +145,8 @@ export class Network {
       } else if (msg.type === "caveDenied") {
         this.moving();
         this.onCaveDenied();
+      } else if (msg.type === "transferCode") {
+        this.onTransferCode(msg);
       } else if (msg.type === "names") {
         this.names = new Map(msg.names.map((n) => [n.id, n.name]));
         this.onNames(this.names);
@@ -202,6 +207,11 @@ export class Network {
   /** 転職所の神官の近くで、職業を変えたいと伝える。変えてよいかは server が決める */
   changeJob(job: JobId): void {
     if (this.online) this.send({ type: "changeJob", job });
+  }
+
+  /** 引き継ぎコードを発行してもらう（前のコードは使えなくなる） */
+  issueTransfer(): void {
+    if (this.online) this.send({ type: "issueTransfer" });
   }
 
   /** 洞窟の入口で、洞窟に入りたいと伝える。入れるかは server が決める */
