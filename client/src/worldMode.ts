@@ -4,9 +4,11 @@ import {
   CAVE_ENTRANCE_X,
   CAVE_ENTRANCE_Z,
   DUNGEON_ENTRANCES,
+  HARBOR_BOATMAN_ID,
   SPAWN_X,
   SPAWN_Z,
   STELES,
+  harborLines,
   type CaveEnterFailReason,
   type DungeonId,
 } from "@mmorpg/shared";
@@ -35,6 +37,7 @@ import { SteleUi } from "./steleUi";
 import { loadHeightmap } from "./terrain/heightmap";
 import { Terrain } from "./terrain/terrain";
 import { createTown } from "./town/buildingMesh";
+import { createHarbor } from "./town/harbor";
 import { NpcView } from "./town/npcView";
 
 /** 洞窟に入れなかった理由の表示 */
@@ -49,6 +52,7 @@ const ENTERING: Record<DungeonId, string> = {
   d1: "ゴブリンの洞窟に入ります…",
   d2: "舟で湖の小島へ渡ります…",
   d3: "古樹の根の迷宮に入ります…",
+  d4: "祭壇の光に包まれ、守護獣の眠る広場へ…",
 };
 
 /**
@@ -81,6 +85,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     ...createCaveEntrance(scene, terrain),
     ...createRootEntrance(scene, terrain),
   ];
+  createHarbor(scene, terrain);
   const npcs = new NpcView(scene, terrain, labels, decorQuality());
   const steles = new SteleUi();
   const shop = new ShopUi();
@@ -94,6 +99,12 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const ferry = DUNGEON_ENTRANCES.d2;
   const ferryGate = new GatePrompt("舟で湖の小島へ渡る", "小島へ渡る", true);
   let ferryOffered = false;
+  // 聖域の祭壇：触れると、守護獣の戦いの場（入った人たちだけの空間）へ
+  const altar = DUNGEON_ENTRANCES.d4;
+  const altarGate = new GatePrompt("守護獣の祭壇に触れる", "祭壇に触れる");
+  // 王都の港の船頭：守護獣を倒した記録があると、第2大陸への航路の話をする
+  let bosses: readonly DungeonId[] = [];
+  npcs.linesFor = (def) => (def.id === HARBOR_BOATMAN_ID ? harborLines(bosses.includes("d4")) : def.lines);
   npcs.onTalkTo = (role) => {
     if (role === "boatman") ferryOffered = true;
   };
@@ -120,6 +131,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       rootGate.update(online && Math.hypot(player.x - roots.x, player.z - roots.z) <= roots.enterRange);
       if (Math.hypot(player.x - ferry.x, player.z - ferry.z) > ferry.enterRange) ferryOffered = false;
       ferryGate.update(online && ferryOffered);
+      altarGate.update(online && Math.hypot(player.x - altar.x, player.z - altar.z) <= altar.enterRange);
       hills.windmills.update(dt);
       ambience.update(dt, player.x, player.z);
       lighting.update(dt, player.x, terrain.standHeight(player.x, player.z), player.z, ambience);
@@ -141,7 +153,8 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       sanctuary.guard.notify = (text, big) => notices.show(text, big);
       net.onSteles = (m) => {
         steles.setKnown(m.known);
-        sanctuary.guard.setBosses(m.bosses ?? []);
+        bosses = m.bosses ?? [];
+        sanctuary.guard.setBosses(bosses);
         if (m.learned) notices.show(`転移の石碑に触れた：${STELES[m.learned].name}`, true);
       };
       net.onWarpResult = (r) => steles.showResult(r);
@@ -163,13 +176,14 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       gate.onUse = () => net.enterCave((entering = "d1"));
       ferryGate.onUse = () => net.enterCave((entering = "d2"));
       rootGate.onUse = () => net.enterCave((entering = "d3"));
+      altarGate.onUse = () => net.enterCave((entering = "d4"));
       net.onCaveEnter = (r) => {
         if (r.ok) {
           notices.show(ENTERING[entering], true);
           moveToRoom(r.cave);
           return;
         }
-        for (const g of [gate, ferryGate, rootGate]) g.setBusy(false);
+        for (const g of [gate, ferryGate, rootGate, altarGate]) g.setBusy(false);
         notices.show(ENTER_FAIL[r.reason] ?? "入れませんでした");
       };
     },
@@ -188,7 +202,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       online = status === "online";
       poiUi.setOnline(online);
       if (status === "moving") return;
-      for (const g of [gate, ferryGate, rootGate]) g.setBusy(false);
+      for (const g of [gate, ferryGate, rootGate, altarGate]) g.setBusy(false);
       if (!online) {
         npcs.enhance.hide();
         npcs.craft.hide();

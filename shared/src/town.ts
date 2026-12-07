@@ -1,4 +1,5 @@
 import { SPAWN_X, SPAWN_Z } from "./constants.js";
+import { harborLines } from "./guardian.js";
 
 // 王都の広場・建物・NPC のデータ（B3）。位置は広場の中心からの差（m）で書く。
 // 建物と NPC は見た目だけで、当たり判定はない。NPC の文章もここにまとめる。
@@ -48,6 +49,11 @@ export const BUILDINGS: readonly BuildingDef[] = [
   { id: "house8", kind: "house", name: "", dx: -44, dz: -30, w: 8, d: 7, h: 4.5, priority: 4 },
 ];
 
+/** 王都の港の船頭の id と、立つ場所（王都の南の砂浜。桟橋の陸の端） */
+export const HARBOR_BOATMAN_ID = "harbor_boatman";
+export const HARBOR_X = SPAWN_X + 4;
+export const HARBOR_Z = SPAWN_Z - 136;
+
 /**
  * NPC の役割（見た目の違いに使う）。fisher は湖畔の村の釣り具の店、boatman は桟橋の船頭、
  * herbalist は森の村の薬草の店、alchemist は森の村の調合室の人
@@ -87,6 +93,11 @@ export const NPCS: readonly NpcDef[] = [
   {
     id: "merchant", name: "市場の商人 ロッタ", role: "merchant", dx: -24, dz: -18, wander: 0, priority: 0,
     lines: ["いらっしゃい！回復薬はいかが？", "魔物の落とし物や、採ってきた素材は、いい値で買い取るよ。"],
+  },
+  {
+    // 王都の港（南の砂浜の桟橋）の船頭。守護獣を倒すと、第2大陸への航路の話をする（言葉は guardian.ts の harborLines）
+    id: HARBOR_BOATMAN_ID, name: "港の船頭 ハル", role: "boatman", dx: HARBOR_X - PLAZA_X, dz: HARBOR_Z - PLAZA_Z, wander: 0, priority: 0,
+    lines: harborLines(false),
   },
   {
     id: "citizen1", name: "町の人 トム", role: "citizen", dx: -12, dz: 12, wander: 14, priority: 0,

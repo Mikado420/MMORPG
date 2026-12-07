@@ -37,7 +37,8 @@ const ACTION: Record<PoiDef["kind"], string> = { gather: "採取する", mine: "
 const WORK_TEXT = { gather: "採取しています…", mine: "採掘しています…" } as const;
 
 /** 画面に出す・押せる場所（眺めるだけの見どころは出さない。休憩所は店、女神像は祈り、精霊の泉は水を飲む） */
-const isActionable = (p: PoiDef): boolean => p.kind !== "sight" || p.look === "statue" || p.look === "rest" || p.look === "spring" || p.look === "altar";
+// 聖域の祭壇は、守護獣の戦いの場の入口（worldMode の「祭壇に触れる」）で扱う
+const isActionable = (p: PoiDef): boolean => p.kind !== "sight" || p.look === "statue" || p.look === "rest" || p.look === "spring";
 
 type Phase = "idle" | "waiting" | "working" | "fishing";
 

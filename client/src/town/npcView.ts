@@ -50,6 +50,8 @@ export class NpcView {
   readonly job = new JobUi();
   /** 話しかけはじめたとき呼ばれる（船頭なら、舟で渡るボタンを出す） */
   onTalkTo: (role: NpcDef["role"]) => void = () => {};
+  /** 話しかけたときの言葉（王都の港の船頭は、守護獣を倒した記録で変わる） */
+  linesFor: (def: NpcDef) => readonly string[] = (def) => def.lines;
 
   constructor(scene: Scene, private terrain: Terrain, private labels: TownLabel[], quality: number) {
     for (const def of [...pickByQuality(NPCS, quality), ...pickByQuality(LAKE_NPCS, quality), ...pickByQuality(FOREST_NPCS, quality)]) {
@@ -98,7 +100,7 @@ export class NpcView {
   private talk(): void {
     if (this.talking) {
       this.line++;
-      if (this.line >= this.talking.def.lines.length) this.close();
+      if (this.line >= this.linesFor(this.talking.def).length) this.close();
       else this.showLine();
       return;
     }
@@ -126,7 +128,8 @@ export class NpcView {
   private showLine(): void {
     const n = this.talking;
     if (!n) return;
-    this.ui.showLine(n.def.name, n.def.lines[this.line] ?? "", this.line + 1 < n.def.lines.length);
+    const lines = this.linesFor(n.def);
+    this.ui.showLine(n.def.name, lines[this.line] ?? "", this.line + 1 < lines.length);
   }
 
   private close(): void {
