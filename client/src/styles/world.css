@@ -1,0 +1,206 @@
+/* 倒れているときの画面 */
+#death-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(40, 0, 0, 0.45);
+  color: #fff;
+  font: bold 22px/1.6 system-ui, sans-serif;
+  text-align: center;
+  white-space: pre-line;
+  text-shadow: 0 0 4px #000;
+  pointer-events: none;
+}
+
+#death-screen[hidden] {
+  display: none;
+}
+
+/* プレイヤーの頭の上の名前 */
+#name-tags {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.name-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #cfe6ff;
+  font: bold 13px system-ui, sans-serif;
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+  white-space: nowrap;
+}
+
+.name-tag.self {
+  color: #fff3c4;
+}
+
+/* NPC・建物の名前 */
+.name-tag.npc {
+  color: #bff0c8;
+}
+
+.name-tag.place {
+  color: #ffe9a8;
+  font-size: 15px;
+}
+
+/* NPC に話しかける */
+#talk-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 20px;
+  background: rgba(20, 40, 70, 0.7);
+  color: #fff;
+  font: bold 15px system-ui, sans-serif;
+  z-index: 7;
+  cursor: pointer;
+}
+
+#talk-prompt.touch {
+  bottom: 14px;
+  padding: 10px 20px;
+}
+
+#talk-box {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  width: min(560px, 80vw);
+  padding: 10px 16px 8px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 12px;
+  background: rgba(15, 25, 45, 0.82);
+  color: #fff;
+  font: 15px/1.5 system-ui, sans-serif;
+  z-index: 7;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#talk-box .talk-name {
+  color: #bff0c8;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+#talk-box .talk-next {
+  text-align: right;
+  color: #aab;
+  font-size: 12px;
+}
+
+@media (pointer: coarse) {
+  #talk-box {
+    bottom: 12px;
+    width: min(420px, 48vw);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
+
+/* 装備（持ち物の画面の中） */
+.bag-equip {
+  pointer-events: auto;
+}
+
+.equip-stats {
+  color: #ffe9a8;
+  font-size: 13px;
+}
+
+.equip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.equip-row button,
+#enhance-box button,
+#job-box button {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(90, 70, 40, 0.9);
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+}
+
+#enhance-box button:disabled,
+#job-box button:disabled {
+  opacity: 0.4;
+}
+
+/* 鍛冶屋の親方の、装備の強化 */
+#enhance-box,
+#job-box {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: min(440px, 56vw);
+  padding: 8px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 10px;
+  background: rgba(35, 22, 12, 0.88);
+  color: #fff;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+#enhance-box[hidden],
+#job-box[hidden] {
+  display: none;
+}
+
+.enhance-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  font-weight: bold;
+  color: #ffd9a0;
+}
+
+.enhance-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.enhance-sub {
+  color: #cdb;
+  font-size: 12px;
+}
+
+.enhance-msg {
+  min-height: 1.4em;
+  font-size: 13px;
+}
+
+.enhance-msg.ok {
+  color: #ffe066;
+}
+
+.enhance-msg.ng,
+.enhance-msg.err {
+  color: #ff9a8a;
+}

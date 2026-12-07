@@ -1,0 +1,155 @@
+/* 持ち物 */
+#bag-btn {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  padding: 6px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+  background: rgba(60, 40, 20, 0.6);
+  color: #fff;
+  font: bold 14px system-ui, sans-serif;
+  touch-action: none;
+}
+
+#bag-panel {
+  position: fixed;
+  top: 48px;
+  right: 8px;
+  z-index: 6;
+  min-width: 180px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(20, 15, 10, 0.8);
+  color: #fff;
+  font: 14px/1.6 system-ui, sans-serif;
+  /* 中身が増えても、スマホの横画面で下まで見られるように、はみ出すぶんは中でスクロールする */
+  box-sizing: border-box;
+  max-height: calc(100% - 56px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+#bag-panel[hidden] {
+  display: none;
+}
+
+.bag-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-weight: bold;
+  pointer-events: auto;
+}
+
+.bag-name button,
+.bag-rename button {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(90, 70, 40, 0.9);
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+}
+
+.bag-name button[hidden],
+.bag-rename[hidden] {
+  display: none;
+}
+
+.bag-rename {
+  margin: 0 0 8px;
+  pointer-events: auto;
+}
+
+.bag-rename input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  /* 16px 未満だと、スマホ（iOS）が入力のたびに画面を拡大してしまう */
+  font: 16px system-ui, sans-serif;
+}
+
+.bag-rename-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.bag-rename-error {
+  color: #ff9a8a;
+  font-size: 12px;
+}
+
+.bag-title {
+  margin-bottom: 4px;
+  font-weight: bold;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.bag-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bag-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.bag-empty {
+  color: #bbb;
+}
+
+/* お知らせ（拾った・レベルが上がった） */
+#notices {
+  position: fixed;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.notice {
+  padding: 3px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font: bold 14px system-ui, sans-serif;
+  white-space: nowrap;
+  animation: notice-fade linear forwards;
+}
+
+.notice.big {
+  color: #ffe066;
+  font-size: 22px;
+}
+
+@keyframes notice-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  10%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}

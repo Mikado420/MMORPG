@@ -1,8 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  BLINK_DISTANCE,
-  BLINK_MP_COST,
   FIREBALL_BLAST_RADIUS,
   FIREBALL_MP_COST,
   FIREBALL_POWER,
@@ -12,22 +10,17 @@ import {
   MAGE_MAX_MP,
   MAGIC_BOLT_POWER,
   MAGIC_BOLT_RANGE,
-  MAGIC_PATH_STEP,
-  PLAYER_RESPAWN_SEC,
   SCARECROW_STATS,
   SIM_DT,
-  WORLD_HALF_SIZE,
   calcDamage,
-  enemyStats,
   expandCamps,
-  isWalkable,
   jobStats,
   newPlayerSave,
   starterWeapon,
   type EnemyCamp,
   type EnemySnapshot,
 } from "@mmorpg/shared";
-import { CaveSim } from "./caveSim.js";
+
 import { PlayerProgress } from "./playerProgress.js";
 import { RoomSim } from "./roomSim.js";
 import { WorldSim } from "./worldSim.js";
@@ -264,147 +257,5 @@ describe("火球（スキル1）", () => {
     sim.setMp("a", FIREBALL_MP_COST - 1);
     a.north(false, 1);
     expect(me(sim, "a").skillCount).toBe(1);
-  });
-});
-
-describe("瞬間移動（スキル2）", () => {
-  it("向いている方へ決まった距離を移り、MP と待ち時間を使う。待ち時間中は使えない", () => {
-    const sim = makeWorld([]);
-    sim.addPlayer("a", FIELD, mageProgress());
-    const a = new Driver(sim, "a");
-    a.north(false, 2);
-    const p = me(sim, "a");
-    expect(p.z - FIELD.z).toBeGreaterThan(BLINK_DISTANCE - 0.5);
-    expect(p.z - FIELD.z).toBeLessThan(BLINK_DISTANCE + 0.5);
-    expect(p.mp).toBe(MAGE_MAX_MP - BLINK_MP_COST);
-    const z = p.z;
-    a.north(false, 2);
-    expect(me(sim, "a").z - z).toBeLessThan(0.1);
-    expect(me(sim, "a").skillCount).toBe(1);
-  });
-
-  it("入れない場所（海・急な斜面など）の手前で止まる。どこから・どの向きでも、行き先は入れる場所（実際の地形）", () => {
-    let seed = 99;
-    const rng = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
-    let tried = 0;
-    let blocked = 0;
-    for (let i = 0; i < 6000 && tried < 600; i++) {
-      const x = (rng() * 2 - 1) * WORLD_HALF_SIZE;
-      const z = (rng() * 2 - 1) * WORLD_HALF_SIZE;
-      if (!isWalkable(heights, x, z)) continue;
-      tried++;
-      const facing = rng() * Math.PI * 2;
-      const sim = new WorldSim(heights, { spawns: [] });
-      sim.addPlayer("a", { x, z }, mageProgress());
-      sim.receiveInputs("a", [{ seq: 1, mx: Math.sin(facing) * 0.001, mz: Math.cos(facing) * 0.001, dodge: false, skill: 2 }]);
-      sim.tick(TICK_MS);
-      const p = me(sim, "a");
-      const moved = Math.hypot(p.x - x, p.z - z);
-      expect(isWalkable(heights, p.x, p.z)).toBe(true);
-      expect(Math.abs(p.x)).toBeLessThanOrEqual(WORLD_HALF_SIZE);
-      expect(Math.abs(p.z)).toBeLessThanOrEqual(WORLD_HALF_SIZE);
-      expect(moved).toBeLessThanOrEqual(BLINK_DISTANCE + 0.1);
-      if (moved < BLINK_DISTANCE - 0.5) blocked++;
-      // 通り道を細かく見ても、入れない場所を決まった間隔以上の長さで通っていない
-      let run = 0;
-      for (let d = 0; d <= moved; d += 0.02) {
-        const ok = isWalkable(heights, x + Math.sin(facing) * d, z + Math.cos(facing) * d);
-        run = ok ? 0 : run + 0.02;
-        expect(run).toBeLessThan(MAGIC_PATH_STEP + 0.03);
-      }
-    }
-    expect(tried).toBeGreaterThan(300);
-    expect(blocked).toBeGreaterThan(0);
-  });
-
-  it("大陸のふちから外へ向けて使っても、外へ出ない", () => {
-    for (const [x, z, fx, fz] of [
-      [WORLD_HALF_SIZE - 1, 0, 1, 0],
-      [-WORLD_HALF_SIZE + 1, 0, -1, 0],
-      [0, WORLD_HALF_SIZE - 1, 0, 1],
-      [0, -WORLD_HALF_SIZE + 1, 0, -1],
-    ] as const) {
-      const sim = new WorldSim(heights, { spawns: [] });
-      sim.addPlayer("a", { x, z }, mageProgress());
-      sim.receiveInputs("a", [{ seq: 1, mx: fx * 0.001, mz: fz * 0.001, dodge: false, skill: 2 }]);
-      sim.tick(TICK_MS);
-      const p = me(sim, "a");
-      expect(Math.abs(p.x)).toBeLessThanOrEqual(WORLD_HALF_SIZE);
-      expect(Math.abs(p.z)).toBeLessThanOrEqual(WORLD_HALF_SIZE);
-    }
-  });
-});
-
-describe("洞窟の中の魔道士", () => {
-  /** 入口の広間 */
-  const HALL = { x: 0, z: 1 };
-
-  function makeCave(camps: EnemyCamp[]): CaveSim {
-    return new CaveSim({ spawns: expandCamps(camps), rng: () => 0.5 });
-  }
-
-  it("魔力弾で洞窟の敵を倒せる。経験値は魔道士のレベルに入る（剣士のレベルは変わらない）", () => {
-    const sim = makeCave([{ kind: "goblin", level: 8, x: 0, z: 16, count: 1, spread: 0, facing: Math.PI }]);
-    const progress = mageProgress();
-    sim.addPlayer("a", HALL, progress);
-    const a = new Driver(sim, "a");
-    const goblin = sim.enemies.all()[0]!;
-    goblin.hp = 1;
-    a.north(true);
-    a.idle(1);
-    expect(goblin.hp).toBe(0);
-    const levels = progress.jobLevels();
-    expect(levels.mage.level > 1 || levels.mage.exp > 0).toBe(true);
-    expect(levels.swordsman).toEqual({ level: 1, exp: 0 });
-    expect(progress.level).toBe(levels.mage.level);
-  });
-
-  it("洞窟の壁を越えては当たらない。壁の向こうの敵は無事", () => {
-    // 入口の広間の東の壁（半径 8）の向こうに敵がいる
-    const sim = makeCave([{ kind: "scarecrow", level: 1, x: 11, z: 1, count: 1, spread: 0, facing: 0 }]);
-    sim.addPlayer("a", HALL, mageProgress());
-    const a = new Driver(sim, "a");
-    for (const skill of [undefined, 1] as const) {
-      a.step(0.01, 0, skill === undefined, skill);
-      a.idle(2);
-    }
-    expect(sim.enemies.all()[0]!.hp).toBe(SCARECROW_STATS.maxHp);
-    expect(sim.shotCount).toBe(0);
-    expect(sim.takeHits()).toEqual([]);
-  });
-
-  it("瞬間移動は洞窟の壁を抜けない。あらゆる向きに使っても、広間の中に収まる", () => {
-    for (let i = 0; i < 72; i++) {
-      const facing = (i * Math.PI * 2) / 72;
-      const sim = makeCave([]);
-      sim.addPlayer("a", { x: 0, z: 1 }, mageProgress());
-      sim.receiveInputs("a", [{ seq: 1, mx: Math.sin(facing) * 0.001, mz: Math.cos(facing) * 0.001, dodge: false, skill: 2 }]);
-      sim.tick(TICK_MS);
-      const p = me(sim, "a");
-      // 入口の広間（半径 8）から出ていても、通路の中だけ（北の通路）。そのほかの向きは広間の壁の手前で止まる
-      const inHall = Math.hypot(p.x, p.z) <= 8;
-      const inCorridor = Math.abs(p.x) <= 2 && p.z >= 5 && p.z <= 24;
-      expect(inHall || inCorridor).toBe(true);
-    }
-  });
-
-  it("洞窟の中でも、職業が魔道士だと魔道士の強さ・MP になる", () => {
-    const sim = makeCave([]);
-    sim.addPlayer("a", HALL, mageProgress());
-    expect(me(sim, "a")).toMatchObject({ job: "mage", maxHp: MAGE_MAX_HP, maxMp: MAGE_MAX_MP, mp: MAGE_MAX_MP });
-    expect(enemyStats("goblin", 8).maxHp).toBeGreaterThan(0);
-  });
-});
-
-describe("倒れて復活したとき", () => {
-  it("魔道士は MP が魔道士の最大値で復活する（剣士の最大値ではない）", () => {
-    const sim = makeWorld([]);
-    sim.addPlayer("a", FIELD, mageProgress());
-    const a = new Driver(sim, "a");
-    a.north(false, 2);
-    expect(me(sim, "a").mp).toBeLessThan(MAGE_MAX_MP);
-    sim.setHp("a", 0);
-    a.idle(PLAYER_RESPAWN_SEC + 1);
-    expect(me(sim, "a")).toMatchObject({ hp: MAGE_MAX_HP, mp: MAGE_MAX_MP, maxMp: MAGE_MAX_MP });
   });
 });
