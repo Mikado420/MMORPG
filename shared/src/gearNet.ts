@@ -1,6 +1,7 @@
 import type { CraftFinishOutcome, CraftStartOutcome, RecipeId } from "./craft.js";
 import type { JobChangeOutcome } from "./jobs.js";
 import type { EquipSave, EquipSlot, JobId, LevelSave } from "./save.js";
+import type { DungeonId } from "./dungeons.js";
 import type { SteleId, WarpFailReason } from "./steles.js";
 
 // 装備・鍛冶・転職・転移の石碑のメッセージ（net.ts の ClientMessage・ServerMessage に含まれる）
@@ -95,6 +96,8 @@ export type JobResultMessage = { type: "jobResult" } & JobChangeOutcome;
 export interface StelesMessage {
   type: "steles";
   known: SteleId[];
+  /** 中ボスを倒した記録（聖域の結界を通れるかに使う。古い server からは付かない） */
+  bosses?: DungeonId[];
   /** 今回新しく触れた石碑（入室したときは付かない） */
   learned?: SteleId;
 }

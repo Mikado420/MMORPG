@@ -1,10 +1,11 @@
-import type { EquipmentView, InventoryEntry, SteleId } from "@mmorpg/shared";
+import type { DungeonId, EquipmentView, InventoryEntry, SteleId } from "@mmorpg/shared";
 import type { PlayerSim } from "./playerSim.js";
 
 /** 石碑の記録の知らせ（本人にだけ送る） */
 export interface SteleUpdate {
   id: string;
   known: SteleId[];
+  bosses: DungeonId[];
   learned?: SteleId;
 }
 
@@ -82,7 +83,7 @@ export class PlayerUpdates {
     const list: SteleUpdate[] = [];
     for (const [id, learned] of this.steles) {
       const sim = this.players.get(id);
-      if (sim) list.push({ id, known: sim.progress.knownSteles(), ...(learned ? { learned } : {}) });
+      if (sim) list.push({ id, known: sim.progress.knownSteles(), bosses: sim.progress.defeatedBosses(), ...(learned ? { learned } : {}) });
     }
     this.steles.clear();
     return list;

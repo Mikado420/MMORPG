@@ -5,6 +5,7 @@ import {
   SIM_TICK_RATE,
   stepMovement,
   type EquipSlot,
+  type WalkableFn,
 } from "@mmorpg/shared";
 import { regenerate, respawn, tickDead } from "./playerVitals.js";
 import { poisonPlayer, tickPoison, useItemOn } from "./playerStatus.js";
@@ -105,7 +106,7 @@ export abstract class RoomSim extends RoomSimBase {
       let steps = sim.queue.length > INPUT_CATCHUP_QUEUE ? 2 : 1;
       while (steps > 0 && sim.tokens >= 1 && sim.queue.length > 0) {
         const input = sim.queue.shift()!;
-        stepMovement(sim.move, input, SIM_DT, this.walkable);
+        stepMovement(sim.move, input, SIM_DT, this.walkableFor(sim));
         sim.move.autoAim = input.aim !== false;
         if (input.skill === 1 || input.skill === 2) this.combat.skill(id, sim, input.skill);
         if (input.attack) this.combat.attack(id, sim);
@@ -121,6 +122,11 @@ export abstract class RoomSim extends RoomSimBase {
       this.updates.inventoryChanged(p.playerId);
       this.pickups.push(p);
     }
+  }
+
+  /** その人の入れない場所の判定（結界など、人によって違う場所がある部屋は作り直す） */
+  protected walkableFor(_sim: PlayerSim): WalkableFn {
+    return this.walkable;
   }
 
   /** ハーピーの声で、動きが sec 秒のあいだ遅くなる（倒れている人は遅くしない。すでに遅いなら長いほうにそろえる） */

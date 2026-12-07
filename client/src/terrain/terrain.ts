@@ -2,7 +2,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { HEIGHTMAP_CELL_M, HEIGHTMAP_SIZE, bridgeDeckHeight, colToWorld, isWalkable, rowToWorld, standHeight, suspensionDeckHeight } from "@mmorpg/shared";
+import { HEIGHTMAP_CELL_M, HEIGHTMAP_SIZE, bridgeDeckHeight, colToWorld, inBarrier, isWalkable, rowToWorld, standHeight, suspensionDeckHeight } from "@mmorpg/shared";
 import type { Ground } from "../ground";
 import { TERRAIN } from "../sceneConfig";
 import { buildChunkData } from "./chunkMesh";
@@ -67,9 +67,12 @@ export class Terrain implements Ground {
     return deck === null ? ground : Math.max(ground, deck);
   }
 
+  /** 聖域の結界が閉じているか（中ボスの記録がない。server から記録が届くまでは閉じている） */
+  barrierClosed = true;
+
   /** その場所に立てるか（server と同じ式） */
   walkable(x: number, z: number): boolean {
-    return isWalkable(this.heights, x, z);
+    return isWalkable(this.heights, x, z) && !(this.barrierClosed && inBarrier(x, z));
   }
 
   /** 毎フレーム呼ぶ。カメラの近くから順に、必要な区画を作り直す */

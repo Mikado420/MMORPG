@@ -8,7 +8,11 @@ import {
   type ShopOutcome,
   PLAZA_X,
   PLAZA_Z,
+  barrierOpen,
+  barrierPushOut,
   isWalkable,
+  withBarrier,
+  type WalkableFn,
   type CraftFinishOutcome,
   type CraftStartOutcome,
   type EnhanceOutcome,
@@ -39,10 +43,13 @@ export class WorldSim extends RoomSim {
   private crafts: CraftSessions;
   private pois: PoiSessions;
   private now: () => number;
+  /** 結界が閉じている人の判定（人ごとに作らず使い回す） */
+  private closedWalkable: WalkableFn;
 
   /** @param heights 地形の高さデータ（入れない場所の判定に使う） */
   constructor(heights: Float32Array, options: WorldSimOptions = {}) {
     super((x, z) => isWalkable(heights, x, z), options, undefined);
+    this.closedWalkable = withBarrier(this.walkable, []);
     this.now = options.now ?? Date.now;
     this.crafts = new CraftSessions(this.now);
     this.pois = new PoiSessions(this.now, this.rng);
@@ -53,7 +60,18 @@ export class WorldSim extends RoomSim {
     return spawnPoint(this.walkable);
   }
 
+  /** 聖域の結界：中ボス3体の記録がない人は、結界の円の中に入れない */
+  protected override walkableFor(sim: PlayerSim): WalkableFn {
+    return barrierOpen(sim.progress.defeatedBosses()) ? this.walkable : this.closedWalkable;
+  }
+
   protected afterPlayerStep(id: string, sim: PlayerSim): void {
+    // 瞬間移動などで結界の中に入り込んだ人は、外へ出す
+    const out = barrierPushOut(sim.move.x, sim.move.z, sim.progress.defeatedBosses());
+    if (out) {
+      sim.move.x = out.x;
+      sim.move.z = out.z;
+    }
     const learned = touchSteles(sim);
     if (learned) this.updates.steleLearned(id, learned);
   }
