@@ -50,6 +50,8 @@ function makeWorld(spots: Array<[number, number]>): WorldSim {
 }
 
 class Driver {
+  /** 攻撃の自動追従（false なら前方だけの補正） */
+  aim = true;
   private seq = 0;
   constructor(
     private sim: RoomSim,
@@ -58,7 +60,7 @@ class Driver {
 
   /** 1回ぶんの入力を送り、1回ぶん計算を進める（mx, mz は向きを決めるだけの小さな値でよい） */
   step(mx = 0, mz = 0, attack = false, skill?: 1 | 2): void {
-    this.sim.receiveInputs(this.id, [{ seq: ++this.seq, mx, mz, dodge: false, attack, skill }]);
+    this.sim.receiveInputs(this.id, [{ seq: ++this.seq, mx, mz, dodge: false, attack, skill, aim: this.aim }]);
     this.sim.tick(TICK_MS);
   }
 
@@ -129,6 +131,7 @@ describe("魔力弾（通常攻撃）", () => {
     const miss = makeWorld([[FIELD.x + 8, FIELD.z + 10]]);
     miss.addPlayer("a", FIELD, mageProgress());
     const m = new Driver(miss, "a");
+    m.aim = false;
     m.north(true);
     m.idle(2);
     expect(enemies(miss)[0]!.hp).toBe(SCARECROW_STATS.maxHp);

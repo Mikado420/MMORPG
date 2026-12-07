@@ -28,6 +28,8 @@ const TICK_MS = SIM_DT * 1000;
 
 /** 入力の seq を数えながら送って進める */
 class Driver {
+  /** 攻撃の自動追従（false なら前方だけの補正） */
+  aim = true;
   private seq = 0;
   constructor(
     private sim: WorldSim,
@@ -36,7 +38,7 @@ class Driver {
 
   /** 1回ぶんの入力を送り、1回ぶん計算を進める */
   step(mx: number, mz: number, attack = false, skill?: 1 | 2): void {
-    this.sim.receiveInputs(this.id, [{ seq: ++this.seq, mx, mz, dodge: false, attack, skill }]);
+    this.sim.receiveInputs(this.id, [{ seq: ++this.seq, mx, mz, dodge: false, attack, skill, aim: this.aim }]);
     this.sim.tick(TICK_MS);
   }
 
@@ -84,8 +86,12 @@ describe("通常攻撃（server の当たり判定とダメージ）", () => {
     const sim = new WorldSim(heights);
     sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 2 });
     sim.addPlayer("b", { x: SCARECROW_X, z: SCARECROW_Z - 10 });
-    new Driver(sim, "a").step(0, -0.01, true); // 南を向く
-    new Driver(sim, "b").step(0, 0.01, true); // 北を向くが遠い
+    const a = new Driver(sim, "a");
+    const b = new Driver(sim, "b");
+    a.aim = false;
+    b.aim = false;
+    a.step(0, -0.01, true); // 南を向く
+    b.step(0, 0.01, true); // 北を向くが遠い
     expect(scarecrowHp(sim)).toBe(SCARECROW_MAX_HP);
     expect(sim.takeHits()).toEqual([]);
   });
@@ -161,5 +167,14 @@ describe("剣士のスキル（server の判定）", () => {
     const me = sim.snapshot()[0]!;
     expect(me.z).toBeGreaterThan(SCARECROW_Z - 4 + 1);
     expect(me.mp).toBeLessThan(SWORDSMAN_MAX_MP);
+  });
+});
+
+describe("攻撃の自動追従（server）", () => {
+  it("入のとき、背を向けていても近くの敵へ向いて当たる", () => {
+    const sim = new WorldSim(heights);
+    sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 2 });
+    new Driver(sim, "a").step(0, -0.01, true);
+    expect(scarecrowHp(sim)).toBe(SCARECROW_MAX_HP - HIT);
   });
 });

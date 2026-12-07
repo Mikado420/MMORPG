@@ -35,8 +35,8 @@ export const TONGUE_LOOK = { height: 0.45, color: "#E87A9A", size: 0.16 } as con
 export const LAKE_AMBIENCE = {
   fogColor: "#DCE8EE",
   skyTop: "#8DB4D6",
-  fogStart: 90,
-  fogEnd: 720,
+  fogStart: 300,
+  fogEnd: 2000,
   skyLightGround: "#86A49A",
   sunColor: "#F2F0E6",
   sunIntensity: 0.85,

@@ -7,8 +7,8 @@ export const SCENE = {
   fogColor: "#D9E8EA",
   groundColor: "#5E8C46",
   groundSize: 2000,
-  fogStart: 220,
-  fogEnd: 1150,
+  fogStart: 600,
+  fogEnd: 3000,
   /** 空からの光（上は青白く、下は草の照り返し）と、朝の低い太陽（暖かい色） */
   skyLight: "#FFFFFF",
   skyLightGround: "#8FA874",
