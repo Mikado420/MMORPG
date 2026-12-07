@@ -1,6 +1,7 @@
 // 入れない場所の判定（client の予測と server で同じ式を使う）
 
 import { MAX_WALK_SLOPE_DEG, WORLD_HALF_SIZE } from "./constants.js";
+import { isDeepWater } from "./rivers.js";
 import { groundHeight, waterLevel } from "./terrain.js";
 
 /** 斜面の角度を求めるとき、前後左右にずらして高さを見る距離（m） */
@@ -19,9 +20,11 @@ export function slopeAngleDeg(data: Float32Array, x: number, z: number): number 
  * - 大陸の外
  * - 海・湖（地面が水面より低い所。水面は waterLevel と同じ）
  * - 急な斜面（MAX_WALK_SLOPE_DEG より急）
+ * - 川の深い所（湖や海に近い下流。浅い所は歩いて渡れる）
  */
 export function isWalkable(data: Float32Array, x: number, z: number): boolean {
   if (!(Math.abs(x) <= WORLD_HALF_SIZE && Math.abs(z) <= WORLD_HALF_SIZE)) return false;
   if (groundHeight(data, x, z) < waterLevel(x, z)) return false;
+  if (isDeepWater(x, z)) return false;
   return slopeAngleDeg(data, x, z) <= MAX_WALK_SLOPE_DEG;
 }
