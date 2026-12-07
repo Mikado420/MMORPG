@@ -1,12 +1,12 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { PLAYER_HEIGHT, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type JobId, type SkillId, type WorldStateView } from "@mmorpg/shared";
+import { PLAYER_HEIGHT, PLAYER_WALK_SPEED, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type JobId, type SkillId, type WorldStateView, isDashing } from "@mmorpg/shared";
 import { SwingEffect } from "./attackFx";
 import { SkillEffects } from "./skillFx";
 import type { Ground } from "./ground";
 import type { MagicFx } from "./magicFx";
-import { createJobColors, createPlayerMesh, layDown, lerpAngle, setPlayerJob, type JobColors } from "./playerMesh";
+import { createPlayerAvatar, lerpAngle, playerLook, type PlayerAvatar } from "./playerMesh";
 
 /** ある時刻に受け取った位置 */
 interface Snapshot {
@@ -21,10 +21,15 @@ interface Snapshot {
   job: JobId;
   /** 倒れているか */
   down: boolean;
+  /** 速さ・同じ方向へ動き続けている時間・回避中か（体の動きに使う） */
+  speed: number;
+  dashTime: number;
+  dodging: boolean;
 }
 
 interface Remote {
   mesh: Mesh;
+  avatar: PlayerAvatar;
   /** 古い順 */
   buf: Snapshot[];
   /** 表示から外れた、ひとつ前の位置（瞬間移動の前の場所に使う） */
@@ -44,14 +49,11 @@ interface Remote {
  */
 export class RemotePlayers {
   private remotes = new Map<string, Remote>();
-  private colors: JobColors;
-
   constructor(
     private scene: Scene,
     private terrain: Ground,
     private magic: MagicFx,
   ) {
-    this.colors = createJobColors(scene, "remote", "remote");
   }
 
   /** サーバーから全員の状態が届いたら呼ぶ（now は performance.now()） */
@@ -60,7 +62,7 @@ export class RemotePlayers {
     state.players.forEach((p, id) => {
       if (id === selfId) return;
       seen.add(id);
-      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing, attackCount: p.attackCount, skillCount: p.skillCount, lastSkill: p.lastSkill, job: p.job, down: p.hp <= 0 };
+      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing, attackCount: p.attackCount, skillCount: p.skillCount, lastSkill: p.lastSkill, job: p.job, down: p.hp <= 0, speed: p.speed, dashTime: p.dashTime, dodging: p.dodgeTimeLeft > 0 };
       const remote = this.remotes.get(id);
       if (!remote) {
         this.remotes.set(id, this.create(id, snap));
@@ -95,26 +97,30 @@ export class RemotePlayers {
       const a = buf[0]!;
       const b = buf[1];
       if (!b || renderT <= a.t) {
-        this.place(mesh, a.x, a.z, a.facing, a.down);
+        this.place(mesh, a.x, a.z, a.facing);
       } else {
         const k = (renderT - a.t) / (b.t - a.t);
-        this.place(mesh, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, lerpAngle(a.facing, b.facing, k), a.down);
+        this.place(mesh, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, lerpAngle(a.facing, b.facing, k));
       }
       if (a.job !== remote.job) {
         remote.job = a.job;
-        setPlayerJob(mesh, a.job, this.colors);
+        remote.avatar.model.setLook(playerLook(a.job, "remote"));
       }
+      const speed = b && renderT > a.t ? a.speed + (b.speed - a.speed) * Math.min(1, (renderT - a.t) / (b.t - a.t)) : a.speed;
+      remote.avatar.anim.update(dt, { speed, dashing: isDashing(a) && speed > PLAYER_WALK_SPEED, dodging: a.dodging || !!b?.dodging, down: a.down });
       // 表示している時点までに攻撃が増えていたら、攻撃の動きを見せる（魔道士は魔力弾）
       const foot = { x: mesh.position.x, y: mesh.position.y - PLAYER_HEIGHT / 2, z: mesh.position.z };
       if (a.attackCount !== remote.shownAttackCount) {
         remote.shownAttackCount = a.attackCount;
         mesh.rotation.y = a.facing;
+        remote.avatar.anim.playAttack(a.job);
         if (a.job === "mage") this.magic.fire("bolt", foot.x, foot.z, a.facing);
         else remote.swing.play(foot.x, foot.y, foot.z, a.facing);
       }
       if (a.skillCount !== remote.shownSkillCount) {
         remote.shownSkillCount = a.skillCount;
         mesh.rotation.y = a.facing;
+        remote.avatar.anim.playSkill(a.job, a.lastSkill);
         if (a.job !== "mage") remote.skillFx.play(a.lastSkill, foot.x, foot.y, foot.z, a.facing);
         else if (a.lastSkill === 1) this.magic.fire("fireball", foot.x, foot.z, a.facing);
         else this.magic.blink(remote.last.x, remote.last.z, a.x, a.z);
@@ -143,20 +149,19 @@ export class RemotePlayers {
   }
 
   private create(id: string, snap: Snapshot): Remote {
-    const mesh = createPlayerMesh(this.scene, `remote-${id}`, this.colors.swordsman);
-    setPlayerJob(mesh, snap.job, this.colors);
+    const avatar = createPlayerAvatar(this.scene, `remote-${id}`, snap.job, "remote");
+    const mesh = avatar.model.root;
     this.place(mesh, snap.x, snap.z, snap.facing);
     const swing = new SwingEffect(this.scene, `remoteSwing-${id}`);
     const skillFx = new SkillEffects(this.scene, `remote-${id}`);
-    return { mesh, buf: [snap], last: snap, job: snap.job, swing, skillFx, shownSkillCount: snap.skillCount, shownAttackCount: snap.attackCount };
+    return { mesh, avatar, buf: [snap], last: snap, job: snap.job, swing, skillFx, shownSkillCount: snap.skillCount, shownAttackCount: snap.attackCount };
   }
 
   /** 位置と向きを決める。高さは地面に合わせる */
-  private place(mesh: Mesh, x: number, z: number, facing: number, down = false): void {
+  private place(mesh: Mesh, x: number, z: number, facing: number): void {
     mesh.position.x = x;
     mesh.position.z = z;
     mesh.position.y = this.terrain.standHeight(x, z) + PLAYER_HEIGHT / 2;
     mesh.rotation.y = facing;
-    layDown(mesh, down);
   }
 }

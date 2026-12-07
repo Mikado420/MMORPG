@@ -12,12 +12,14 @@ import { bakeTemplate, paint } from "../modelKit";
 export class Parts {
   private list: Mesh[] = [];
   private n = 0;
+  /** これから足す部品の高さをずらす量（人の部品を、関節を原点にして並べるときに使う） */
+  offsetY = 0;
 
   constructor(private scene: Scene) {}
 
   private add(m: Mesh, color: string, x: number, y: number, z: number): Mesh {
     paint(m, color);
-    m.position.set(x, y, z);
+    m.position.set(x, y + this.offsetY, z);
     this.list.push(m);
     return m;
   }

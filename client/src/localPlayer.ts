@@ -25,7 +25,7 @@ import { SwingEffect } from "./attackFx";
 import { SkillEffects } from "./skillFx";
 import type { InputState } from "./input";
 import type { MagicFx } from "./magicFx";
-import { createJobColors, createPlayerMesh, layDown, lerpAngle, setPlayerJob, type JobColors } from "./playerMesh";
+import { createPlayerAvatar, lerpAngle, playerLook, type PlayerAvatar } from "./playerMesh";
 import { NET_VIEW } from "./sceneConfig";
 import type { Ground } from "./ground";
 
@@ -49,7 +49,7 @@ export class LocalPlayer {
   private offsetZ = 0;
   private swing: SwingEffect;
   private skillFx: SkillEffects;
-  private colors: JobColors;
+  private avatar: PlayerAvatar;
   /** 今の職業（サーバーから届いた値。つながっていないときは剣士）。攻撃・スキルの動きと見た目が変わる */
   job: JobId = "swordsman";
   /** HP（サーバーから届いた値。つながっていないときは最大値のまま） */
@@ -92,9 +92,8 @@ export class LocalPlayer {
   ) {
     this.cur = createMoveState(start.x, start.z);
     this.prev = createMoveState(start.x, start.z);
-    this.colors = createJobColors(scene, "self", "self");
-    this.mesh = createPlayerMesh(scene, "player", this.colors.swordsman);
-    setPlayerJob(this.mesh, this.job, this.colors);
+    this.avatar = createPlayerAvatar(scene, "player", this.job, "self");
+    this.mesh = this.avatar.model.root;
     this.swing = new SwingEffect(scene, "selfSwing");
     this.skillFx = new SkillEffects(scene, "self");
   }
@@ -152,10 +151,12 @@ export class LocalPlayer {
     const a = this.accumulator / SIM_DT;
     this.mesh.position.x = this.prev.x + (this.cur.x - this.prev.x) * a + this.offsetX;
     this.mesh.position.z = this.prev.z + (this.cur.z - this.prev.z) * a + this.offsetZ;
-    // 地面の高さに沿って歩く（足元の高さ＋カプセルの半分）
+    // 地面の高さに沿って歩く（足元の高さ＋体の半分）
     this.mesh.position.y = this.terrain.standHeight(this.mesh.position.x, this.mesh.position.z) + PLAYER_HEIGHT / 2;
-    layDown(this.mesh, this.hp <= 0);
     this.mesh.rotation.y = lerpAngle(this.prev.facing, this.cur.facing, a);
+    // 実際に進んだ速さで足を運ぶ（壁に当たって止まっているときは足踏みしない）
+    const moved = Math.hypot(this.cur.x - this.prev.x, this.cur.z - this.prev.z) / SIM_DT;
+    this.avatar.anim.update(dt, { speed: Math.min(moved, this.cur.speed), dashing: this.dashing, dodging: this.cur.dodgeTimeLeft > 0, down: this.hp <= 0 });
     this.swing.update(dt);
     this.skillFx.update(dt);
   }
@@ -163,6 +164,7 @@ export class LocalPlayer {
   /** 通常攻撃の動きをすぐ見せる（剣士は斬撃、魔道士は魔力弾） */
   private showAttack(): void {
     const { x, z, facing } = this.cur;
+    this.avatar.anim.playAttack(this.job);
     if (this.job === "mage") this.magic.fire("bolt", x, z, facing);
     else this.swing.play(x, this.terrain.standHeight(x, z), z, facing);
   }
@@ -170,6 +172,7 @@ export class LocalPlayer {
   /** スキルの動きをすぐ見せる（剣士は斬撃、魔道士は火球・瞬間移動。fromX・fromZ は使う前の位置） */
   private showSkill(skill: 1 | 2, fromX: number, fromZ: number): void {
     const { x, z, facing } = this.cur;
+    this.avatar.anim.playSkill(this.job, skill);
     if (this.job !== "mage") this.skillFx.play(skill, x, this.terrain.standHeight(x, z), z, facing);
     else if (skill === 1) this.magic.fire("fireball", x, z, facing);
     else {
@@ -184,7 +187,7 @@ export class LocalPlayer {
   reconcile(server: PlayerStateView): void {
     if (server.job !== this.job) {
       this.job = server.job;
-      setPlayerJob(this.mesh, this.job, this.colors);
+      this.avatar.model.setLook(playerLook(this.job, "self"));
     }
     this.maxMp = server.maxMp;
     this.hp = server.hp;
