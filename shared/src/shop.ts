@@ -41,6 +41,8 @@ export const SELL_PRICES: Record<ItemId, number> = {
   frog_leg: 10,
   catfish_whisker: 24,
   water_essence: 28,
+  ancient_stone: 22,
+  guardian_core: 120,
   herb: 6,
   glow_moss: 12,
   orchard_fruit: 5,

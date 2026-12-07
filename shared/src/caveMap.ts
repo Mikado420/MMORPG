@@ -68,15 +68,29 @@ export function distToSegment(x: number, z: number, ax: number, az: number, bx: 
   return Math.hypot(x - (ax + dx * t), z - (az + dz * t));
 }
 
-/** その場所に立てるか（広間か通路の中で、壁から少し離れている） */
-export function isCaveWalkable(x: number, z: number): boolean {
-  for (const h of CAVE_HALLS) {
+/** 広間と通路でできた地図（D1 の洞窟・D2 の遺跡で同じ形） */
+export interface DungeonMap {
+  halls: readonly CaveHall[];
+  corridors: readonly CaveCorridor[];
+}
+
+/** その地図の上で立てるか（広間か通路の中で、壁から少し離れている） */
+export function mapWalkable(map: DungeonMap, x: number, z: number): boolean {
+  for (const h of map.halls) {
     if (Math.hypot(x - h.x, z - h.z) <= h.r - WALL_MARGIN) return true;
   }
-  for (const c of CAVE_CORRIDORS) {
+  for (const c of map.corridors) {
     if (distToSegment(x, z, c.ax, c.az, c.bx, c.bz) <= c.halfWidth - WALL_MARGIN) return true;
   }
   return false;
+}
+
+/** D1 の洞窟の地図 */
+export const CAVE_MAP: DungeonMap = { halls: CAVE_HALLS, corridors: CAVE_CORRIDORS };
+
+/** その場所に立てるか（広間か通路の中で、壁から少し離れている） */
+export function isCaveWalkable(x: number, z: number): boolean {
+  return mapWalkable(CAVE_MAP, x, z);
 }
 
 /**

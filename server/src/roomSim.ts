@@ -238,8 +238,8 @@ export abstract class RoomSim {
       dt,
       this.targets(),
       this.walkable,
-      (e, p) => {
-        p.hp = this.combat.enemyHit(e, p.id);
+      (e, p, power) => {
+        p.hp = this.combat.enemyHit(e, p.id, power);
       },
       (e, target, amount) => this.combat.enemyHealed(e, target, amount),
       (id, x, z) => this.pullPlayer(id, x, z),

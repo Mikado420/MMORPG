@@ -8,7 +8,7 @@ export function memorySql(): SqlLike & { db: DatabaseSync } {
     db,
     exec(query, ...bindings) {
       const stmt = db.prepare(query);
-      const rows = /^\s*(SELECT|WITH)/i.test(query) ? stmt.all(...bindings) : (stmt.run(...bindings), []);
+      const rows = /^\s*(SELECT|WITH|PRAGMA)/i.test(query) ? stmt.all(...bindings) : (stmt.run(...bindings), []);
       return { toArray: () => rows as Array<Record<string, unknown>> };
     },
   };

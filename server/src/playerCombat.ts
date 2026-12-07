@@ -11,6 +11,7 @@ import {
   enemyExp,
   inBlast,
   isInAttackFan,
+  isWeakPointHit,
   launchShot,
   tryStartJobAttack,
   tryStartJobSkill,
@@ -23,6 +24,7 @@ import {
 } from "@mmorpg/shared";
 import type { Drops } from "./drops.js";
 import type { Enemies, EnemySim } from "./enemies.js";
+import { actOf } from "./enemyAi.js";
 import { markCombat } from "./playerVitals.js";
 import type { PlayerSim } from "./playerSim.js";
 
@@ -52,11 +54,11 @@ export class PlayerCombat {
     private onGold: (id: string) => void = () => {},
   ) {}
 
-  /** 敵の体当たり・突進がプレイヤーに当たった。当たったあとの HP を返す */
-  enemyHit(enemy: EnemySim, playerId: string): number {
+  /** 敵の体当たり・突進がプレイヤーに当たった。当たったあとの HP を返す（power は攻撃力の倍率。なければ敵の決まりの値） */
+  enemyHit(enemy: EnemySim, playerId: string, power = enemy.def.power): number {
     const sim = this.players.get(playerId);
     if (!sim) return 0;
-    let damage = calcDamage(enemy.stats.attack * enemy.def.power, enemy.stats.element, sim.stats);
+    let damage = calcDamage(enemy.stats.attack * power, enemy.stats.element, sim.stats);
     if (sim.blessLeft > 0) damage = Math.max(1, Math.round(damage * BLESS_DAMAGE_TAKEN_MULT));
     sim.hp = Math.max(0, sim.hp - damage);
     markCombat(sim);
@@ -180,13 +182,18 @@ export class PlayerCombat {
     }
   }
 
-  /** プレイヤーの攻撃1回ぶんを敵に当てる。倒したら、アイテムを落とし、経験値を配る */
+  /**
+   * プレイヤーの攻撃1回ぶんを敵に当てる。倒したら、アイテムを落とし、経験値を配る。
+   * 弱点（遺跡の番人の背中）が出ているときに背中側から当てると、ダメージが増える
+   */
   private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element = "none"): void {
     const bless = sim.blessLeft > 0 ? BLESS_ATTACK_MULT : 1;
-    const damage = calcDamage(sim.stats.attack * power * bless, element, enemy.stats);
+    const weak = isWeakPointHit(enemy.def, actOf(enemy), enemy.facing, enemy.x, enemy.z, sim.move.x, sim.move.z);
+    let damage = calcDamage(sim.stats.attack * power * bless, element, enemy.stats);
+    if (weak) damage = Math.round(damage * enemy.def.weakPoint!.mult);
     const killed = this.enemies.damage(enemy, damage, id);
     markCombat(sim);
-    this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp });
+    this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp, ...(weak ? { weak: true as const } : {}) });
     if (!killed) return;
     this.drops.spawn(enemy.x, enemy.z, enemy.def.drops);
     // ダメージを与えた全員に経験値を配る

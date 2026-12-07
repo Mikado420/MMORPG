@@ -16,6 +16,9 @@ import type { SqlLike } from "./playerStore.js";
  *   外に入り直すとき（洞窟が知らないと答える）に、その保存を使って取り戻す。作り直された洞窟には二度と入れない
  *   （入れると、宝箱が開き直って持ち物が増える）。外の部屋は、その洞窟を開いている一覧から外す
  * - 外の部屋が作り直された：預けた印は保存領域に残る。洞窟からの保存・返却は、届くまでやり直す
+ *
+ * 出口から出たときは、どの洞窟から出たか（returned_from）を残し、外の部屋に入るときに、そのダンジョンの入口の前に立つ。
+ * returned_from は C6 で足した列で、それより前に書かれた行にはない（D1 の洞窟から出たものとして読む）
  */
 export class CaveLeases {
   constructor(private sql: SqlLike) {
@@ -26,6 +29,9 @@ export class CaveLeases {
         return_until INTEGER NOT NULL DEFAULT 0
       )`,
     );
+    // 前からある表には、出てきた洞窟の列を足す（足したことがあれば何もしない）
+    const cols = sql.exec("PRAGMA table_info(cave_leases)").toArray();
+    if (!cols.some((c) => c.name === "returned_from")) sql.exec("ALTER TABLE cave_leases ADD COLUMN returned_from TEXT");
   }
 
   /** その合言葉の記録を預けている洞窟（預けていなければ null） */
@@ -50,7 +56,7 @@ export class CaveLeases {
    */
   giveBack(token: string, cave: string, exited: boolean, now: number): boolean {
     if (this.caveOf(token) !== cave) return false;
-    if (exited) this.sql.exec("UPDATE cave_leases SET cave = NULL, return_until = ? WHERE token = ?", now, token);
+    if (exited) this.sql.exec("UPDATE cave_leases SET cave = NULL, return_until = ?, returned_from = ? WHERE token = ?", now, cave, token);
     else this.sql.exec("DELETE FROM cave_leases WHERE token = ?", token);
     return true;
   }
@@ -60,11 +66,15 @@ export class CaveLeases {
     this.sql.exec("DELETE FROM cave_leases WHERE token = ?", token);
   }
 
-  /** 洞窟から出てきたところか（印は1回で消える）。預けている間は false */
-  takeReturn(token: string, now: number, windowMs: number): boolean {
-    const row = this.sql.exec("SELECT cave, return_until FROM cave_leases WHERE token = ?", token).toArray()[0];
-    if (!row || typeof row.cave === "string") return false;
+  /**
+   * 洞窟の出口から出てきたところなら、出てきた洞窟の番号（印は1回で消える）。
+   * そうでなければ null。古い行で番号が残っていなければ ""（D1 の洞窟として扱う）
+   */
+  takeReturn(token: string, now: number, windowMs: number): string | null {
+    const row = this.sql.exec("SELECT cave, return_until, returned_from FROM cave_leases WHERE token = ?", token).toArray()[0];
+    if (!row || typeof row.cave === "string") return null;
     this.sql.exec("DELETE FROM cave_leases WHERE token = ?", token);
-    return typeof row.return_until === "number" && now - row.return_until <= windowMs;
+    if (typeof row.return_until !== "number" || now - row.return_until > windowMs) return null;
+    return typeof row.returned_from === "string" ? row.returned_from : "";
   }
 }

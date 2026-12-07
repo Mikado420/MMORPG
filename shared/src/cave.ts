@@ -44,8 +44,11 @@ export const WORLD_LINK_RETRY_MS = 600;
 /** 洞窟の部屋に WebSocket でつなぐパス（例：wss://xxx.workers.dev/cave?id=洞窟の番号） */
 export const CAVE_PATH = "/cave";
 
-/** 洞窟の番号の形（server が作る UUID） */
-const CAVE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/**
+ * 洞窟の番号の形（server が作る UUID）。D1 の洞窟は UUID だけ（これまでの形）、
+ * ほかのダンジョンは前に「d2-」のようにダンジョンの名前が付く（shared/src/dungeons.ts）
+ */
+const CAVE_ID_PATTERN = /^(d[2-9]-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function isCaveId(v: unknown): v is string {
   return typeof v === "string" && CAVE_ID_PATTERN.test(v);

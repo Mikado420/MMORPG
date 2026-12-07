@@ -74,8 +74,8 @@ export interface AiContext {
   players: readonly AiPlayer[];
   walkable: WalkableFn;
   rng: () => number;
-  /** 体当たり・突進がプレイヤーに当たった */
-  hitPlayer: (enemy: EnemySim, player: AiPlayer) => void;
+  /** 体当たり・突進がプレイヤーに当たった（power は攻撃力の倍率。なければ敵の決まりの値） */
+  hitPlayer: (enemy: EnemySim, player: AiPlayer, power?: number) => void;
   /** 群れの仲間に、同じ相手を狙わせる */
   alertPack: (enemy: EnemySim, playerId: string) => void;
   /** 部屋の敵すべて（回復する仲間を探すのに使う） */

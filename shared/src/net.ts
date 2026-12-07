@@ -122,6 +122,8 @@ export interface HitEvent {
   hp: number;
   /** ダメージではなく回復（呪術師が仲間を回復した）。damage は回復した量 */
   heal?: true;
+  /** 敵の弱点（遺跡の番人の背中）に当たって、ダメージが増えた */
+  weak?: true;
 }
 
 // ---- client → server ----

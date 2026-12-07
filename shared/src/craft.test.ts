@@ -33,11 +33,12 @@ import {
 } from "./index.js";
 
 describe("レシピ", () => {
-  it("レシピは銅の剣・革の防具、風車の丘の素材の2つ、洞窟のレシピ書の2つ。洞窟のものだけ最初は使えず、リングの回数は 3〜5", () => {
-    expect([...RECIPE_IDS].sort()).toEqual(["bone_armor", "copper_sword", "hide_armor", "horn_sword", "leather_armor", "tusk_sword"]);
+  it("レシピは銅の剣・革の防具、風車の丘の素材の2つ、洞窟と遺跡のレシピ書の2つずつ。レシピ書のものだけ最初は使えず、リングの回数は 3〜5", () => {
+    const books = ["horn_sword", "bone_armor", "guardian_staff", "stone_armor"];
+    expect([...RECIPE_IDS].sort()).toEqual([...books, "copper_sword", "hide_armor", "leather_armor", "tusk_sword"].sort());
     for (const id of RECIPE_IDS) {
       const def = RECIPE_DEFS[id];
-      expect(def.starter, id).toBe(id !== "horn_sword" && id !== "bone_armor");
+      expect(def.starter, id).toBe(!books.includes(id));
       expect(def.rings).toBeGreaterThanOrEqual(CRAFT_RINGS_MIN);
       expect(def.rings).toBeLessThanOrEqual(CRAFT_RINGS_MAX);
       expect(EQUIP_DEFS[def.result]).toBeDefined();

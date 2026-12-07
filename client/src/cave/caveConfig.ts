@@ -1,6 +1,30 @@
 // 洞窟の見た目だけに使う数値（ゲームの仕組みに関わる数値は shared/src/caveMap.ts・cave.ts に置く）
 
-export const CAVE_LOOK = {
+/** ダンジョン（洞窟・遺跡）の景色の色と、カメラ */
+export interface DungeonLook {
+  background: string;
+  fogStart: number;
+  fogEnd: number;
+  light: string;
+  lightGround: string;
+  lightIntensity: number;
+  sunIntensity: number;
+  floor: string;
+  corridor: string;
+  rocks: readonly string[];
+  wood: string;
+  flame: string;
+  crystal: readonly string[];
+  exitLight: string;
+  chestWood: string;
+  chestGold: string;
+  cameraBeta: number;
+  cameraDistance: number;
+  /** 壁の岩を置かない広間の番号（遺跡の舟着き場は湖に面している） */
+  openHalls?: readonly number[];
+}
+
+export const CAVE_LOOK: DungeonLook = {
   /** 背景と霧の色（奥が闇に溶ける） */
   background: "#0C0907",
   fogStart: 16,
@@ -24,4 +48,4 @@ export const CAVE_LOOK = {
   /** 見下ろすカメラ（外の大陸より少し上から。壁でキャラが隠れにくく、奥の弓兵も見える） */
   cameraBeta: 1.0,
   cameraDistance: 12,
-} as const;
+};

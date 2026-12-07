@@ -17,6 +17,9 @@ export type ItemId =
   | "frog_leg"
   | "catfish_whisker"
   | "water_essence"
+  // D2 湖底の遺跡（C6）
+  | "ancient_stone"
+  | "guardian_core"
   // 採取・採掘・釣り（C4）
   | "herb"
   | "glow_moss"
@@ -47,6 +50,9 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   frog_leg: "カエルの脚",
   catfish_whisker: "大ナマズのひげ",
   water_essence: "水の精の雫",
+  // D2 湖底の遺跡（C6）
+  ancient_stone: "古代の石片",
+  guardian_core: "番人の核",
   // 採取・採掘・釣り（C4）。回復薬は店で買える消耗品
   herb: "薬草",
   glow_moss: "光苔",

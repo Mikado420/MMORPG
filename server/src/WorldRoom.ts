@@ -1,15 +1,12 @@
 import {
-  CAVE_ENTER_RANGE,
-  CAVE_ENTRANCE_X,
-  CAVE_ENTRANCE_Z,
   CAVE_EVICT_TIMEOUT_MS,
-  CAVE_GROUP_RANGE,
   CAVE_RETURN_WINDOW_MS,
-  CAVE_RETURN_X,
-  CAVE_RETURN_Z,
   CLOSE_CODE_REPLACED,
   CLOSE_CODE_TO_CAVE,
+  DUNGEON_ENTRANCES,
   WORLD_ROOM_MAX_CLIENTS,
+  dungeonOfCaveId,
+  isDungeonId,
   isSaveToken,
   migrateSave,
   type PlayerSave,
@@ -63,7 +60,7 @@ export class WorldRoom extends GameRoom<WorldSim> {
    * - 洞窟に預けている合言葉なら、先に洞窟から記録を返してもらう
    * - 知っている合言葉なら、その記録で入る（同じ合言葉で入っている古い接続は切り、記録を引き継ぐ）
    * - 合言葉がない・知らない合言葉なら、新しい合言葉とはじめての記録を作る
-   * - 洞窟の出口から出てきたところなら、洞窟の入口の前に立つ
+   * - 洞窟の出口から出てきたところなら、そのダンジョンの入口の前（D2 は湖畔の村の桟橋）に立つ
    */
   protected async hello(ws: WebSocket, id: string, rawToken: unknown): Promise<void> {
     let token = isSaveToken(rawToken) ? rawToken : null;
@@ -80,7 +77,8 @@ export class WorldRoom extends GameRoom<WorldSim> {
       console.log(`[WorldRoom] 新しい合言葉を発行 id=${id}`);
     }
     const back = this.leases.takeReturn(token, Date.now(), CAVE_RETURN_WINDOW_MS);
-    this.join(ws, id, token, progress, back ? { x: CAVE_RETURN_X, z: CAVE_RETURN_Z } : undefined);
+    const gate = back === null ? null : DUNGEON_ENTRANCES[dungeonOfCaveId(back)];
+    this.join(ws, id, token, progress, gate ? { x: gate.returnX, z: gate.returnZ } : undefined);
   }
 
   /** 洞窟に預けた記録を返してもらう。洞窟が答えないときは、この部屋に保存してある記録で取り戻す */
@@ -132,7 +130,7 @@ export class WorldRoom extends GameRoom<WorldSim> {
 
   protected route(ws: WebSocket, id: string, msg: RawMessage): void {
     if (msg?.type === "enterCave") {
-      this.enterCave(ws, id);
+      this.enterCave(ws, id, msg.dungeon);
       return;
     }
     if (msg?.type === "issueTransfer") {
@@ -143,22 +141,26 @@ export class WorldRoom extends GameRoom<WorldSim> {
   }
 
   /**
-   * 洞窟の入口で、洞窟に入る。記録を保存してから洞窟に預け、この部屋からは出して接続を切る
-   * （client は洞窟の部屋へつなぎ直す）
+   * ダンジョンの入口（D1 は洞窟の入口、D2 は湖畔の村の船頭のそば）で、ダンジョンに入る。
+   * 記録を保存してから洞窟に預け、この部屋からは出して接続を切る（client は洞窟の部屋へつなぎ直す）
    */
-  private enterCave(ws: WebSocket, id: string): void {
+  private enterCave(ws: WebSocket, id: string, rawDungeon: unknown): void {
     const token = this.tokens.get(id);
     const me = this.sim.stateOf(id);
     if (!token || !me) return;
+    // 付いていなければ D1（前からの client）
+    const dungeon = rawDungeon === undefined ? "d1" : isDungeonId(rawDungeon) ? rawDungeon : null;
+    if (!dungeon) return;
+    const gate = DUNGEON_ENTRANCES[dungeon];
     if (me.hp <= 0) return this.send(ws, { type: "caveEnter", ok: false, reason: "dead" });
-    if (Math.hypot(me.x - CAVE_ENTRANCE_X, me.z - CAVE_ENTRANCE_Z) > CAVE_ENTER_RANGE) {
+    if (Math.hypot(me.x - gate.x, me.z - gate.z) > gate.enterRange) {
       return this.send(ws, { type: "caveEnter", ok: false, reason: "far" });
     }
     const nearby = this.sim
-      .idsNear(CAVE_ENTRANCE_X, CAVE_ENTRANCE_Z, CAVE_GROUP_RANGE)
+      .idsNear(gate.x, gate.z, gate.groupRange)
       .map((i) => this.tokens.get(i))
       .filter((t): t is string => !!t);
-    const cave = this.caves.pick(token, nearby, Date.now());
+    const cave = this.caves.pick(token, nearby, Date.now(), dungeon);
     this.send(ws, { type: "caveEnter", ok: true, cave });
     // 退室で記録を保存してから預ける（このあと、この部屋はその記録を書かない）
     this.kick(ws, id, CLOSE_CODE_TO_CAVE, "to the cave");

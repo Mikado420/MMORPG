@@ -1,7 +1,8 @@
-import { CAVE_JOIN_WINDOW_MS, CAVE_MAX_PLAYERS } from "@mmorpg/shared";
+import { CAVE_JOIN_WINDOW_MS, CAVE_MAX_PLAYERS, caveIdFor, type DungeonId } from "@mmorpg/shared";
 
 /** 開いている洞窟1つぶん */
 interface OpenCave {
+  dungeon: DungeonId;
   /** あとから入ってよい人（開いたとき、入口のそばにいた人）の合言葉 */
   invited: Set<string>;
   /** 入った人の合言葉 */
@@ -19,19 +20,20 @@ export class CaveRegistry {
   constructor(private newId: () => string = () => crypto.randomUUID()) {}
 
   /**
-   * token の人が入る洞窟を決める。招かれている開いた洞窟（満員でない）があればそこ、なければ新しく開く。
+   * token の人が入る、そのダンジョンの洞窟を決める。招かれている開いた洞窟（満員でない）があればそこ、なければ新しく開く。
    * nearby は今入口のそばにいる人の合言葉（新しく開くとき、あとから入ってよい仲間になる）
    */
-  pick(token: string, nearby: readonly string[], now: number): string {
+  pick(token: string, nearby: readonly string[], now: number, dungeon: DungeonId = "d1"): string {
     this.prune(now);
     for (const [id, cave] of this.caves) {
-      if (cave.invited.has(token) && (cave.members.has(token) || cave.members.size < CAVE_MAX_PLAYERS)) {
+      if (cave.dungeon !== dungeon || !cave.invited.has(token)) continue;
+      if (cave.members.has(token) || cave.members.size < CAVE_MAX_PLAYERS) {
         cave.members.add(token);
         return id;
       }
     }
-    const id = this.newId();
-    this.caves.set(id, { invited: new Set([token, ...nearby]), members: new Set([token]), openedAt: now });
+    const id = caveIdFor(dungeon, this.newId());
+    this.caves.set(id, { dungeon, invited: new Set([token, ...nearby]), members: new Set([token]), openedAt: now });
     return id;
   }
 

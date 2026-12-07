@@ -7,7 +7,15 @@ import type { ItemId } from "./items.js";
 import type { CraftId } from "./save.js";
 
 /** レシピの種類 */
-export type RecipeId = "copper_sword" | "leather_armor" | "tusk_sword" | "hide_armor" | "horn_sword" | "bone_armor";
+export type RecipeId =
+  | "copper_sword"
+  | "leather_armor"
+  | "tusk_sword"
+  | "hide_armor"
+  | "horn_sword"
+  | "bone_armor"
+  | "guardian_staff"
+  | "stone_armor";
 
 export interface RecipeDef {
   id: RecipeId;
@@ -60,6 +68,17 @@ export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
     id: "bone_armor", name: "呪骨の鎧", craft: "smithing", result: "bone_armor",
     materials: [{ item: "curse_bone", count: 3 }, { item: "hard_hide", count: 3 }, { item: "old_arrowhead", count: 2 }],
     rings: 4, exp: 30, minLevel: 4, starter: false,
+  },
+  // 湖底の遺跡（C6）。宝箱のレシピ書で覚えるまで使えない
+  guardian_staff: {
+    id: "guardian_staff", name: "番人の核の杖", craft: "smithing", result: "guardian_staff",
+    materials: [{ item: "guardian_core", count: 1 }, { item: "water_essence", count: 3 }, { item: "ancient_stone", count: 2 }],
+    rings: 5, exp: 45, minLevel: 4, starter: false,
+  },
+  stone_armor: {
+    id: "stone_armor", name: "古代石の鎧", craft: "smithing", result: "stone_armor",
+    materials: [{ item: "ancient_stone", count: 5 }, { item: "hard_hide", count: 3 }, { item: "catfish_whisker", count: 2 }],
+    rings: 4, exp: 40, minLevel: 4, starter: false,
   },
 };
 

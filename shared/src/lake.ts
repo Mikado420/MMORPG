@@ -17,6 +17,10 @@ export const LAKE_DOCK_X = colToWorld(144);
 export const LAKE_DOCK_Z = -146;
 export const LAKE_DOCK_LENGTH = 16;
 
+/** 船頭の立つ所（桟橋の陸の端のそば）。ここで話しかけると、舟で湖の小島（D2 湖底の遺跡）へ渡る */
+export const LAKE_FERRY_X = LAKE_DOCK_X + 2.5;
+export const LAKE_FERRY_Z = LAKE_DOCK_Z - 1;
+
 /** 湖の形（地形図の湖の式と同じ。マスの番号） */
 const LAKE_COL = 170;
 const LAKE_ROW = 400;
@@ -137,7 +141,7 @@ export const LAKE_NPCS: readonly NpcDef[] = [
     lines: ["湖の東の森の近くに、きのこが輪になって生えてる所があるの。妖精の輪っていうんだって！", "水の精は宙に浮いてて、きれいだけど怖いんだよ。"],
   },
   {
-    id: "lake_boatman", name: "船頭 ゴウ", role: "boatman", origin: DOCK, dx: 2.5, dz: -1, wander: 0, priority: 0,
-    lines: ["湖の小島には、水に沈んだ古い遺跡がある。", "舟を出せるのは、もう少し支度が整ってからだ。また来てくれ。"],
+    id: "lake_boatman", name: "船頭 ゴウ", role: "boatman", origin: DOCK, dx: LAKE_FERRY_X - LAKE_DOCK_X, dz: LAKE_FERRY_Z - LAKE_DOCK_Z, wander: 0, priority: 0,
+    lines: ["湖の小島には、水に沈んだ古い遺跡がある。奥には石の番人が眠っているそうだ。", "渡るなら舟を出そう。そばにいる仲間も一緒に乗れるぞ。"],
   },
 ];

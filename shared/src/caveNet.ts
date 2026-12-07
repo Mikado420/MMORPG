@@ -1,15 +1,18 @@
 import type { CaveEnterFailReason, CaveLeaveFailReason } from "./cave.js";
 import type { RecipeId } from "./craft.js";
+import type { DungeonId } from "./dungeons.js";
 import type { InventoryEntry } from "./items.js";
 
-// 洞窟（D1 ゴブリンの洞窟）の出入りと、洞窟の中だけで届くメッセージ。
+// 洞窟（D1 ゴブリンの洞窟・D2 湖底の遺跡）の出入りと、洞窟の中だけで届くメッセージ。
 // 洞窟の部屋は外の部屋と別の Durable Object で、client は画面ごと読み込み直してつなぎ直す
 
 // ---- client → server ----
 
-/** 洞窟の入口で、洞窟に入りたいと伝える（入口の近くでだけ受け付ける） */
+/** 洞窟の入口（D2 は湖畔の村の船頭のそば）で、入りたいと伝える（入口の近くでだけ受け付ける） */
 export interface EnterCaveMessage {
   type: "enterCave";
+  /** どのダンジョンか（付いていなければ D1 ゴブリンの洞窟） */
+  dungeon?: DungeonId;
 }
 
 /** 洞窟の出口（族長を倒したあとは、最奥の帰り道の光でも）で、外に出たいと伝える */
@@ -32,6 +35,10 @@ export interface CaveStatusMessage {
   cleared: boolean;
   /** 自分が宝箱を開けたか */
   opened: boolean;
+  /** D2 だけ：仕掛け扉ごとの、開いているか（同じ番号のスイッチが踏まれたら開く） */
+  doors?: boolean[];
+  /** D2 だけ：起動している床の仕掛けの位置（x, z, x, z, …）。消えたら、その場所で仕掛けが作動した */
+  traps?: number[];
 }
 
 /** 宝箱を開けて手に入れたもの（開けた人にだけ届く）。recipe は覚えたレシピ（もう全部覚えていたら付かない） */

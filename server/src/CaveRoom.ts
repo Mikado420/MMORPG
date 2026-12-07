@@ -4,11 +4,13 @@ import {
   CLOSE_CODE_CAVE_DENIED,
   CLOSE_CODE_REPLACED,
   WORLD_ROOM_NAME,
+  dungeonOfCaveId,
   isCaveId,
   isSaveToken,
   type PlayerSave,
 } from "@mmorpg/shared";
-import { CaveSim } from "./caveSim";
+import type { CaveSim } from "./caveSim";
+import { createDungeonSim } from "./dungeonSims";
 import type { RoomEnv } from "./env";
 import { GameRoom, type RawMessage } from "./gameRoom";
 import { PlayerProgress } from "./playerProgress";
@@ -22,7 +24,8 @@ const isOpen = (ws: WebSocket): boolean => ws.readyState === 1;
 const USED_KEY = "used";
 
 /**
- * D1 ゴブリンの洞窟の部屋（入った人たちごとに1つの Durable Object。名前は外の部屋が決めた洞窟の番号）。
+ * ダンジョン（D1 ゴブリンの洞窟・D2 湖底の遺跡）の部屋（入った人たちごとに1つの Durable Object。
+ * 名前は外の部屋が決めた洞窟の番号で、番号の前に付く名前でどのダンジョンかが決まる）。
  * 記録の持ち主は外の部屋（WorldRoom）で、洞窟は入っている間だけ記録を預かる（server/src/caveLeases.ts）：
  * - 入るとき：外の部屋から、この洞窟に預けられた記録を受け取る（預けられていなければ入れない）
  * - 入っている間：変わった記録を外の部屋に送って保存してもらう（自分の保存領域には書かない）
@@ -52,7 +55,7 @@ export class CaveRoom extends GameRoom<CaveSim> {
 
   constructor(ctx: DurableObjectState, env: RoomEnv) {
     super(ctx, env);
-    this.sim = new CaveSim();
+    this.sim = createDungeonSim("d1");
     this.link = new WorldLink(() => env.WORLD_ROOM.get(env.WORLD_ROOM.idFromName(WORLD_ROOM_NAME)));
     ctx.blockConcurrencyWhile(async () => {
       this.lost = (await ctx.storage.get(USED_KEY)) === true;
@@ -67,7 +70,11 @@ export class CaveRoom extends GameRoom<CaveSim> {
   protected override checkRequest(request: Request): Response | null {
     const id = new URL(request.url).searchParams.get("id");
     if (!isCaveId(id) || (this.caveId && this.caveId !== id)) return new Response("洞窟の番号が違います", { status: 400 });
-    this.caveId = id;
+    if (!this.caveId) {
+      this.caveId = id;
+      // はじめの接続で、どのダンジョンかが決まる（まだ誰も入っていないので、作り直してよい）
+      if (this.sim.size === 0) this.sim = createDungeonSim(dungeonOfCaveId(id));
+    }
     return null;
   }
 
@@ -214,7 +221,7 @@ export class CaveRoom extends GameRoom<CaveSim> {
 
   /** 誰もいなくなった洞窟は片付ける：敵・宝箱を作り直し、外の部屋に知らせる（もう誰も後から入れない） */
   protected override onEmpty(): void {
-    this.sim = new CaveSim();
+    this.sim = createDungeonSim(dungeonOfCaveId(this.caveId));
     console.log(`[CaveRoom] 片付けました cave=${this.caveId}`);
     if (this.caveId) this.closing = this.link.closed(this.caveId);
   }

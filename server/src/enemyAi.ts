@@ -1,5 +1,5 @@
 // 敵1体ぶんの動き（うろつく・気づいて追う・構えて体当たり／突進・離れすぎたら戻る）。server だけで使う
-// 飛び道具・回復・手下を呼ぶ・激昂は enemyCaveAi.ts
+// 飛び道具・回復・手下を呼ぶ・激昂は enemyCaveAi.ts、光線の薙ぎ払いは enemyRuinAi.ts
 
 import {
   ENEMY_GIVE_UP_MULT,
@@ -14,6 +14,7 @@ import {
 } from "@mmorpg/shared";
 import { finishHeal, restoreForm, retreat, startShot, stepShot, tickSkills, tryStartHeal } from "./enemyCaveAi.js";
 import { stepPull } from "./enemyLakeAi.js";
+import { startBeam, stepBeam } from "./enemyRuinAi.js";
 import { moveToward } from "./enemyMove.js";
 import type { AiContext, AiPlayer, EnemySim } from "./enemyTypes.js";
 
@@ -68,9 +69,11 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
       return;
     case "windup": {
       const t = targetOf(e, ctx);
-      if (t && !e.healTargetId) e.facing = facingTo(e, t.x, t.z);
+      // 光線は、構えのはじめの向きのまま放つ（構えを見て、横や後ろへ回れば当たらない）
+      if (t && !e.healTargetId && !d.beam) e.facing = facingTo(e, t.x, t.z);
       if (e.timer <= 0 && e.healTargetId) finishHeal(e, ctx);
       else if (e.timer <= 0 && d.shot) startShot(e);
+      else if (e.timer <= 0 && d.beam) startBeam(e);
       else if (e.timer <= 0) {
         // 構えの最後に向きを決めて飛び出す（そのあとは曲がらないので、横へ避けられる）
         e.state = "dash";
@@ -83,6 +86,7 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
     }
     case "dash":
       if (d.shot) stepShot(e, dt, ctx);
+      else if (d.beam) stepBeam(e, dt, ctx);
       else dash(e, dt, ctx);
       return;
     case "recover":

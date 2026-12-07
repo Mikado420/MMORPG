@@ -148,7 +148,7 @@ export class Enemies {
     dt: number,
     players: readonly AiPlayer[],
     walkable: WalkableFn,
-    hitPlayer: (e: EnemySim, p: AiPlayer) => void,
+    hitPlayer: (e: EnemySim, p: AiPlayer, power?: number) => void,
     healed: (e: EnemySim, target: EnemySim, amount: number) => void = () => {},
     movePlayer: (playerId: string, x: number, z: number) => boolean = () => false,
   ): void {

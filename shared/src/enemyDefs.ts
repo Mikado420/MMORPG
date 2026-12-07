@@ -7,9 +7,13 @@ import type { ItemId } from "./items.js";
 import { HILL_ENEMY_DEFS, type HillEnemyKind } from "./hillEnemies.js";
 import { CAVE_ENEMY_DEFS, type CaveEnemyKind } from "./caveEnemies.js";
 import { LAKE_ENEMY_DEFS, type LakeEnemyKind } from "./lakeEnemies.js";
+import { RUIN_ENEMY_DEFS, type RuinEnemyKind } from "./ruinEnemies.js";
 
-/** 敵の種類（風車の丘の敵は hillEnemies.ts、ゴブリンの洞窟の敵は caveEnemies.ts、鏡の湖の敵は lakeEnemies.ts） */
-export type EnemyKind = "scarecrow" | "slime" | "rabbit" | HillEnemyKind | CaveEnemyKind | LakeEnemyKind;
+/**
+ * 敵の種類（風車の丘の敵は hillEnemies.ts、ゴブリンの洞窟の敵は caveEnemies.ts、鏡の湖の敵は lakeEnemies.ts、
+ * 湖底の遺跡の敵は ruinEnemies.ts）
+ */
+export type EnemyKind = "scarecrow" | "slime" | "rabbit" | HillEnemyKind | CaveEnemyKind | LakeEnemyKind | RuinEnemyKind;
 
 /**
  * 敵の今の動き（見た目に使う）
@@ -104,6 +108,22 @@ export interface EnemyDef {
   summon?: { kind: EnemyKind; level: number; count: number; everySec: number; max: number };
   /** 激昂（族長）：HP が hpRatio（割合）以下になると、動きが速く、攻撃が強くなる（倍率）。そのとき手下も呼ぶ */
   enrage?: { hpRatio: number; speedMult: number; windupMult: number; powerMult: number };
+  /**
+   * 光線の薙ぎ払い（遺跡の番人）：体当たりのかわりに、構えの最後の向きを中心に、arcDeg（度）の扇を
+   * 右から左へ dashSec（秒）かけて光線でなぎ払う。光線は体の表面から range（m）まで届き、通った所にいた全員に1回ずつ当たる。
+   * 構えのあいだは向きを変えない（構えを見て、横や後ろへ回れば当たらない）
+   */
+  beam?: { range: number; arcDeg: number };
+  /**
+   * 背中の弱点（遺跡の番人）：攻撃のあとのすき（recover）のあいだだけ背中に弱点が出て、
+   * 背中側 arcDeg（度）の扇の中から当てた攻撃のダメージが mult 倍になる
+   */
+  weakPoint?: { mult: number; arcDeg: number };
+  /**
+   * 床の仕掛け（遺跡の番人）：戦っているあいだ everySec（秒）ごとに、狙える人の足元と、まわりに count か所の
+   * 床の仕掛けを起動する。delaySec（秒）後に、半径 radius（m）の中にいる人に、攻撃力の power 倍で当たる
+   */
+  traps?: { everySec: number; count: number; radius: number; delaySec: number; power: number };
 }
 
 export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
@@ -197,6 +217,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   ...HILL_ENEMY_DEFS,
   ...CAVE_ENEMY_DEFS,
   ...LAKE_ENEMY_DEFS,
+  ...RUIN_ENEMY_DEFS,
 };
 
 /** 体当たり・突進が当たる距離の余裕（m。敵とプレイヤーの体の半径の和に足す） */
