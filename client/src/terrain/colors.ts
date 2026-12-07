@@ -1,8 +1,9 @@
-import { FOREST_VILLAGE_X, FOREST_VILLAGE_Z, LAKE_LEVEL, forestDensity, forestDepth, hillsWeight, lakeWeight, marshWeight } from "@mmorpg/shared";
+import { FOREST_VILLAGE_X, FOREST_VILLAGE_Z, LAKE_LEVEL, forestDensity, forestDepth, gorgeWeight, hillsWeight, lakeWeight, marshWeight } from "@mmorpg/shared";
 import { CITY, ROAD } from "../decor/decorConfig";
 import { cityRatio, roadDistance } from "../decor/layout";
 import { fieldAt } from "../hills/fields";
 import { FOREST_GROUND } from "../forest/forestConfig";
+import { GORGE_GROUND } from "../gorge/gorgeConfig";
 import { CROP_COLORS, HILLS_COLORS } from "../hills/hillsConfig";
 import { LAKE_GROUND } from "../lake/lakeConfig";
 
@@ -32,6 +33,11 @@ const MARSH = hex(LAKE_GROUND.marsh);
 const MUD = hex(LAKE_GROUND.mud);
 const FOREST_FLOOR = hex(FOREST_GROUND.floor);
 const FOREST_DEEP = hex(FOREST_GROUND.deep);
+const GORGE_MOSS = hex(GORGE_GROUND.moss);
+const GORGE_ROCK = hex(GORGE_GROUND.rock);
+const GORGE_WET = hex(GORGE_GROUND.wet);
+/** これより西（m）には霧の渓谷の区間がない（色の計算を省く） */
+const GORGE_WEST_LIMIT = 40;
 /** これより東（m）には湖の区間がない（色の計算を省く） */
 const LAKE_EAST_LIMIT = -60;
 /** これより南（m）には森の区間がない（色の計算を省く） */
@@ -74,6 +80,8 @@ export function groundColor(height: number, normalY: number, x = 0, z = 0): Rgb 
   const brick = 0.5 + 0.5 * Math.sin(x * 0.9) * Math.sin(z * 0.9);
   c = mix(c, mix(COBBLE, COBBLE_DARK, brick * 0.6), city * flat);
   c = mix(c, SNOW, smooth(300, 340, height) * smooth(0.55, 0.85, normalY));
+  // 霧の渓谷は高い所でも雪や白い岩にせず、苔むした緑と岩肌にする（高さによる雪・岩の色を塗り直す）
+  if (x > GORGE_WEST_LIMIT && z > FOREST_SOUTH_LIMIT) c = gorgeGround(c, x, z, height, normalY);
   return c;
 }
 
@@ -120,4 +128,16 @@ function forestGround(c: Rgb, x: number, z: number, height: number): Rgb {
   if (d <= 0) return c;
   c = mix(c, FOREST_FLOOR, 0.82 * d);
   return mix(c, FOREST_DEEP, 0.6 * forestDepth(x, z, height) * d);
+}
+
+/**
+ * 霧の渓谷：草地は青みのある苔の緑に、急な所は苔むした岩の色にし、まだらに湿った色を混ぜる（切り立った岩壁・苔むした岩肌）。
+ * 渓谷らしさが 0 の所では何もしない
+ */
+function gorgeGround(c: Rgb, x: number, z: number, height: number, normalY: number): Rgb {
+  const w = gorgeWeight(x, z, height);
+  if (w <= 0) return c;
+  const wet = 0.5 + 0.5 * Math.sin(x * 0.09 + Math.sin(z * 0.05) * 2) * Math.cos(z * 0.07 - x * 0.03);
+  c = mix(c, mix(GORGE_MOSS, GORGE_WET, wet * 0.7), 0.92 * w);
+  return mix(c, GORGE_ROCK, w * smooth(0.93, 0.72, normalY) * 0.9);
 }

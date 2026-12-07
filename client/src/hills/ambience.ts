@@ -2,8 +2,9 @@ import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import type { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import type { Scene } from "@babylonjs/core/scene";
-import { forestDepth, forestWeight, hillsWeight, lakeWeight } from "@mmorpg/shared";
+import { forestDepth, forestWeight, gorgeWeight, hillsWeight, lakeWeight } from "@mmorpg/shared";
 import { DEEP_FOREST_AMBIENCE, FOREST_AMBIENCE } from "../forest/forestConfig";
+import { BOSS_MIST_AMBIENCE, GORGE_AMBIENCE } from "../gorge/gorgeConfig";
 import { LAKE_AMBIENCE } from "../lake/lakeConfig";
 import { SKY } from "../lighting/lightConfig";
 import { SCENE } from "../sceneConfig";
@@ -50,8 +51,8 @@ function look(c: LookConfig): Look {
   };
 }
 
-/** 区間の重み（x, z と、その場所の地面の高さ） */
-type ZoneWeight = (x: number, z: number, height: number) => number;
+/** 区間の重み（x, z と、その場所の地面の高さ。boss は霧の主のそばの霧の濃さ 0〜1） */
+type ZoneWeight = (x: number, z: number, height: number, boss: number) => number;
 
 /**
  * 草原から混ぜていく区間。順に混ぜるので、重なる所（湖と森の境など）は後ろの区間が勝つ。
@@ -62,16 +63,21 @@ const ZONES: ReadonlyArray<{ weight: ZoneWeight; look: Look }> = [
   { weight: lakeWeight, look: look(LAKE_AMBIENCE) },
   { weight: forestWeight, look: look(FOREST_AMBIENCE) },
   { weight: forestDepth, look: look(DEEP_FOREST_AMBIENCE) },
+  // 霧の渓谷は霧が濃い場所。草原などの霧を弱めたぶん、ここだけ区間の設定で濃くする。霧の主のそばはさらに濃い
+  { weight: gorgeWeight, look: look(GORGE_AMBIENCE) },
+  { weight: (_x, _z, _h, boss) => boss, look: look(BOSS_MIST_AMBIENCE) },
 ];
 
 /**
- * 空・霧・光を、プレイヤーのいる区間（草原・風車の丘・鏡の湖・古樹の森）に合わせてなめらかに混ぜる。
+ * 空・霧・光を、プレイヤーのいる区間（草原・風車の丘・鏡の湖・古樹の森・霧の渓谷）に合わせてなめらかに混ぜる。
  * 境目には幅があり（hillsWeight・lakeWeight・forestWeight）、さらに時間でもゆっくり追いかけるので、急には変わらない
  */
 export class Ambience {
   private weights: number[] = ZONES.map(() => -1);
   private meadow = look(SCENE);
   private cur: Look = look(SCENE);
+  /** 霧の主のそばの霧の濃さ（0〜1。毎フレーム、近くの霧の主までの距離から決めて入れる） */
+  bossMist = 0;
 
   private hemi: HemisphericLight;
   private sun: DirectionalLight;
@@ -106,7 +112,7 @@ export class Ambience {
     let changed = false;
     const h = this.heightAt(x, z);
     ZONES.forEach((zone, i) => {
-      const goal = zone.weight(x, z, h);
+      const goal = zone.weight(x, z, h, this.bossMist);
       const prev = this.weights[i]!;
       const w = prev < 0 ? goal : prev + (goal - prev) * Math.min(1, dt * BLEND_SHARPNESS);
       if (Math.abs(w - prev) < 1e-4) return;

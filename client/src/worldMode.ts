@@ -14,6 +14,7 @@ import { createDecor } from "./decor";
 import { graphicsLevel } from "./graphics";
 import { GrassField } from "./grass/grassField";
 import { createForest } from "./forest";
+import { createGorge } from "./gorge";
 import { createRootEntrance } from "./forest/rootEntrance";
 import { decorQuality } from "./decor/decorConfig";
 import type { GameMode } from "./gameMode";
@@ -65,6 +66,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const hills = createHills(scene, terrain, decorQuality());
   const lake = createLake(scene, terrain, decorQuality());
   const forest = createForest(scene, terrain, decorQuality());
+  const gorge = createGorge(scene, terrain, decorQuality());
   const grass = new GrassField(scene, terrain, graphicsLevel());
   const ambience = new Ambience(scene, (x, z) => terrain.standHeight(x, z));
   const lighting = new WorldLighting(scene, graphicsLevel());
@@ -73,6 +75,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     ...hills.labels,
     ...lake.labels,
     ...forest.labels,
+    ...gorge.labels,
     ...createCaveEntrance(scene, terrain),
     ...createRootEntrance(scene, terrain),
   ];
@@ -102,6 +105,9 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       terrain.prepare(x, z);
       grass.prepare(x, z);
     },
+    setMist(level) {
+      ambience.bossMist = level;
+    },
     update(dt, player, camera) {
       npcs.update(dt, player);
       steles.update(player.x, player.z);
@@ -117,6 +123,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       lighting.update(dt, player.x, terrain.standHeight(player.x, player.z), player.z, ambience);
       lake.mist.update(dt, ambience.lake, player.x, player.z);
       forest.update(player.x, player.z);
+      gorge.update(dt, player.x, player.z);
       terrain.update(camera.x, camera.z);
       grass.update(player.x, player.z);
     },

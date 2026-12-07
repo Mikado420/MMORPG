@@ -26,7 +26,5 @@ export const BRIDGE_VIEW = {
   deckThickness: 0.35,
   railHeight: 1.1,
   /** 吊り橋 */
-  suspensionWidth: 3,
-  suspensionSag: 5,
-  suspensionSegments: 28,
+  suspensionSegments: 36,
 } as const;

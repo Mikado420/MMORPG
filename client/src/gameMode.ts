@@ -21,6 +21,8 @@ export interface GameMode {
   camera?: { beta: number; distance: number; targetHeight?: number };
   /** 最初の描画の前に呼ぶ（キャラのまわりの地形を用意する） */
   prepare?(x: number, z: number): void;
+  /** 霧の主のそばの霧の濃さ（0〜1）を毎フレーム update の前に知らせる（外の大陸だけ使う） */
+  setMist?(level: number): void;
   /** 毎フレーム呼ぶ（カメラを動かしたあと） */
   update(dt: number, player: Vector3, camera: Vector3): void;
   /** 頭の上の名前（NPC・場所の名前）を出す */

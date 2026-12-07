@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { BRIDGES, BRIDGE_DECK_LIFT_M, BRIDGE_LENGTH_M, BRIDGE_WIDTH_M, SUSPENSION_BRIDGE, bridgeEndHeights, colToWorld, rowToWorld } from "@mmorpg/shared";
+import { BRIDGES, BRIDGE_DECK_LIFT_M, BRIDGE_LENGTH_M, BRIDGE_WIDTH_M, SUSPENSION_ENDS, SUSPENSION_WIDTH_M, bridgeEndHeights, suspensionEndHeights, suspensionHeightAt } from "@mmorpg/shared";
 import { bakeTemplate, paint } from "../modelKit";
 import { BRIDGE_VIEW as V } from "../terrain/riverConfig";
 import type { Terrain } from "../terrain/terrain";
@@ -46,29 +46,24 @@ function createBridges(scene: Scene, terrain: Terrain): void {
   });
 }
 
-/** 霧の渓谷にかかる吊り橋（見た目だけ。谷の上でたるむ） */
+/** 霧の渓谷にかかる吊り橋（歩いて渡れる。板の高さは shared の suspensionDeckHeight と同じ式。谷の上でたるむ） */
 function createSuspensionBridge(scene: Scene, terrain: Terrain): void {
-  const p0x = colToWorld(SUSPENSION_BRIDGE.from[0]);
-  const p0z = rowToWorld(SUSPENSION_BRIDGE.from[1]);
-  const p1x = colToWorld(SUSPENSION_BRIDGE.to[0]);
-  const p1z = rowToWorld(SUSPENSION_BRIDGE.to[1]);
-  const y0 = terrain.standHeight(p0x, p0z) + 0.5;
-  const y1 = terrain.standHeight(p1x, p1z) + 0.5;
+  const { from, to } = SUSPENSION_ENDS;
+  const [y0, y1] = suspensionEndHeights(terrain.heights);
   const n = V.suspensionSegments;
-  const at = (t: number): Vector3 =>
-    new Vector3(p0x + (p1x - p0x) * t, y0 + (y1 - y0) * t - V.suspensionSag * 4 * t * (1 - t), p0z + (p1z - p0z) * t);
+  const at = (t: number): Vector3 => new Vector3(from.x + (to.x - from.x) * t, suspensionHeightAt(y0, y1, t), from.z + (to.z - from.z) * t);
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const l = Math.hypot(dx, dz);
   const parts: Mesh[] = [];
   for (let k = 0; k < n; k++) {
     const a = at(k / n);
     const b = at((k + 1) / n);
-    parts.push(beam(scene, `sus-deck${k}`, k % 2 ? V.plank : V.plankDark, a, b, V.suspensionWidth, 0.2));
+    parts.push(beam(scene, `sus-deck${k}`, k % 2 ? V.plank : V.plankDark, a, b, SUSPENSION_WIDTH_M, 0.2));
     for (const side of [-1, 1]) {
-      const edge = (V.suspensionWidth / 2) * side;
+      const edge = (SUSPENSION_WIDTH_M / 2) * side;
       parts.push(beam(scene, `sus-rope${k}-${side}`, V.rope, a, b, 0.12, 0.12, edge, V.railHeight));
       if (k % 4 === 0) {
-        const dx = p1x - p0x;
-        const dz = p1z - p0z;
-        const l = Math.hypot(dx, dz);
         const post = paint(CreateBox(`sus-post${k}-${side}`, { width: 0.12, height: V.railHeight, depth: 0.12 }, scene), V.rope);
         post.position.set(a.x - (dz / l) * edge, a.y + V.railHeight / 2, a.z + (dx / l) * edge);
         parts.push(post);
