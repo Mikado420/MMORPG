@@ -24,6 +24,8 @@ function palette(npc: NpcDef): { robe: string; trim: string; hair: string } {
     case "merchant": return { robe: "#B8553A", trim: "#F2E6C0", hair: "#5A3A22" };
     case "fisher": return { robe: "#3E6A7A", trim: "#E8D8A8", hair: "#3A2A20" };
     case "boatman": return { robe: "#5A4A3A", trim: "#C8B890", hair: "#8A8478" };
+    case "herbalist": return { robe: "#4E7A3E", trim: "#E8E0B0", hair: "#B87A3A" };
+    case "alchemist": return { robe: "#5A3E6E", trim: "#D8C070", hair: "#C8C4CC" };
     default: return { robe: pick(CLOTHES, h), trim: "#F4F0E0", hair: pick(HAIR, h >> 3) };
   }
 }
@@ -65,6 +67,14 @@ export function createNpcMesh(scene: Scene, npc: NpcDef): Mesh {
     p.box("#C8B890", 0.12, 0.12, 0.9, 0, 1.6, 0.35); // あごひげ
     p.cyl("#8A6A48", 0.1, 0.12, 3.2, 0.8, 1.6, 0.1, 5); // 櫂
     p.box("#8A6A48", 0.3, 0.7, 0.08, 0.8, 0.2, 0.1);
+  } else if (npc.role === "herbalist") {
+    p.cyl("#C8B080", 0.6, 0.7, 0.5, -0.6, 0.85, 0.25, 8); // 薬草のかご
+    p.sphere("#5FAE4A", 0.5, -0.6, 1.12, 0.25, 0.6);
+    p.box("#4E7A3E", 0.7, 0.18, 0.7, 0, 2.2, 0); // 頭巾
+  } else if (npc.role === "alchemist") {
+    p.cyl("#3A2A4A", 0, 0.9, 1.1, 0, 2.55, 0, 8); // とがり帽子
+    p.box("#E8E0D0", 0.55, 0.6, 0.12, 0, 1.0, 0.45); // 前掛け
+    p.cyl("#7AE0C8", 0.2, 0.3, 0.4, 0.62, 1.15, 0.35, 8); // 薬びん
   } else if (npc.role === "receptionist") {
     p.box("#E8C85A", 0.22, 0.22, 0.06, 0.25, 1.4, 0.45); // 胸のバッジ
     p.box("#F2E6C0", 0.5, 0.65, 0.05, -0.62, 1.15, 0.35); // 書類

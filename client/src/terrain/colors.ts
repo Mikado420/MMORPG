@@ -1,7 +1,8 @@
-import { LAKE_LEVEL, hillsWeight, lakeWeight, marshWeight } from "@mmorpg/shared";
+import { FOREST_VILLAGE_X, FOREST_VILLAGE_Z, LAKE_LEVEL, forestDensity, forestDepth, hillsWeight, lakeWeight, marshWeight } from "@mmorpg/shared";
 import { CITY, ROAD } from "../decor/decorConfig";
 import { cityRatio, roadDistance } from "../decor/layout";
 import { fieldAt } from "../hills/fields";
+import { FOREST_GROUND } from "../forest/forestConfig";
 import { CROP_COLORS, HILLS_COLORS } from "../hills/hillsConfig";
 import { LAKE_GROUND } from "../lake/lakeConfig";
 
@@ -29,8 +30,12 @@ const CROPS = CROP_COLORS.map(hex);
 const DAMP = hex(LAKE_GROUND.damp);
 const MARSH = hex(LAKE_GROUND.marsh);
 const MUD = hex(LAKE_GROUND.mud);
+const FOREST_FLOOR = hex(FOREST_GROUND.floor);
+const FOREST_DEEP = hex(FOREST_GROUND.deep);
 /** これより東（m）には湖の区間がない（色の計算を省く） */
 const LAKE_EAST_LIMIT = -60;
+/** これより南（m）には森の区間がない（色の計算を省く） */
+const FOREST_SOUTH_LIMIT = -20;
 
 function mix(a: Rgb, b: Rgb, t: number): Rgb {
   const k = Math.min(1, Math.max(0, t));
@@ -54,6 +59,7 @@ export function groundColor(height: number, normalY: number, x = 0, z = 0): Rgb 
   c = mix(c, mix(meadow, FLOWER_TINT, 0.25 * smooth(0.6, 0.9, patch)), 1 - smooth(60, 110, height));
   c = hillsGround(c, x, z, normalY);
   if (x < LAKE_EAST_LIMIT) c = lakeGround(c, x, z);
+  if (z > FOREST_SOUTH_LIMIT) c = forestGround(c, x, z, height);
   c = mix(SEABED, c, smooth(-2, 0, height)); // 海の底
   c = mix(SAND, c, smooth(2, 7, height)); // 浜辺
   if (height > LAKE_LEVEL - 8 && height < LAKE_LEVEL + 2) {
@@ -101,4 +107,17 @@ function lakeGround(c: Rgb, x: number, z: number): Rgb {
   if (m <= 0) return c;
   const puddle = 0.5 + 0.5 * Math.sin(x * 0.11 + Math.sin(z * 0.07) * 3) * Math.cos(z * 0.13 - x * 0.03);
   return mix(c, mix(MARSH, MUD, 0.75 * smooth(0.5, 0.8, puddle)), 0.8 * m);
+}
+
+/**
+ * 古樹の森：木の多い所ほど濃い緑の林床にし、奥はさらに暗い苔の色にする（遠くからも森の広がりが分かるように）。
+ * 木の多さ・奥らしさが 0 の所では何もしない
+ */
+function forestGround(c: Rgb, x: number, z: number, height: number): Rgb {
+  // 森の村の広場は踏み固めた土
+  c = mix(c, DIRT, 0.7 * (1 - smooth(10, 18, Math.hypot(x - FOREST_VILLAGE_X, z - FOREST_VILLAGE_Z))));
+  const d = forestDensity(x, z, height);
+  if (d <= 0) return c;
+  c = mix(c, FOREST_FLOOR, 0.82 * d);
+  return mix(c, FOREST_DEEP, 0.6 * forestDepth(x, z, height) * d);
 }

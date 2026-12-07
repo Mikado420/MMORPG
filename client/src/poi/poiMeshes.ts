@@ -3,6 +3,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { POIS, type ItemId, type PoiDef, type SightLook } from "@mmorpg/shared";
 import type { Terrain } from "../terrain/terrain";
+import { buildForestSight } from "../forest/forestSights";
 import { FAIRY_RING_LOOK } from "../lake/lakeConfig";
 import { Parts } from "../town/parts";
 
@@ -16,8 +17,9 @@ const ITEM_COLOR: Partial<Record<ItemId, string>> = {
   rock_salt: "#E8ECF0",
 };
 
-/** 見どころ1つぶんの部品（足元が原点）。glow は自分で光る部品 */
+/** 見どころ1つぶんの部品（足元が原点）。glow は自分で光る部品。森の見どころは forestSights.ts */
 function buildSight(look: SightLook, p: Parts, glow: Parts): void {
+  if (buildForestSight(look, p, glow)) return;
   switch (look) {
     case "wreck":
       p.box("#5A4030", 9, 2.2, 3.2, 0, 1.4, 0, 0.5, 0.25);

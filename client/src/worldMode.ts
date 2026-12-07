@@ -11,6 +11,7 @@ import {
   type DungeonId,
 } from "@mmorpg/shared";
 import { createDecor } from "./decor";
+import { createForest } from "./forest";
 import { decorQuality } from "./decor/decorConfig";
 import type { GameMode } from "./gameMode";
 import { GatePrompt } from "./gatePrompt";
@@ -44,7 +45,7 @@ const ENTERING: Record<DungeonId, string> = {
 };
 
 /**
- * 外の大陸（第1大陸）：地形・王都・草原・風車の丘・鏡の湖と、鍛冶屋・転移の石碑・洞窟の入口・船頭の渡しの画面。
+ * 外の大陸（第1大陸）：地形・王都・草原・風車の丘・鏡の湖・古樹の森と、鍛冶屋・転移の石碑・洞窟の入口・船頭の渡しの画面。
  * ?lod=0.6 のように付けると、細かく描く範囲を狭くして軽くできる
  */
 export async function createWorldMode(scene: Scene): Promise<GameMode> {
@@ -57,8 +58,15 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   createSteleMeshes(scene, terrain);
   const hills = createHills(scene, terrain, decorQuality());
   const lake = createLake(scene, terrain, decorQuality());
-  const ambience = new Ambience(scene);
-  const labels = [...createTown(scene, terrain, decorQuality()), ...hills.labels, ...lake.labels, ...createCaveEntrance(scene, terrain)];
+  const forest = createForest(scene, terrain, decorQuality());
+  const ambience = new Ambience(scene, (x, z) => terrain.standHeight(x, z));
+  const labels = [
+    ...createTown(scene, terrain, decorQuality()),
+    ...hills.labels,
+    ...lake.labels,
+    ...forest.labels,
+    ...createCaveEntrance(scene, terrain),
+  ];
   const npcs = new NpcView(scene, terrain, labels, decorQuality());
   const steles = new SteleUi();
   const shop = new ShopUi();
@@ -91,6 +99,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       hills.windmills.update(dt);
       ambience.update(dt, player.x, player.z);
       lake.mist.update(dt, ambience.lake, player.x, player.z);
+      forest.update(player.x, player.z);
       terrain.update(camera.x, camera.z);
     },
     showNames: (tags, camera) => npcs.showNames(tags, camera),

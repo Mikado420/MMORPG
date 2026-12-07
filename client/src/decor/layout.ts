@@ -1,4 +1,4 @@
-import { DOCK_PATH } from "@mmorpg/shared";
+import { ANCIENT_TREE_ROAD, DOCK_PATH, FOREST_VILLAGE_Z } from "@mmorpg/shared";
 import { CITY, EAST_ROAD, ROAD, WEST_ROAD } from "./decorConfig";
 
 /** 王都の北門（x=0）から北へのびる街道の中心の x（m）。北門の所では x=0 で、北へ行くほどゆるく蛇行する */
@@ -8,9 +8,13 @@ export function roadX(z: number): number {
   return ROAD.sway * Math.sin(((z - from) / ROAD.wave) * Math.PI * 2) * t;
 }
 
-/** 北の街道の中心線からの横の距離（m）。北門より南（王都の中）は遠い値を返す */
+/**
+ * 北の街道の中心線からの横の距離（m）。北門より南（王都の中）と、森の村より北は遠い値を返す
+ * （森の村から先は、古樹への道 ANCIENT_TREE_ROAD が続く）
+ */
 function northRoadDistance(x: number, z: number): number {
   if (z < CITY.cz + CITY.radiusZ - 6) return 9999;
+  if (z > FOREST_VILLAGE_Z) return Math.hypot(x - roadX(FOREST_VILLAGE_Z), z - FOREST_VILLAGE_Z);
   return Math.abs(x - roadX(z));
 }
 
@@ -44,8 +48,14 @@ function path(pts: ReadonlyArray<readonly [number, number]>): Path {
   return { pts, minX: Math.min(...xs) - m, maxX: Math.max(...xs) + m, minZ: Math.min(...zs) - m, maxZ: Math.max(...zs) + m };
 }
 
-/** 東門から農村への街道、北西の門から湖畔の村への街道、湖畔の村から桟橋への小道 */
-const PATHS: readonly Path[] = [path(EAST_ROAD), path(WEST_ROAD), path(DOCK_PATH)];
+/** 東門から農村への街道、北西の門から湖畔の村への街道、湖畔の村から桟橋への小道、森の村から古樹への道 */
+const PATHS: readonly Path[] = [
+  path(EAST_ROAD),
+  path(WEST_ROAD),
+  path(DOCK_PATH),
+  // 古樹への道は、北の街道の終わり（森の村）からつなぐ
+  path([[roadX(FOREST_VILLAGE_Z), FOREST_VILLAGE_Z], ...ANCIENT_TREE_ROAD.slice(1)]),
+];
 
 /** 街道（北の街道と、折れ線の道）の中心線からの距離（m）。王都の中は遠い値を返す */
 export function roadDistance(x: number, z: number): number {

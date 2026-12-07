@@ -2,7 +2,8 @@ import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import type { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import type { Scene } from "@babylonjs/core/scene";
-import { hillsWeight, lakeWeight } from "@mmorpg/shared";
+import { forestDepth, forestWeight, hillsWeight, lakeWeight } from "@mmorpg/shared";
+import { DEEP_FOREST_AMBIENCE, FOREST_AMBIENCE } from "../forest/forestConfig";
 import { LAKE_AMBIENCE } from "../lake/lakeConfig";
 import { SCENE } from "../sceneConfig";
 import { HILLS_AMBIENCE } from "./hillsConfig";
@@ -18,9 +19,21 @@ interface Look {
   fogStart: number;
   fogEnd: number;
   sunIntensity: number;
+  /** 空からの光の強さ（決まっていない区間は草原と同じ） */
+  hemiIntensity: number;
 }
 
-function look(c: { fogColor: string; skyLightGround: string; sunColor: string; fogStart: number; fogEnd: number; sunIntensity: number }): Look {
+interface LookConfig {
+  fogColor: string;
+  skyLightGround: string;
+  sunColor: string;
+  fogStart: number;
+  fogEnd: number;
+  sunIntensity: number;
+  skyLightIntensity?: number;
+}
+
+function look(c: LookConfig): Look {
   return {
     fog: Color3.FromHexString(c.fogColor),
     ground: Color3.FromHexString(c.skyLightGround),
@@ -28,18 +41,27 @@ function look(c: { fogColor: string; skyLightGround: string; sunColor: string; f
     fogStart: c.fogStart,
     fogEnd: c.fogEnd,
     sunIntensity: c.sunIntensity,
+    hemiIntensity: c.skyLightIntensity ?? SCENE.skyLightIntensity,
   };
 }
 
-/** 草原から混ぜていく区間（重なる所はないので、順に混ぜればよい） */
-const ZONES: ReadonlyArray<{ weight: (x: number, z: number) => number; look: Look }> = [
+/** 区間の重み（x, z と、その場所の地面の高さ） */
+type ZoneWeight = (x: number, z: number, height: number) => number;
+
+/**
+ * 草原から混ぜていく区間。順に混ぜるので、重なる所（湖と森の境など）は後ろの区間が勝つ。
+ * 森の奥は、森の上にさらに重ねて暗くする
+ */
+const ZONES: ReadonlyArray<{ weight: ZoneWeight; look: Look }> = [
   { weight: hillsWeight, look: look(HILLS_AMBIENCE) },
   { weight: lakeWeight, look: look(LAKE_AMBIENCE) },
+  { weight: forestWeight, look: look(FOREST_AMBIENCE) },
+  { weight: forestDepth, look: look(DEEP_FOREST_AMBIENCE) },
 ];
 
 /**
- * 空・霧・光を、プレイヤーのいる区間（草原・風車の丘・鏡の湖）に合わせてなめらかに混ぜる。
- * 境目には幅があり（hillsWeight・lakeWeight）、さらに時間でもゆっくり追いかけるので、急には変わらない
+ * 空・霧・光を、プレイヤーのいる区間（草原・風車の丘・鏡の湖・古樹の森）に合わせてなめらかに混ぜる。
+ * 境目には幅があり（hillsWeight・lakeWeight・forestWeight）、さらに時間でもゆっくり追いかけるので、急には変わらない
  */
 export class Ambience {
   private weights: number[] = ZONES.map(() => -1);
@@ -49,8 +71,11 @@ export class Ambience {
   private hemi: HemisphericLight;
   private sun: DirectionalLight;
 
-  /** scene には、createEmptyScene が作った光（hemi・sun）があること */
-  constructor(private scene: Scene) {
+  /** scene には、createEmptyScene が作った光（hemi・sun）があること。heightAt は地面の高さ（森の重みに使う） */
+  constructor(
+    private scene: Scene,
+    private heightAt: (x: number, z: number) => number,
+  ) {
     this.hemi = scene.getLightByName("hemi") as HemisphericLight;
     this.sun = scene.getLightByName("sun") as DirectionalLight;
   }
@@ -63,8 +88,9 @@ export class Ambience {
   /** 毎フレーム呼ぶ（x, z はプレイヤーの位置） */
   update(dt: number, x: number, z: number): void {
     let changed = false;
+    const h = this.heightAt(x, z);
     ZONES.forEach((zone, i) => {
-      const goal = zone.weight(x, z);
+      const goal = zone.weight(x, z, h);
       const prev = this.weights[i]!;
       const w = prev < 0 ? goal : prev + (goal - prev) * Math.min(1, dt * BLEND_SHARPNESS);
       if (Math.abs(w - prev) < 1e-4) return;
@@ -80,6 +106,7 @@ export class Ambience {
     c.fogStart = m.fogStart;
     c.fogEnd = m.fogEnd;
     c.sunIntensity = m.sunIntensity;
+    c.hemiIntensity = m.hemiIntensity;
     ZONES.forEach((zone, i) => {
       const w = this.weights[i]!;
       if (w <= 0) return;
@@ -90,6 +117,7 @@ export class Ambience {
       c.fogStart += (l.fogStart - c.fogStart) * w;
       c.fogEnd += (l.fogEnd - c.fogEnd) * w;
       c.sunIntensity += (l.sunIntensity - c.sunIntensity) * w;
+      c.hemiIntensity += (l.hemiIntensity - c.hemiIntensity) * w;
     });
     const s = this.scene;
     s.fogColor.copyFrom(c.fog);
@@ -99,5 +127,6 @@ export class Ambience {
     this.hemi.groundColor.copyFrom(c.ground);
     this.sun.diffuse.copyFrom(c.sun);
     this.sun.intensity = c.sunIntensity;
+    this.hemi.intensity = c.hemiIntensity;
   }
 }

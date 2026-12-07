@@ -20,12 +20,12 @@ interface Cloud {
 }
 
 /** 半透明の材質（霧で消えすぎないよう、霧はかけない） */
-function fxMaterial(scene: Scene, name: string, hex: string, add: boolean): StandardMaterial {
+function fxMaterial(scene: Scene, name: string, hex: string, add: boolean, alpha = 0.4): StandardMaterial {
   const mat = new StandardMaterial(name, scene);
   mat.emissiveColor = Color3.FromHexString(hex);
   mat.diffuseColor = Color3.Black();
   mat.disableLighting = true;
-  mat.alpha = 0.4;
+  mat.alpha = alpha;
   if (add) mat.alphaMode = Constants.ALPHA_ADD;
   mat.backFaceCulling = false;
   return mat;
@@ -106,8 +106,8 @@ export class ForestFx {
     return (this.mats ??= {
       warn: fxMaterial(this.scene, "slamWarnMat", F.warnColor, true),
       impact: fxMaterial(this.scene, "slamImpactMat", F.impactColor, false),
-      spore: fxMaterial(this.scene, "sporeMat", F.sporeColor, false),
-      core: fxMaterial(this.scene, "sporeCoreMat", F.sporeCore, true),
+      spore: fxMaterial(this.scene, "sporeMat", F.sporeColor, false, F.sporeAlpha),
+      core: fxMaterial(this.scene, "sporeCoreMat", F.sporeCore, true, F.sporeCoreAlpha),
     });
   }
 

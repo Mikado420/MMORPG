@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { LAKE_NPCS, NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z, npcSpot, pickByQuality, type NpcDef, type ShopId } from "@mmorpg/shared";
+import { FOREST_NPCS, LAKE_NPCS, NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z, npcSpot, pickByQuality, type NpcDef, type ShopId } from "@mmorpg/shared";
 import type { NameTags } from "../nameTags";
 import { lerpAngle } from "../playerMesh";
 import type { Terrain } from "../terrain/terrain";
@@ -30,9 +30,9 @@ interface Npc {
 }
 
 /** 話しかけると店が開く役割と、その店 */
-const SHOP_OF: Partial<Record<NpcDef["role"], ShopId>> = { merchant: "market", fisher: "tackle" };
+const SHOP_OF: Partial<Record<NpcDef["role"], ShopId>> = { merchant: "market", fisher: "tackle", herbalist: "herbalist" };
 
-/** 町・村の人たち（王都と湖畔の村）：表示、まわりの散歩、名前、話しかけ */
+/** 町・村の人たち（王都・湖畔の村・森の村）：表示、まわりの散歩、名前、話しかけ */
 export class NpcView {
   private npcs: Npc[] = [];
   private foot = new Vector3();
@@ -43,7 +43,7 @@ export class NpcView {
   readonly enhance = new EnhanceUi();
   /** 同じ親方の、装備を作る（鍛冶のミニゲーム）の画面。強化の画面と切り替える */
   readonly craft = new CraftUi();
-  /** 市場の商人・釣り具屋に話しかけたとき呼ばれる（店の画面を開く） */
+  /** 市場の商人・釣り具屋・薬草屋に話しかけたとき呼ばれる（店の画面を開く） */
   onShop: (shop: ShopId) => void = () => {};
   /** 転職所の神官に話しかけると開く、転職の画面 */
   readonly job = new JobUi();
@@ -51,7 +51,7 @@ export class NpcView {
   onTalkTo: (role: NpcDef["role"]) => void = () => {};
 
   constructor(scene: Scene, private terrain: Terrain, private labels: TownLabel[], quality: number) {
-    for (const def of [...pickByQuality(NPCS, quality), ...pickByQuality(LAKE_NPCS, quality)]) {
+    for (const def of [...pickByQuality(NPCS, quality), ...pickByQuality(LAKE_NPCS, quality), ...pickByQuality(FOREST_NPCS, quality)]) {
       const { x, z } = npcSpot(def);
       const ox = def.origin?.x ?? PLAZA_X;
       const oz = def.origin?.z ?? PLAZA_Z;
