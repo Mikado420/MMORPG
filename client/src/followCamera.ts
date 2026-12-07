@@ -10,6 +10,8 @@ export class FollowCamera {
   readonly camera: ArcRotateCamera;
   /** 地面にめり込まないときのカメラの距離 */
   private distance: number;
+  /** 注視点の高さ（キャラの足元から） */
+  private targetHeight: number;
 
   /**
    * view で、最初の見下ろす角度と距離を変えられる（洞窟の中は低い天井に合わせて近く）。
@@ -18,27 +20,31 @@ export class FollowCamera {
   constructor(
     scene: Scene,
     start: Vector3,
-    view?: { beta: number; distance: number },
+    view?: { beta: number; distance: number; targetHeight?: number },
     private ground?: Ground,
   ) {
     this.distance = view?.distance ?? CAMERA.distance;
+    this.targetHeight = view?.targetHeight ?? CAMERA.targetHeight;
     this.camera = new ArcRotateCamera(
       "camera",
       -Math.PI / 2,
       view?.beta ?? CAMERA.beta,
       view?.distance ?? CAMERA.distance,
-      start.add(new Vector3(0, CAMERA.targetHeight, 0)),
+      start.add(new Vector3(0, this.targetHeight, 0)),
       scene,
     );
     // 操作は自前で行うので、Babylon 標準の操作は付けない
     this.camera.inputs.clear();
+    this.camera.fov = CAMERA.fov;
   }
 
   get alpha(): number {
     return this.camera.alpha;
   }
 
-  update(dt: number, input: InputState, followPos: Vector3): void {
+  update(dt: number, input: InputState, followPos: Vector3, dashing = false): void {
+    const fovGoal = dashing ? CAMERA.dashFov : CAMERA.fov;
+    this.camera.fov += (fovGoal - this.camera.fov) * (1 - Math.exp(-CAMERA.fovSharpness * dt));
     const drag = input.consumeDrag();
     this.camera.alpha -= drag.x * CAMERA.rotateSpeed;
     this.camera.beta = Math.min(
@@ -46,7 +52,7 @@ export class FollowCamera {
       Math.max(CAMERA.minBeta, this.camera.beta - drag.y * CAMERA.rotateSpeed),
     );
 
-    const goal = new Vector3(followPos.x, followPos.y + CAMERA.targetHeight, followPos.z);
+    const goal = new Vector3(followPos.x, followPos.y + this.targetHeight, followPos.z);
     const t = 1 - Math.exp(-CAMERA.followSharpness * dt);
     // target に代入すると、Babylon はカメラの位置を動かさずに距離と角度を計算し直してしまう
     // （キャラから離れていく）。距離と角度はそのままにして、カメラごと動かす

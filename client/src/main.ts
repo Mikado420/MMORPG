@@ -153,7 +153,7 @@ engine.runRenderLoop(() => {
   remotes.update(now, dt);
   drops.update(dt);
   magic.update(dt);
-  followCamera.update(dt, input, player.position);
+  followCamera.update(dt, input, player.position, player.dashing);
   mode.update(dt, player.position, followCamera.camera.position);
   // 部屋にいる人数（近くにいない人も含む。名前の一覧は全員ぶん届く）
   hud.show(net.status, Math.max(1, net.names.size));

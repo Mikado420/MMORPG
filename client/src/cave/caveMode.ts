@@ -13,7 +13,7 @@ import {
 import { decorQuality } from "../decor/decorConfig";
 import type { GameMode } from "../gameMode";
 import { GatePrompt } from "../gatePrompt";
-import { COMBAT_UI } from "../sceneConfig";
+import { CAMERA, COMBAT_UI } from "../sceneConfig";
 import { moveToRoom } from "../net/roomUrl";
 import { ROOT_LOOK } from "../root/rootConfig";
 import { createRootProps } from "../root/rootProps";
@@ -66,7 +66,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
     },
     start: { x: layout.start.x, z: layout.start.z },
     respawnPlace: text.respawn,
-    camera: { beta: look3d.cameraBeta, distance: look3d.cameraDistance },
+    camera: { beta: look3d.cameraBeta, distance: look3d.cameraDistance, targetHeight: CAMERA.indoorTargetHeight },
     update(dt, player) {
       look.update(dt);
       ruin?.update(dt);

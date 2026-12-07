@@ -18,7 +18,7 @@ export interface GameMode {
   /** 倒れたあとに復活する場所の名前（倒れたときの表示に使う） */
   respawnPlace: string;
   /** カメラの見下ろす角度と距離（なければ外の大陸のまま） */
-  camera?: { beta: number; distance: number };
+  camera?: { beta: number; distance: number; targetHeight?: number };
   /** 最初の描画の前に呼ぶ（キャラのまわりの地形を用意する） */
   prepare?(x: number, z: number): void;
   /** 毎フレーム呼ぶ（カメラを動かしたあと） */

@@ -22,12 +22,19 @@ export const SCENE = {
 
 // カメラ・操作の見た目まわりの数値
 export const CAMERA = {
-  distance: 12,
-  beta: 1.15,
+  distance: 9.5,
+  /** 水平に近い角度（0 で真上から、π/2 で真横）。空と遠くの景色が画面の上半分に入る */
+  beta: 1.4,
   minBeta: 0.3,
   maxBeta: Math.PI / 2 - 0.05,
   /** 注視点の高さ（キャラの足元から） */
-  targetHeight: 1.4,
+  targetHeight: 3.2,
+  /** 洞窟など低い天井の中での注視点の高さ */
+  indoorTargetHeight: 1.4,
+  /** 視野（縦、ラジアン）。ダッシュ中は dashFov まで広げ、広がる・戻る速さは fovSharpness */
+  fov: 0.95,
+  dashFov: 1.08,
+  fovSharpness: 4,
   /** 画面のドラッグ1pxあたりの回転（ラジアン） */
   rotateSpeed: 0.005,
   /** 追従のなめらかさ（大きいほど速く追いつく） */
