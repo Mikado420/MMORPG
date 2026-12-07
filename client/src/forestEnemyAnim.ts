@@ -5,9 +5,9 @@ import { FOREST_ENEMY_ANIM as A } from "./forest/forestConfig";
 /** 茸の形の敵（毒キノコ人・茸の王・王の分身） */
 const SHROOMS: readonly EnemyKind[] = ["poison_shroom", "mushroom_king", "king_clone"];
 
-/** 古樹の森・根の迷宮の敵のうち、独自の動きをするもの（茸の形の敵・樹人。森狼は四つ足の動きを使う） */
+/** 古樹の森・根の迷宮・聖域の敵のうち、独自の動きをするもの（茸の形の敵・樹人・苔の番人。森狼は四つ足の動きを使う） */
 export function isForestEnemy(kind: EnemyKind): boolean {
-  return SHROOMS.includes(kind) || kind === "treant";
+  return SHROOMS.includes(kind) || kind === "treant" || kind === "moss_guardian";
 }
 
 /** 森の敵の動き（animateEnemy から呼ぶ。足元の位置と向きは置いてある）。茸の王は大きいぶん、ゆっくり揺れる */

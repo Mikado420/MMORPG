@@ -201,6 +201,7 @@ export const ENEMY_BAR_HEIGHT: Record<EnemyKind, number> = {
   harpy: 2.2,
   crystal_slime: 1.9,
   mist_lord: 5.4,
+  moss_guardian: 5.4,
 };
 
 /** 敵の動きの見た目（当たり判定には関係しない） */

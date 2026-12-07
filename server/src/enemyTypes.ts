@@ -51,6 +51,8 @@ export interface EnemySim extends CombatTarget {
   healTargetId: string | null;
   /** 回復・手下を呼ぶまでの残り時間（秒） */
   skillTimer: number;
+  /** 苔で回復するぶんのたまり（HP は整数なので、1以上たまったぶんだけ足す） */
+  regenAcc: number;
   /** 岩に化けて待ち伏せしているか（岩トカゲ。正体を現すまで動かない） */
   hidden: boolean;
   /** 激昂しているか */

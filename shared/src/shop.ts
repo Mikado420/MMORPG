@@ -54,6 +54,7 @@ export const SELL_PRICES: Record<ItemId, number> = {
   harpy_feather: 32,
   crystal_shard: 48,
   mist_feather: 220,
+  moss_core: 160,
   herb: 6,
   glow_moss: 12,
   orchard_fruit: 5,

@@ -33,6 +33,8 @@ export type ItemId =
   | "harpy_feather"
   | "crystal_shard"
   | "mist_feather"
+  // 守護獣の聖域（D3）
+  | "moss_core"
   // 採取・採掘・釣り（C4）
   | "herb"
   | "glow_moss"
@@ -80,6 +82,8 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   harpy_feather: "ハーピーの羽根",
   crystal_shard: "魔晶の欠片",
   mist_feather: "霧の羽根",
+  // 守護獣の聖域（D3）
+  moss_core: "古代の核",
   // 採取・採掘・釣り（C4）。回復薬・解毒薬は店で買える消耗品
   herb: "薬草",
   glow_moss: "光苔",

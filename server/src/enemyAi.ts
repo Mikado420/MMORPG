@@ -62,6 +62,13 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
   const d = e.def;
   if (d.aggroRange <= 0 && d.walkSpeed <= 0) return;
   e.timer -= dt;
+  // 苔の番人：苔で少しずつ回復する
+  if (d.regen && e.hp < e.stats.maxHp) {
+    e.regenAcc += e.stats.maxHp * d.regen.ratioPerSec * dt;
+    const n = Math.floor(e.regenAcc);
+    e.regenAcc -= n;
+    e.hp = Math.min(e.stats.maxHp, e.hp + n);
+  }
   tickSkills(e, dt, ctx);
   // 岩に化けているあいだは動かず、近づかれたら正体を現す
   if (e.hidden) {

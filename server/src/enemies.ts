@@ -54,6 +54,7 @@ function createEnemy(s: EnemySpawn, rng: () => number, summoned = false): EnemyS
     pullId: null,
     healTargetId: null,
     skillTimer: def.summon ? def.summon.everySec / 2 : 0,
+    regenAcc: 0,
     hidden: !!def.ambush,
     enraged: false,
     summoned,

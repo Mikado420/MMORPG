@@ -11,10 +11,11 @@ import { RUIN_ENEMY_DEFS, type RuinEnemyKind } from "./ruinEnemies.js";
 import { FOREST_ENEMY_DEFS, type ForestEnemyKind } from "./forestEnemies.js";
 import { ROOT_ENEMY_DEFS, type RootEnemyKind } from "./rootEnemies.js";
 import { GORGE_ENEMY_DEFS, type GorgeEnemyKind } from "./gorgeEnemies.js";
+import { SANCTUARY_ENEMY_DEFS, type SanctuaryEnemyKind } from "./sanctuaryEnemies.js";
 
 /**
  * 敵の種類（風車の丘の敵は hillEnemies.ts、ゴブリンの洞窟の敵は caveEnemies.ts、鏡の湖の敵は lakeEnemies.ts、
- * 湖底の遺跡の敵は ruinEnemies.ts、古樹の森の敵は forestEnemies.ts、古樹の根の迷宮の敵は rootEnemies.ts、霧の渓谷の敵は gorgeEnemies.ts）
+ * 湖底の遺跡の敵は ruinEnemies.ts、古樹の森の敵は forestEnemies.ts、古樹の根の迷宮の敵は rootEnemies.ts、霧の渓谷の敵は gorgeEnemies.ts、守護獣の聖域の敵は sanctuaryEnemies.ts）
  */
 export type EnemyKind =
   | "scarecrow"
@@ -26,7 +27,8 @@ export type EnemyKind =
   | RuinEnemyKind
   | ForestEnemyKind
   | RootEnemyKind
-  | GorgeEnemyKind;
+  | GorgeEnemyKind
+  | SanctuaryEnemyKind;
 
 /**
  * 敵の今の動き（見た目に使う）
@@ -165,6 +167,8 @@ export interface EnemyDef {
   reflect?: { ratio: number; physical: number };
   /** 霧で視界を悪くする（霧の主）：生きているあいだ、半径 radius（m）以内にいる人の画面の霧が濃くなる（見た目だけ） */
   mist?: { radius: number };
+  /** 苔で少しずつ回復する（苔の番人）：生きているあいだ、1秒に最大 HP の ratioPerSec（割合）ずつ回復する */
+  regen?: { ratioPerSec: number };
 }
 
 export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
@@ -262,6 +266,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   ...FOREST_ENEMY_DEFS,
   ...ROOT_ENEMY_DEFS,
   ...GORGE_ENEMY_DEFS,
+  ...SANCTUARY_ENEMY_DEFS,
 };
 
 /** 体当たり・突進が当たる距離の余裕（m。敵とプレイヤーの体の半径の和に足す） */
