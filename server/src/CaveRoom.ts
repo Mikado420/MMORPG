@@ -105,7 +105,19 @@ export class CaveRoom extends GameRoom<CaveSim> {
       void this.leaveCave(ws, id);
       return;
     }
+    if (msg?.type === "issueTransfer") {
+      void this.issueTransfer(ws, id);
+      return;
+    }
     routeCommon(this.sim, id, msg);
+  }
+
+  /** 引き継ぎコードの発行を外の部屋（記録の持ち主）に頼み、本人にだけ知らせる */
+  private async issueTransfer(ws: WebSocket, id: string): Promise<void> {
+    const token = this.tokens.get(id);
+    if (!token || !this.caveId) return;
+    const code = await this.link.issueTransfer(token, this.caveId);
+    this.send(ws, code ? { type: "transferCode", ok: true, code } : { type: "transferCode", ok: false });
   }
 
   /** 出口から外に出る。記録を外の部屋に返し終わってから知らせ、接続を切る */

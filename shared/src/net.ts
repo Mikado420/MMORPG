@@ -7,6 +7,7 @@ import type { InventoryEntry, ItemId } from "./items.js";
 import type { JobChangeOutcome } from "./jobs.js";
 import type { EquipSave, EquipSlot, JobId, LevelSave } from "./save.js";
 import type { SteleId, WarpFailReason } from "./steles.js";
+import type { IssueTransferMessage, TransferCodeMessage } from "./transfer.js";
 
 /** WebSocket で接続するパス（例：wss://xxx.workers.dev/ws） */
 export const WS_PATH = "/ws";
@@ -179,6 +180,7 @@ export interface WarpMessage {
 export type ClientMessage =
   | EnterCaveMessage
   | LeaveCaveMessage
+  | IssueTransferMessage
   | WarpMessage
   | ChangeJobMessage
   | InputMessage
@@ -292,6 +294,7 @@ export interface StelesMessage {
 export type WarpResultMessage = { type: "warpResult" } & ({ ok: true; to: SteleId } | { ok: false; reason: WarpFailReason });
 
 export type ServerMessage =
+  | TransferCodeMessage
   | CaveEnterMessage
   | CaveStatusMessage
   | ChestMessage

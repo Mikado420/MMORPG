@@ -21,6 +21,7 @@ import {
   type PlayerSnapshot,
   type ServerMessage,
   type StelesMessage,
+  type TransferCodeMessage,
   type WarpResultMessage,
 } from "@mmorpg/shared";
 import { createTestHarness, type TestHarness } from "wrangler";
@@ -76,6 +77,8 @@ export class TestClient {
   chest: ChestMessage | null = null;
   caveLeave: CaveLeaveMessage | null = null;
   caveDenied = false;
+  /** 最後に届いた、引き継ぎコードの発行の結果 */
+  transferCode: TransferCodeMessage | null = null;
   /** server が発行した合言葉と、自分の名前 */
   token = "";
   name = "";
@@ -118,6 +121,7 @@ export class TestClient {
       if (msg.type === "chest") this.chest = msg;
       if (msg.type === "caveLeave") this.caveLeave = msg;
       if (msg.type === "caveDenied") this.caveDenied = true;
+      if (msg.type === "transferCode") this.transferCode = msg;
     });
     ws.addEventListener("close", (e) => {
       this.closed = true;
@@ -250,6 +254,11 @@ export class TestClient {
 /** その洞窟の部屋の接続先 */
 export function caveUrl(cave: string): string {
   return `${origin}${CAVE_PATH}?id=${cave}`;
+}
+
+/** Worker の、WebSocket でない受付の URL（引き継ぎの受付など） */
+export function httpUrl(path: string): string {
+  return `${origin.replace(/^ws/, "http")}${path}`;
 }
 
 /** 条件を満たすまで待つ（満たさなければ失敗） */

@@ -32,6 +32,16 @@ export class WorldLink {
     await this.chains.get(token);
   }
 
+  /** 引き継ぎコードを発行してもらう（預け先が違う・届かないときは null） */
+  async issueTransfer(token: string, cave: string): Promise<string | null> {
+    try {
+      return await this.world().caveIssueTransfer(token, cave);
+    } catch (e) {
+      console.error("[CaveRoom] 引き継ぎコードを発行してもらえませんでした", e);
+      return null;
+    }
+  }
+
   /** 洞窟から誰もいなくなったことを知らせる */
   async closed(cave: string): Promise<void> {
     try {

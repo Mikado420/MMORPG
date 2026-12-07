@@ -13,6 +13,7 @@ import {
   isSaveToken,
   migrateSave,
   type PlayerSave,
+  type TransferResult,
 } from "@mmorpg/shared";
 import { CaveLeases } from "./caveLeases";
 import { CaveRegistry } from "./caveRegistry";
@@ -22,6 +23,7 @@ import { PlayerProgress } from "./playerProgress";
 import { PlayerStore } from "./playerStore";
 import { routeMessage } from "./routeMessage";
 import { loadHeights } from "./terrainData";
+import { TransferStore } from "./transferStore";
 import { WorldSim } from "./worldSim";
 
 /** 接続がまだ開いているか */
@@ -42,12 +44,14 @@ export class WorldRoom extends GameRoom<WorldSim> {
   protected readonly maxClients = WORLD_ROOM_MAX_CLIENTS;
   private store: PlayerStore;
   private leases: CaveLeases;
+  private transfers: TransferStore;
   private caves = new CaveRegistry();
 
   constructor(ctx: DurableObjectState, env: RoomEnv) {
     super(ctx, env);
     this.store = new PlayerStore(ctx.storage.sql);
     this.leases = new CaveLeases(ctx.storage.sql);
+    this.transfers = new TransferStore(ctx.storage.sql);
     // 地形を読み込み終わるまで、入室やメッセージの処理を待たせる
     ctx.blockConcurrencyWhile(async () => {
       this.sim = new WorldSim(await loadHeights());
@@ -129,6 +133,10 @@ export class WorldRoom extends GameRoom<WorldSim> {
       this.enterCave(ws, id);
       return;
     }
+    if (msg?.type === "issueTransfer") {
+      void this.issueTransfer(ws, id);
+      return;
+    }
     routeMessage(this.sim, id, msg, (reply) => this.send(ws, reply));
   }
 
@@ -154,6 +162,21 @@ export class WorldRoom extends GameRoom<WorldSim> {
     this.kick(ws, id, CLOSE_CODE_TO_CAVE, "to the cave");
     this.leases.lend(token, cave);
     console.log(`[WorldRoom] 洞窟に入る id=${id} cave=${cave}`);
+  }
+
+  /** 引き継ぎコードを発行して、本人にだけ知らせる（前のコードは使えなくなる） */
+  private async issueTransfer(ws: WebSocket, id: string): Promise<void> {
+    const token = this.tokens.get(id);
+    if (!token) return;
+    const code = await this.transfers.issue(token);
+    this.send(ws, { type: "transferCode", ok: true, code });
+  }
+
+  // ---- Worker の入口から呼ばれる（Durable Object の RPC） ----
+
+  /** 引き継ぎコードから合言葉を探す（source は接続元。間違えた回数を数える） */
+  redeemTransfer(code: unknown, source: string): Promise<TransferResult> {
+    return this.transfers.redeem(code, source);
   }
 
   protected saveProgress(_id: string, token: string, progress: PlayerProgress): void {
@@ -189,6 +212,12 @@ export class WorldRoom extends GameRoom<WorldSim> {
     const clean = migrateSave(save);
     if (clean) this.store.save(token, clean);
     return this.leases.giveBack(token, cave, exited, Date.now());
+  }
+
+  /** 洞窟の中で、引き継ぎコードを発行する（その洞窟に預けていなければ null） */
+  async caveIssueTransfer(token: string, cave: string): Promise<string | null> {
+    if (!isSaveToken(token) || this.leases.caveOf(token) !== cave) return null;
+    return this.transfers.issue(token);
   }
 
   /** 洞窟から誰もいなくなり、片付けられた（もう後から入れない） */
