@@ -12,6 +12,7 @@ import {
 } from "@mmorpg/shared";
 import { createDecor } from "./decor";
 import { createForest } from "./forest";
+import { createRootEntrance } from "./forest/rootEntrance";
 import { decorQuality } from "./decor/decorConfig";
 import type { GameMode } from "./gameMode";
 import { GatePrompt } from "./gatePrompt";
@@ -46,7 +47,8 @@ const ENTERING: Record<DungeonId, string> = {
 };
 
 /**
- * 外の大陸（第1大陸）：地形・王都・草原・風車の丘・鏡の湖・古樹の森と、鍛冶屋・転移の石碑・洞窟の入口・船頭の渡しの画面。
+ * 外の大陸（第1大陸）：地形・王都・草原・風車の丘・鏡の湖・古樹の森と、鍛冶屋・転移の石碑・洞窟の入口・船頭の渡し・
+ * 古樹の根の迷宮の入口の画面。
  * ?lod=0.6 のように付けると、細かく描く範囲を狭くして軽くできる
  */
 export async function createWorldMode(scene: Scene): Promise<GameMode> {
@@ -67,6 +69,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     ...lake.labels,
     ...forest.labels,
     ...createCaveEntrance(scene, terrain),
+    ...createRootEntrance(scene, terrain),
   ];
   const npcs = new NpcView(scene, terrain, labels, decorQuality());
   const steles = new SteleUi();
@@ -74,6 +77,9 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const poiUi = new PoiUi(new PoiMeshes(scene, terrain), shop);
   npcs.onShop = (id) => shop.open(id);
   const gate = new GatePrompt("ゴブリンの洞窟に入る", "洞窟に入る");
+  // 古樹の根元の、根の迷宮の入口
+  const roots = DUNGEON_ENTRANCES.d3;
+  const rootGate = new GatePrompt("古樹の根の迷宮に入る", "迷宮に入る");
   // 船頭の渡し：船頭に話しかけると、そばにいるあいだ「小島へ渡る」が出る
   const ferry = DUNGEON_ENTRANCES.d2;
   const ferryGate = new GatePrompt("舟で湖の小島へ渡る", "小島へ渡る", true);
@@ -95,6 +101,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       shop.update(player.x, player.z);
       const near = Math.hypot(player.x - CAVE_ENTRANCE_X, player.z - CAVE_ENTRANCE_Z) <= CAVE_ENTER_RANGE;
       gate.update(online && near);
+      rootGate.update(online && Math.hypot(player.x - roots.x, player.z - roots.z) <= roots.enterRange);
       if (Math.hypot(player.x - ferry.x, player.z - ferry.z) > ferry.enterRange) ferryOffered = false;
       ferryGate.update(online && ferryOffered);
       hills.windmills.update(dt);
@@ -133,14 +140,14 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       let entering: DungeonId = "d1";
       gate.onUse = () => net.enterCave((entering = "d1"));
       ferryGate.onUse = () => net.enterCave((entering = "d2"));
+      rootGate.onUse = () => net.enterCave((entering = "d3"));
       net.onCaveEnter = (r) => {
         if (r.ok) {
           notices.show(ENTERING[entering], true);
           moveToRoom(r.cave);
           return;
         }
-        gate.setBusy(false);
-        ferryGate.setBusy(false);
+        for (const g of [gate, ferryGate, rootGate]) g.setBusy(false);
         notices.show(ENTER_FAIL[r.reason] ?? "入れませんでした");
       };
     },
@@ -159,8 +166,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       online = status === "online";
       poiUi.setOnline(online);
       if (status === "moving") return;
-      gate.setBusy(false);
-      ferryGate.setBusy(false);
+      for (const g of [gate, ferryGate, rootGate]) g.setBusy(false);
       if (!online) {
         npcs.enhance.hide();
         npcs.craft.hide();

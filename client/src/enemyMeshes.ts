@@ -10,6 +10,7 @@ import { buildGoblinArcher, buildGoblinChief, buildGoblinShaman } from "./caveEn
 import { buildGiantCatfish, buildLakeFrog, buildWaterSpirit } from "./lakeEnemyMeshes";
 import { buildRuinGolem, buildRuinGuardian } from "./ruinEnemyMeshes";
 import { buildForestWolf, buildPoisonShroom, buildTreant } from "./forestEnemyMeshes";
+import { buildKingClone, buildMushroomKing } from "./rootEnemyMeshes";
 import { createScarecrowMesh } from "./scarecrowMesh";
 import { ENEMY_LOOK } from "./sceneConfig";
 
@@ -80,6 +81,8 @@ const BUILDERS: Record<Exclude<EnemyKind, "scarecrow">, (scene: Scene) => Mesh> 
   forest_wolf: buildForestWolf,
   poison_shroom: buildPoisonShroom,
   treant: buildTreant,
+  mushroom_king: buildMushroomKing,
+  king_clone: buildKingClone,
 };
 
 /** 敵の見た目を1体ぶん作る。足元が y=0、前が +z になる */

@@ -197,6 +197,8 @@ export const ENEMY_BAR_HEIGHT: Record<EnemyKind, number> = {
   forest_wolf: 1.8,
   poison_shroom: 2.3,
   treant: 5.6,
+  mushroom_king: 4.6,
+  king_clone: 3.4,
 };
 
 /** 敵の動きの見た目（当たり判定には関係しない） */

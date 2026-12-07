@@ -7,7 +7,7 @@ import { bakeTemplate, paint } from "./modelKit";
 
 // 古樹の森の敵の見た目（森狼・毒キノコ人・樹人）。どれも足元が y=0、前が +z
 
-function cyl(scene: Scene, color: string, dTop: number, dBottom: number, h: number, x: number, y: number, z: number, rx = 0, rz = 0): Mesh {
+export function cyl(scene: Scene, color: string, dTop: number, dBottom: number, h: number, x: number, y: number, z: number, rx = 0, rz = 0): Mesh {
   const m = paint(CreateCylinder(`fc-${color}-${h}`, { height: h, diameterTop: dTop, diameterBottom: dBottom, tessellation: 7 }, scene), color);
   m.position.set(x, y, z);
   m.rotation.set(rx, 0, rz);

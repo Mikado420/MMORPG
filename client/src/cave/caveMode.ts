@@ -15,6 +15,8 @@ import type { GameMode } from "../gameMode";
 import { GatePrompt } from "../gatePrompt";
 import { COMBAT_UI } from "../sceneConfig";
 import { moveToRoom } from "../net/roomUrl";
+import { ROOT_LOOK } from "../root/rootConfig";
+import { createRootProps } from "../root/rootProps";
 import { RUIN_LOOK } from "../ruin/ruinConfig";
 import { createRuinProps } from "../ruin/ruinProps";
 import { CAVE_LOOK } from "./caveConfig";
@@ -24,17 +26,23 @@ import { createCaveScene } from "./caveScene";
 /** 名前を出す高さ（床から、m）。NameTags は足元の位置に、頭の上の高さを足して出す */
 const label = (p: { x: number; z: number }, y: number) => new Vector3(p.x, y - COMBAT_UI.nameTagHeight, p.z);
 
+/** ダンジョンごとの景色の色とカメラ */
+const LOOKS = { d1: CAVE_LOOK, d2: RUIN_LOOK, d3: ROOT_LOOK } as const;
+
 /**
- * ダンジョン（ゴブリンの洞窟・湖底の遺跡）の中（入った人たちだけの部屋）。床は平らで、入れる場所は server と同じ式。
+ * ダンジョン（ゴブリンの洞窟・湖底の遺跡・古樹の根の迷宮）の中（入った人たちだけの部屋）。床は平らで、入れる場所は server と同じ式。
  * 出口（中ボスを倒したあとは最奥の帰り道の光でも）のそばで外に出られる。
  * 出ると記録は外の部屋に返され、外の大陸の画面（入口の前）へ移る。
- * 遺跡では、仕掛け扉（閉じている扉の中には入れない）と床の仕掛けも、届いた様子に合わせて出す
+ * 遺跡では、仕掛け扉（閉じている扉の中には入れない）と床の仕掛けも、根の迷宮では茸の王の胞子撒きの印も、
+ * 届いた様子に合わせて出す
  */
 export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
   const layout = DUNGEON_LAYOUTS[dungeon];
   const text = DUNGEON_TEXT[dungeon];
-  const look = createCaveScene(scene, decorQuality(), layout, dungeon === "d2" ? RUIN_LOOK : CAVE_LOOK);
+  const look3d = LOOKS[dungeon];
+  const look = createCaveScene(scene, decorQuality(), layout, look3d);
   const ruin = dungeon === "d2" ? createRuinProps(scene) : null;
+  const root = dungeon === "d3" ? createRootProps(scene, decorQuality()) : null;
   const doors = closedRuinDoors();
   const gate = new GatePrompt(...text.gate);
   const status = document.createElement("div");
@@ -50,7 +58,6 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
   const exitTag = label(layout.exit, 3);
   const bossExitTag = label(layout.bossExit, 3);
   const chestTag = label(layout.chest, 1.8);
-  const look3d = dungeon === "d2" ? RUIN_LOOK : CAVE_LOOK;
 
   return {
     ground: {
@@ -63,6 +70,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
     update(dt, player) {
       look.update(dt);
       ruin?.update(dt);
+      root?.update(dt);
       const nearExit = Math.hypot(player.x - layout.exit.x, player.z - layout.exit.z) <= CAVE_EXIT_RANGE;
       const nearBossExit = cleared && Math.hypot(player.x - layout.bossExit.x, player.z - layout.bossExit.z) <= CAVE_EXIT_RANGE;
       gate.update(online && (nearExit || nearBossExit));
@@ -100,7 +108,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
           s.doors.forEach((o, i) => (doors[i] = o));
           ruin.setDoors(doors);
         }
-        if (ruin && s.traps) ruin.setTraps(s.traps);
+        if (s.traps) (ruin ?? root)?.setTraps(s.traps);
         showStatus();
       };
       net.onChest = (c) => {
