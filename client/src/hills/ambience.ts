@@ -2,10 +2,11 @@ import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import type { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import type { Scene } from "@babylonjs/core/scene";
-import { forestDepth, forestWeight, gorgeWeight, hillsWeight, lakeWeight } from "@mmorpg/shared";
+import { forestDepth, forestWeight, gorgeWeight, hillsWeight, lakeWeight, sanctuaryWeight } from "@mmorpg/shared";
 import { DEEP_FOREST_AMBIENCE, FOREST_AMBIENCE } from "../forest/forestConfig";
 import { BOSS_MIST_AMBIENCE, GORGE_AMBIENCE } from "../gorge/gorgeConfig";
 import { LAKE_AMBIENCE } from "../lake/lakeConfig";
+import { SANCTUARY_AMBIENCE } from "../sanctuary/sanctuaryConfig";
 import { SKY } from "../lighting/lightConfig";
 import { SCENE } from "../sceneConfig";
 import { HILLS_AMBIENCE } from "./hillsConfig";
@@ -66,10 +67,12 @@ const ZONES: ReadonlyArray<{ weight: ZoneWeight; look: Look }> = [
   // 霧の渓谷は霧が濃い場所。草原などの霧を弱めたぶん、ここだけ区間の設定で濃くする。霧の主のそばはさらに濃い
   { weight: gorgeWeight, look: look(GORGE_AMBIENCE) },
   { weight: (_x, _z, _h, boss) => boss, look: look(BOSS_MIST_AMBIENCE) },
+  // 守護獣の聖域：結界をくぐると、青緑の色合いのやわらかい光に変わる
+  { weight: sanctuaryWeight, look: look(SANCTUARY_AMBIENCE) },
 ];
 
 /**
- * 空・霧・光を、プレイヤーのいる区間（草原・風車の丘・鏡の湖・古樹の森・霧の渓谷）に合わせてなめらかに混ぜる。
+ * 空・霧・光を、プレイヤーのいる区間（草原・風車の丘・鏡の湖・古樹の森・霧の渓谷・守護獣の聖域）に合わせてなめらかに混ぜる。
  * 境目には幅があり（hillsWeight・lakeWeight・forestWeight）、さらに時間でもゆっくり追いかけるので、急には変わらない
  */
 export class Ambience {

@@ -1,4 +1,4 @@
-import { FOREST_VILLAGE_X, FOREST_VILLAGE_Z, LAKE_LEVEL, forestDensity, forestDepth, gorgeWeight, hillsWeight, lakeWeight, marshWeight } from "@mmorpg/shared";
+import { FOREST_VILLAGE_X, FOREST_VILLAGE_Z, LAKE_LEVEL, forestDensity, forestDepth, gorgeWeight, hillsWeight, lakeWeight, marshWeight, sanctuaryWeight } from "@mmorpg/shared";
 import { CITY, ROAD } from "../decor/decorConfig";
 import { cityRatio, roadDistance } from "../decor/layout";
 import { fieldAt } from "../hills/fields";
@@ -6,6 +6,7 @@ import { FOREST_GROUND } from "../forest/forestConfig";
 import { GORGE_GROUND } from "../gorge/gorgeConfig";
 import { CROP_COLORS, HILLS_COLORS } from "../hills/hillsConfig";
 import { LAKE_GROUND } from "../lake/lakeConfig";
+import { SANCTUARY_GROUND } from "../sanctuary/sanctuaryConfig";
 
 type Rgb = readonly [number, number, number];
 
@@ -36,6 +37,12 @@ const FOREST_DEEP = hex(FOREST_GROUND.deep);
 const GORGE_MOSS = hex(GORGE_GROUND.moss);
 const GORGE_ROCK = hex(GORGE_GROUND.rock);
 const GORGE_WET = hex(GORGE_GROUND.wet);
+const SANCT_MOSS = hex(SANCTUARY_GROUND.moss);
+const SANCT_LIGHT = hex(SANCTUARY_GROUND.mossLight);
+const SANCT_ROCK = hex(SANCTUARY_GROUND.rock);
+/** これより東（m）・南には守護獣の聖域の区間がない（色の計算を省く） */
+const SANCT_EAST_LIMIT = -500;
+const SANCT_SOUTH_LIMIT = 380;
 /** これより西（m）には霧の渓谷の区間がない（色の計算を省く） */
 const GORGE_WEST_LIMIT = 40;
 /** これより東（m）には湖の区間がない（色の計算を省く） */
@@ -82,6 +89,7 @@ export function groundColor(height: number, normalY: number, x = 0, z = 0): Rgb 
   c = mix(c, SNOW, smooth(300, 340, height) * smooth(0.55, 0.85, normalY));
   // 霧の渓谷は高い所でも雪や白い岩にせず、苔むした緑と岩肌にする（高さによる雪・岩の色を塗り直す）
   if (x > GORGE_WEST_LIMIT && z > FOREST_SOUTH_LIMIT) c = gorgeGround(c, x, z, height, normalY);
+  if (x < SANCT_EAST_LIMIT && z > SANCT_SOUTH_LIMIT) c = sanctuaryGround(c, x, z, height, normalY);
   return c;
 }
 
@@ -140,4 +148,16 @@ function gorgeGround(c: Rgb, x: number, z: number, height: number, normalY: numb
   const wet = 0.5 + 0.5 * Math.sin(x * 0.09 + Math.sin(z * 0.05) * 2) * Math.cos(z * 0.07 - x * 0.03);
   c = mix(c, mix(GORGE_MOSS, GORGE_WET, wet * 0.7), 0.92 * w);
   return mix(c, GORGE_ROCK, w * smooth(0.93, 0.72, normalY) * 0.9);
+}
+
+/**
+ * 守護獣の聖域：地面を光る苔の青緑にし（まだらに明るい所を混ぜる）、急な所は苔むした青灰色の岩にする。
+ * 聖域らしさが 0 の所では何もしない（高さによる岩・雪の色を塗り直す）
+ */
+function sanctuaryGround(c: Rgb, x: number, z: number, height: number, normalY: number): Rgb {
+  const w = sanctuaryWeight(x, z, height);
+  if (w <= 0) return c;
+  const glow = 0.5 + 0.5 * Math.sin(x * 0.13 + Math.sin(z * 0.08) * 2.5) * Math.cos(z * 0.11 - x * 0.04);
+  c = mix(c, mix(SANCT_MOSS, SANCT_LIGHT, glow * 0.8), 0.9 * w);
+  return mix(c, SANCT_ROCK, w * smooth(0.93, 0.72, normalY) * 0.85);
 }
