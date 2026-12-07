@@ -67,6 +67,8 @@ export interface MoveState {
   autoAim: boolean;
   /** 動きが遅くなっている残り時間（秒。ハーピーの声）。0 なら遅くなっていない。遅いあいだ、歩く・ダッシュの速さは SLOW_SPEED_MULT 倍 */
   slowLeft: number;
+  /** 蔦に拘束されている残り時間（秒。森の守護獣）。0 なら動ける。拘束中は歩く・回避・攻撃・スキルができない。減らすのは server */
+  holdLeft: number;
 }
 
 /** 移動の計算1回ぶんの入力 */
@@ -100,6 +102,7 @@ export function createMoveState(x = 0, z = 0, mp = SWORDSMAN_MAX_MP): MoveState 
     dashTime: 0,
     autoAim: true,
     slowLeft: 0,
+    holdLeft: 0,
   };
 }
 
@@ -113,7 +116,10 @@ export function cancelDash(state: Pick<MoveState, "dashTime">): void {
   state.dashTime = 0;
 }
 
-export function copyMoveState(from: Omit<MoveState, "autoAim" | "slowLeft"> & { autoAim?: boolean; slowLeft?: number }, to: MoveState): void {
+export function copyMoveState(
+  from: Omit<MoveState, "autoAim" | "slowLeft" | "holdLeft"> & { autoAim?: boolean; slowLeft?: number; holdLeft?: number },
+  to: MoveState,
+): void {
   to.x = from.x;
   to.z = from.z;
   to.facing = from.facing;
@@ -129,6 +135,7 @@ export function copyMoveState(from: Omit<MoveState, "autoAim" | "slowLeft"> & { 
   to.dashTime = from.dashTime;
   if (from.autoAim !== undefined) to.autoAim = from.autoAim;
   to.slowLeft = from.slowLeft ?? 0;
+  to.holdLeft = from.holdLeft ?? 0;
 }
 
 /**
@@ -164,6 +171,12 @@ export function stepMovement(state: MoveState, input: MoveInput, dt: number, wal
   state.slashCooldownLeft = Math.max(0, state.slashCooldownLeft - dt);
   state.thrustCooldownLeft = Math.max(0, state.thrustCooldownLeft - dt);
   state.slowLeft = Math.max(0, state.slowLeft - dt);
+  // 蔦に拘束されているあいだは、その場から動けない（回避もできない）。残り時間は server が減らす（client は届いた値を使う）
+  if (state.holdLeft > 0) {
+    state.speed = 0;
+    state.dashTime = 0;
+    return;
+  }
   const moving = input.mx !== 0 || input.mz !== 0;
 
   if (input.dodge && state.dodgeTimeLeft <= 0 && state.dodgeCooldownLeft <= 0) {

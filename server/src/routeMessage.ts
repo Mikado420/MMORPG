@@ -18,6 +18,9 @@ export function routeCommon(sim: RoomSim, id: string, msg: RawMessage): boolean 
     case "unequip":
       sim.unequip(id, msg.slot);
       return true;
+    case "struggle":
+      sim.struggle(id);
+      return true;
     case "useItem":
       sim.useItem(id, msg.item);
       return true;

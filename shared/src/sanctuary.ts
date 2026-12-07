@@ -2,7 +2,7 @@
 // 地形図スクリプト（tools/map-01-terrain.py）の「守護獣の聖域」の窪地（マス 115, 115）と、
 // 谷間の壁の切り通し（マス 250, 112）と同じ場所。結界の判定は server が決める（client は同じ式で先に止まるだけ）
 
-import { DUNGEON_BOSS_NAMES, DUNGEON_IDS, type DungeonId } from "./dungeons.js";
+import { DUNGEON_BOSS_NAMES, MIDBOSS_DUNGEONS, type DungeonId } from "./dungeons.js";
 import { colToWorld, rowToWorld, worldToCol, worldToRow } from "./terrain.js";
 
 /** 0〜1 をなめらかにつなぐ（a > b なら、v が大きいほど 0 に近づく） */
@@ -43,7 +43,7 @@ export function inBarrier(x: number, z: number): boolean {
 
 /** 結界を通るのに足りない中ボス（族長・番人・茸の王のうち、倒した記録がないもの） */
 export function missingBarrierBosses(bosses: readonly DungeonId[]): DungeonId[] {
-  return DUNGEON_IDS.filter((d) => !bosses.includes(d));
+  return MIDBOSS_DUNGEONS.filter((d) => !bosses.includes(d));
 }
 
 /** 結界を通れるか（中ボス3体を倒した記録がある） */

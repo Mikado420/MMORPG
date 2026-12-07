@@ -89,7 +89,7 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
     case "windup": {
       const t = targetOf(e, ctx);
       // 光線・叩きつけは、構えのはじめの向きのまま放つ（構えを見て、横や後ろへ回る・離れれば当たらない）
-      if (t && !e.healTargetId && !d.beam && !d.slam) e.facing = facingTo(e, t.x, t.z);
+      if (t && !e.healTargetId && !d.beam && !d.slam && !d.lockAim) e.facing = facingTo(e, t.x, t.z);
       if (e.timer <= 0 && e.healTargetId) finishHeal(e, ctx);
       else if (e.timer <= 0 && d.shot) startShot(e);
       else if (e.timer <= 0 && d.beam) startBeam(e);

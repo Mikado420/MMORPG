@@ -21,7 +21,7 @@ import { RoomSim, type RoomSimOptions } from "./roomSim.js";
  * ダンジョン（D1 ゴブリンの洞窟・D2 湖底の遺跡・D3 古樹の根の迷宮）の中の計算（通信には関わらない）。入った人たちだけの専用の空間。
  * 共通の計算（移動・攻撃・敵・ドロップ）は RoomSim。ここでは、入口での出現・復活、
  * 人数に合わせた敵の強さ、中ボスを倒したあとの宝箱と帰り道、出口、中ボスを倒した記録を受け持つ。地図や宝箱の中身は layout で決まる。
- * D2 の仕掛け扉・床の仕掛けは、受け継いだ RuinSim が、D3 の茸の王の胞子撒き・分身は RootSim が受け持つ。
+ * D2 の仕掛け扉・床の仕掛けは、受け継いだ RuinSim が、D3 の茸の王の胞子撒き・分身は RootSim が、D4 の森の守護獣の技は GuardianSim が受け持つ。
  * 倒された敵は戻ってこない。誰もいなくなったら、部屋（CaveRoom）がこの計算ごと作り直す
  */
 export class CaveSim extends RoomSim {
@@ -45,7 +45,12 @@ export class CaveSim extends RoomSim {
     walkable: WalkableFn = (x, z) => mapWalkable(layout.map, x, z),
   ) {
     super(walkable, options, expandCamps(layout.camps), false);
-    this.enemies.setScale(caveScale(1));
+    this.enemies.setScale(this.scaleFor(1));
+  }
+
+  /** 人数に合わせた敵の強さの倍率（守護獣の戦いの場は guardianScale） */
+  protected scaleFor(players: number): { hp: number; attack: number } {
+    return caveScale(players);
   }
 
   /** 入口の、少しずらした場所 */
@@ -63,14 +68,14 @@ export class CaveSim extends RoomSim {
     super.addPlayer(id, at, progress);
     this.keys.set(id, key);
     this.statusDirty.add(id);
-    this.enemies.setScale(caveScale(this.size));
+    this.enemies.setScale(this.scaleFor(this.size));
   }
 
   override removePlayer(id: string): void {
     super.removePlayer(id);
     this.keys.delete(id);
     this.statusDirty.delete(id);
-    this.enemies.setScale(caveScale(Math.max(1, this.size)));
+    this.enemies.setScale(this.scaleFor(Math.max(1, this.size)));
   }
 
   /** その人の合言葉を覚える（入室のあとに呼ぶ） */

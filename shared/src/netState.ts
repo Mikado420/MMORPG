@@ -30,6 +30,7 @@ const EMPTY_PLAYER: Omit<PlayerSnapshot, "id"> = {
   speed: 0,
   dashTime: 0,
   slowLeft: 0,
+  holdLeft: 0,
   hp: 0,
   maxHp: 0,
   respawnLeft: 0,

@@ -35,6 +35,10 @@ export type ItemId =
   | "mist_feather"
   // 守護獣の聖域（D3）
   | "moss_core"
+  // 大ボス「森の守護獣」（D4）
+  | "guardian_horn"
+  | "guardian_moss_hide"
+  | "sanctuary_flower"
   // 採取・採掘・釣り（C4）
   | "herb"
   | "glow_moss"
@@ -84,6 +88,10 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   mist_feather: "霧の羽根",
   // 守護獣の聖域（D3）
   moss_core: "古代の核",
+  // 大ボス「森の守護獣」（D4）。ボスの特性が宿る素材
+  guardian_horn: "守護獣の角",
+  guardian_moss_hide: "守護獣の苔皮",
+  sanctuary_flower: "聖域の花",
   // 採取・採掘・釣り（C4）。回復薬・解毒薬は店で買える消耗品
   herb: "薬草",
   glow_moss: "光苔",

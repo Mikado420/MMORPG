@@ -106,6 +106,7 @@ export function playerSnapshot(id: string, sim: PlayerSim): PlayerSnapshot {
     speed: move.speed,
     dashTime: move.dashTime,
     slowLeft: move.slowLeft,
+    holdLeft: move.holdLeft,
     hp,
     maxHp: stats.maxHp,
     respawnLeft: sim.respawnLeft,

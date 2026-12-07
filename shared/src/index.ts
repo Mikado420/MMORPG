@@ -46,3 +46,5 @@ export * from "./gorge.js";
 export * from "./gorgeEnemies.js";
 export * from "./sanctuary.js";
 export * from "./sanctuaryEnemies.js";
+export * from "./guardian.js";
+export * from "./guardianEnemies.js";

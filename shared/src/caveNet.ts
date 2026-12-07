@@ -1,6 +1,7 @@
 import type { CaveEnterFailReason, CaveLeaveFailReason } from "./cave.js";
 import type { RecipeId } from "./craft.js";
 import type { DungeonId } from "./dungeons.js";
+import type { GuardianMove } from "./guardianEnemies.js";
 import type { InventoryEntry } from "./items.js";
 
 // 洞窟（D1 ゴブリンの洞窟・D2 湖底の遺跡・D3 古樹の根の迷宮）の出入りと、洞窟の中だけで届くメッセージ。
@@ -20,7 +21,26 @@ export interface LeaveCaveMessage {
   type: "leaveCave";
 }
 
+/** 蔦の拘束を振りほどく（PC はスペース、スマホは「振りほどく」ボタンを押すたびに送る。拘束されていなければ何もしない） */
+export interface StruggleMessage {
+  type: "struggle";
+}
+
 // ---- server → client ----
+
+/** 森の守護獣の戦いの様子（D4 だけ。変わったときに届く） */
+export interface GuardianStatus {
+  /** 今の段階（1〜3。HP 100〜70%・70〜40%・40〜0%） */
+  phase: 1 | 2 | 3;
+  /** 次に出す（構えている）ふつうの技 */
+  move: GuardianMove;
+  /** 角が光っている（森の咆哮の構え）。咆哮までの残り秒（光っていなければ 0） */
+  roar: number;
+  /** 咆哮が終わった回数（増えたら、その瞬間に咆哮が響いた） */
+  roars: number;
+  /** 蔦に拘束されている人の id */
+  bound: string[];
+}
 
 /**
  * 洞窟に入れたか（頼んだ人にだけ届く）。ok なら、外の部屋はこの接続を切るので、
@@ -44,6 +64,8 @@ export interface CaveStatusMessage {
   traps?: number[];
   /** 中ボスを倒したあとだけ：自分が中ボスを倒したダンジョン（これまでの記録。聖域の結界に使う） */
   bosses?: DungeonId[];
+  /** D4 だけ：森の守護獣の戦いの様子 */
+  guardian?: GuardianStatus;
 }
 
 /** 宝箱を開けて手に入れたもの（開けた人にだけ届く）。recipe は覚えたレシピ（もう全部覚えていたら付かない） */

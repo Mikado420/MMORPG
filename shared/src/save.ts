@@ -25,6 +25,7 @@ import {
 import { ITEM_IDS, MAX_ITEM_STACK, isItemId, type InventoryEntry } from "./items.js";
 import { POIS, poiById, poiRespawnSec } from "./poi.js";
 import { ROOT_RECIPE_BOOKS } from "./rootMap.js";
+import { GUARDIAN_RECIPE_BOOKS } from "./guardian.js";
 import { RUIN_RECIPE_BOOKS } from "./ruinMap.js";
 import { MAX_GOLD } from "./shop.js";
 import { HOME_STELE, STELE_IDS, isSteleId, type SteleId } from "./steles.js";
@@ -84,7 +85,7 @@ export interface PlayerSave {
   chests: string[];
   /** 採取・採掘・釣り・祈りが、また使えるようになる時刻（ミリ秒。場所の id ごと。版5 から） */
   cooldowns: Record<string, number>;
-  /** 中ボスを倒したダンジョン（D1 族長・D2 番人・D3 茸の王。版6 から。守護獣の聖域の結界に使う） */
+  /** 中ボス・大ボスを倒したダンジョン（D1 族長・D2 番人・D3 茸の王は版6 から。守護獣の聖域の結界に使う。D4 森の守護獣は同じ版のまま足した。前の server は知らない番号を読み飛ばす） */
   bosses: DungeonId[];
 }
 
@@ -181,7 +182,7 @@ function fromV4(data: Obj, fallbackName: string): PlayerSave {
  */
 function fromV5(data: Obj, fallbackName: string): PlayerSave {
   const save = fromV6(data, fallbackName);
-  const books: Record<DungeonId, readonly RecipeId[]> = { d1: CAVE_RECIPE_BOOKS, d2: RUIN_RECIPE_BOOKS, d3: ROOT_RECIPE_BOOKS };
+  const books: Record<DungeonId, readonly RecipeId[]> = { d1: CAVE_RECIPE_BOOKS, d2: RUIN_RECIPE_BOOKS, d3: ROOT_RECIPE_BOOKS, d4: GUARDIAN_RECIPE_BOOKS };
   save.bosses = DUNGEON_IDS.filter((d) => save.bosses.includes(d) || books[d].some((r) => save.recipes.includes(r)));
   return save;
 }

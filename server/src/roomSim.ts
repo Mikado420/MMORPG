@@ -64,6 +64,9 @@ export abstract class RoomSim extends RoomSimBase {
     this.updates.namesChanged();
   }
 
+  /** 蔦の拘束を振りほどく（拘束する敵がいる部屋だけが受け持つ。ほかの部屋では何もしない） */
+  struggle(_id: string): void {}
+
   /** 決まった間隔で呼び、たまった入力を処理する */
   tick(deltaMs: number): void {
     this.tickCount++;
@@ -106,10 +109,12 @@ export abstract class RoomSim extends RoomSimBase {
       let steps = sim.queue.length > INPUT_CATCHUP_QUEUE ? 2 : 1;
       while (steps > 0 && sim.tokens >= 1 && sim.queue.length > 0) {
         const input = sim.queue.shift()!;
+        // 蔦に拘束されているあいだは、動けず（stepMovement が止める）、攻撃もスキルも使えない
+        const held = sim.move.holdLeft > 0;
         stepMovement(sim.move, input, SIM_DT, this.walkableFor(sim));
         sim.move.autoAim = input.aim !== false;
-        if (input.skill === 1 || input.skill === 2) this.combat.skill(id, sim, input.skill);
-        if (input.attack) this.combat.attack(id, sim);
+        if (!held && (input.skill === 1 || input.skill === 2)) this.combat.skill(id, sim, input.skill);
+        if (!held && input.attack) this.combat.attack(id, sim);
         sim.tokens -= 1;
         sim.lastSeq = input.seq;
         steps--;

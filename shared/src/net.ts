@@ -1,7 +1,16 @@
 // client と server のやりとりで使う名前と形（WebSocket で JSON を送る）
 
 import type { EnemyAct, EnemyKind } from "./enemyDefs.js";
-import type { CaveDeniedMessage, CaveEnterMessage, CaveLeaveMessage, CaveStatusMessage, ChestMessage, EnterCaveMessage, LeaveCaveMessage } from "./caveNet.js";
+import type {
+  CaveDeniedMessage,
+  CaveEnterMessage,
+  CaveLeaveMessage,
+  CaveStatusMessage,
+  ChestMessage,
+  EnterCaveMessage,
+  LeaveCaveMessage,
+  StruggleMessage,
+} from "./caveNet.js";
 import type {
   ChangeJobMessage,
   CraftFinishMessage,
@@ -68,6 +77,8 @@ export interface PlayerStateView {
   dashTime: number;
   /** 声で動きが遅くなっている残り時間（秒）。遅くなっていなければ 0（本人の予測のやり直しに使う。server はいつも入れて送る） */
   slowLeft?: number;
+  /** 蔦に拘束されている残り時間（秒）。拘束されていなければ 0（本人の予測のやり直しに使う。server はいつも入れて送る） */
+  holdLeft?: number;
   hp: number;
   maxHp: number;
   /** 倒れているとき、復活までの残り時間（秒）。生きていれば 0 */
@@ -167,6 +178,7 @@ export interface RenameMessage {
 export type ClientMessage =
   | EnterCaveMessage
   | LeaveCaveMessage
+  | StruggleMessage
   | IssueTransferMessage
   | WarpMessage
   | PoiUseMessage

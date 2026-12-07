@@ -17,7 +17,8 @@ export type RecipeId =
   | "guardian_staff"
   | "stone_armor"
   | "spore_sword"
-  | "bark_armor";
+  | "bark_armor"
+  | "moss_hide_armor";
 
 export interface RecipeDef {
   id: RecipeId;
@@ -92,7 +93,13 @@ export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
     id: "bark_armor", name: "樹皮の鎧", craft: "smithing", result: "bark_armor",
     materials: [{ item: "treant_bark", count: 4 }, { item: "wolf_pelt", count: 3 }, { item: "herb", count: 2 }],
     rings: 4, exp: 50, minLevel: 5, starter: false,
+  },  // 守護獣の戦いの場（D4）。宝箱のレシピ書で覚えるまで使えない。ボスの特性（拘束・毒に強い苔皮、古樹の枝の角）が宿る素材で作る
+  moss_hide_armor: {
+    id: "moss_hide_armor", name: "守護獣の苔皮鎧", craft: "smithing", result: "moss_hide_armor",
+    materials: [{ item: "guardian_moss_hide", count: 2 }, { item: "guardian_horn", count: 1 }, { item: "sanctuary_flower", count: 1 }, { item: "silver_ore", count: 3 }],
+    rings: 5, exp: 80, minLevel: 6, starter: false,
   },
+
 };
 
 export const RECIPE_IDS = Object.keys(RECIPE_DEFS) as RecipeId[];

@@ -1,4 +1,4 @@
-import { CAVE_JOIN_WINDOW_MS, CAVE_MAX_PLAYERS, caveIdFor, type DungeonId } from "@mmorpg/shared";
+import { CAVE_JOIN_WINDOW_MS, caveIdFor, dungeonMaxPlayers, type DungeonId } from "@mmorpg/shared";
 
 /** 開いている洞窟1つぶん */
 interface OpenCave {
@@ -27,7 +27,7 @@ export class CaveRegistry {
     this.prune(now);
     for (const [id, cave] of this.caves) {
       if (cave.dungeon !== dungeon || !cave.invited.has(token)) continue;
-      if (cave.members.has(token) || cave.members.size < CAVE_MAX_PLAYERS) {
+      if (cave.members.has(token) || cave.members.size < dungeonMaxPlayers(dungeon)) {
         cave.members.add(token);
         return id;
       }
