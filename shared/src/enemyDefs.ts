@@ -6,9 +6,10 @@ import type { CombatStats, Element } from "./combat.js";
 import type { ItemId } from "./items.js";
 import { HILL_ENEMY_DEFS, type HillEnemyKind } from "./hillEnemies.js";
 import { CAVE_ENEMY_DEFS, type CaveEnemyKind } from "./caveEnemies.js";
+import { LAKE_ENEMY_DEFS, type LakeEnemyKind } from "./lakeEnemies.js";
 
-/** 敵の種類（風車の丘の敵は hillEnemies.ts、ゴブリンの洞窟の敵は caveEnemies.ts） */
-export type EnemyKind = "scarecrow" | "slime" | "rabbit" | HillEnemyKind | CaveEnemyKind;
+/** 敵の種類（風車の丘の敵は hillEnemies.ts、ゴブリンの洞窟の敵は caveEnemies.ts、鏡の湖の敵は lakeEnemies.ts） */
+export type EnemyKind = "scarecrow" | "slime" | "rabbit" | HillEnemyKind | CaveEnemyKind | LakeEnemyKind;
 
 /**
  * 敵の今の動き（見た目に使う）
@@ -83,9 +84,15 @@ export interface EnemyDef {
   /**
    * 飛び道具（弓兵の矢・呪術師の闇の弾）：体当たりのかわりに、構えの最後の向きへ弾を飛ばす。
    * 弾は dashDistance（m）を dashSec（秒）で飛び、通り道の最初の1人に当たる。width は弾の太さ（m。体の半径に足す）。
-   * 弾が飛んでいるあいだ（dash）、撃った敵は動かない
+   * 弾が飛んでいるあいだ（dash）、撃った敵は動かない。
+   * pull があれば（湖ガエルの舌）、当たった人を、撃った敵の体の表面から pull（m）の所まで引き寄せる
    */
-  shot?: { width: number };
+  shot?: { width: number; pull?: number };
+  /**
+   * 泳ぐ（湖の大ナマズ）：湖の水の中と、水から少しの岸を動ける。水の中で止まっている・動いているあいだは
+   * 潜っていて、攻撃が当たらない（isSubmerged）
+   */
+  swims?: boolean;
   /** 相手がこの距離（m）より近いと、後ろへ下がって間をとる（弓兵・呪術師） */
   keepAway?: number;
   /**
@@ -189,6 +196,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   },
   ...HILL_ENEMY_DEFS,
   ...CAVE_ENEMY_DEFS,
+  ...LAKE_ENEMY_DEFS,
 };
 
 /** 体当たり・突進が当たる距離の余裕（m。敵とプレイヤーの体の半径の和に足す） */

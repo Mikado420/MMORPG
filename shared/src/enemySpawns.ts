@@ -69,6 +69,26 @@ export const ENEMY_CAMPS: readonly EnemyCamp[] = [
   { kind: "goblin", level: 11, x: 700, z: -260, count: 4, spread: 3.5 },
   // フィールドボス「猪王」（丘の東をうろつく）
   { kind: "boar_king", level: 14, x: 760, z: -330, count: 1, spread: 0 },
+  // ---- 鏡の湖（C5）。南の湿地から東・北の岸へ、だんだん強くなる。湖畔の村と桟橋のまわりには置かない ----
+  // 湖ガエル（湿地と南・東の岸）
+  { kind: "lake_frog", level: 9, x: -640, z: -230, count: 2, spread: 3 },
+  { kind: "lake_frog", level: 10, x: -575, z: -175, count: 1, spread: 0 },
+  { kind: "lake_frog", level: 11, x: -520, z: -110, count: 2, spread: 3 },
+  { kind: "lake_frog", level: 12, x: -810, z: -150, count: 1, spread: 0 },
+  { kind: "lake_frog", level: 13, x: -440, z: -60, count: 2, spread: 3 },
+  { kind: "lake_frog", level: 15, x: -368, z: 28, count: 1, spread: 0 },
+  { kind: "lake_frog", level: 16, x: -932, z: 362, count: 1, spread: 0 },
+  // 湖の大ナマズ（岸の近くの水の中。西岸の釣り場の前にも1匹）
+  { kind: "giant_catfish", level: 12, x: -579, z: -99, count: 1, spread: 0 },
+  { kind: "giant_catfish", level: 14, x: -891, z: -33, count: 1, spread: 0 },
+  { kind: "giant_catfish", level: 15, x: -429, z: -31, count: 1, spread: 0 },
+  { kind: "giant_catfish", level: 17, x: -363, z: 120, count: 1, spread: 0 },
+  // 水の精（東と北の岸。2体ずつ）
+  { kind: "water_spirit", level: 14, x: -345, z: 235, count: 2, spread: 3 },
+  { kind: "water_spirit", level: 16, x: -432, z: 428, count: 2, spread: 3 },
+  { kind: "water_spirit", level: 18, x: -568, z: 535, count: 2, spread: 3 },
+  { kind: "water_spirit", level: 20, x: -755, z: 565, count: 2, spread: 3 },
+  { kind: "water_spirit", level: 21, x: -836, z: 518, count: 1, spread: 0 },
 ];
 
 /** group で決めた群れの番号は、行ごとの番号と重ならないよう、この数から始める */

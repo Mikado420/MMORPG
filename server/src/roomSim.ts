@@ -234,9 +234,16 @@ export abstract class RoomSim {
     this.tickCount++;
     const dt = deltaMs / 1000;
     const gained = dt * SIM_TICK_RATE;
-    this.enemies.tick(dt, this.targets(), this.walkable, (e, p) => {
-      p.hp = this.combat.enemyHit(e, p.id);
-    }, (e, target, amount) => this.combat.enemyHealed(e, target, amount));
+    this.enemies.tick(
+      dt,
+      this.targets(),
+      this.walkable,
+      (e, p) => {
+        p.hp = this.combat.enemyHit(e, p.id);
+      },
+      (e, target, amount) => this.combat.enemyHealed(e, target, amount),
+      (id, x, z) => this.pullPlayer(id, x, z),
+    );
     for (const [id, sim] of this.players) {
       if (sim.blessLeft > 0) sim.blessLeft = Math.max(0, sim.blessLeft - dt);
       if (sim.hp <= 0) {
@@ -271,6 +278,15 @@ export abstract class RoomSim {
       this.updates.inventoryChanged(p.playerId);
       this.pickups.push(p);
     }
+  }
+
+  /** 敵の舌に引き寄せられて (x, z) へ動く。倒れている・入れない場所なら動かない */
+  private pullPlayer(id: string, x: number, z: number): boolean {
+    const sim = this.players.get(id);
+    if (!sim || sim.hp <= 0 || !this.walkable(x, z)) return false;
+    sim.move.x = x;
+    sim.move.z = z;
+    return true;
   }
 
   /** 敵が狙える・アイテムを拾えるプレイヤーの一覧 */

@@ -11,7 +11,9 @@ import {
   enemyExp,
   enemyStats,
   expandCamps,
+  inLakeWater,
   isWalkable,
+  nearLakeWater,
 } from "./index.js";
 
 const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url));
@@ -49,19 +51,36 @@ describe("敵の出現位置", () => {
     }
   });
 
+  it("鏡の湖には、湖ガエル・湖の大ナマズ・水の精がいる。大ナマズは岸に近い水の中", () => {
+    for (const kind of ["lake_frog", "giant_catfish", "water_spirit"] as const) {
+      expect(spawns.filter((s) => s.kind === kind).length, kind).toBeGreaterThanOrEqual(3);
+    }
+    for (const s of spawns.filter((s) => s.kind === "giant_catfish")) {
+      let near = false;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const r = ENEMY_DEFS.giant_catfish.aggroRange;
+        if (isWalkable(heights, s.x + Math.sin(a) * r, s.z + Math.cos(a) * r)) near = true;
+      }
+      expect(near, s.id).toBe(true);
+    }
+  });
+
   it("群れの中の持ち場は、ばらばらの向き", () => {
     const dogs = spawns.filter((s) => s.kind === "wild_dog" && s.camp === spawns.find((x) => x.kind === "wild_dog")!.camp);
     expect(new Set(dogs.map((d) => d.slot.toFixed(2))).size).toBe(dogs.length);
   });
 
-  it("どれも入れる場所にあり、うろつく範囲も入れる場所が多い", () => {
+  it("どれも入れる場所（泳ぐ敵は湖の水の中）にあり、うろつく範囲も入れる場所が多い", () => {
     for (const s of spawns) {
-      expect(isWalkable(heights, s.x, s.z), s.id).toBe(true);
+      const swims = !!ENEMY_DEFS[s.kind].swims;
+      const can = (x: number, z: number) => isWalkable(heights, x, z) || (swims && nearLakeWater(x, z));
+      expect(swims ? inLakeWater(s.x, s.z) : isWalkable(heights, s.x, s.z), s.id).toBe(true);
       const r = ENEMY_DEFS[s.kind].wanderRadius;
       let ok = 0;
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
-        if (isWalkable(heights, s.x + Math.sin(a) * r, s.z + Math.cos(a) * r)) ok++;
+        if (can(s.x + Math.sin(a) * r, s.z + Math.cos(a) * r)) ok++;
       }
       expect(ok, s.id).toBeGreaterThanOrEqual(6);
     }

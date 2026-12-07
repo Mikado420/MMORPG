@@ -13,6 +13,10 @@ export type ItemId =
   | "old_arrowhead"
   | "curse_bone"
   | "chief_horn"
+  // 鏡の湖（C5）
+  | "frog_leg"
+  | "catfish_whisker"
+  | "water_essence"
   // 採取・採掘・釣り（C4）
   | "herb"
   | "glow_moss"
@@ -39,6 +43,10 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   old_arrowhead: "古い矢じり",
   curse_bone: "呪術の骨",
   chief_horn: "族長の角飾り",
+  // 鏡の湖（C5）
+  frog_leg: "カエルの脚",
+  catfish_whisker: "大ナマズのひげ",
+  water_essence: "水の精の雫",
   // 採取・採掘・釣り（C4）。回復薬は店で買える消耗品
   herb: "薬草",
   glow_moss: "光苔",

@@ -2,6 +2,7 @@
 // 仲間の回復（呪術師）、手下を呼ぶ・激昂（族長）。server だけで使う。ふつうの動きは enemyAi.ts
 
 import { PLAYER_RADIUS, type EnemyDef, type WalkableFn } from "@mmorpg/shared";
+import { startPull } from "./enemyLakeAi.js";
 import { moveToward } from "./enemyMove.js";
 import type { AiContext, AiPlayer, EnemySim } from "./enemyTypes.js";
 
@@ -68,7 +69,7 @@ export function startShot(e: EnemySim): void {
   e.dashLeft = e.def.dashDistance;
 }
 
-/** 弾を進める。壁に当たるか、飛びきるか、最初に触れたプレイヤーに当たったら消える */
+/** 弾を進める。壁に当たるか、飛びきるか、最初に触れたプレイヤーに当たったら消える（舌なら、当たった人を引き寄せる） */
 export function stepShot(e: EnemySim, dt: number, ctx: AiContext): void {
   const d = e.def;
   const step = Math.min(e.dashLeft, (d.dashDistance / d.dashSec) * dt);
@@ -77,7 +78,10 @@ export function stepShot(e: EnemySim, dt: number, ctx: AiContext): void {
   e.dashLeft -= step;
   const reach = PLAYER_RADIUS + (d.shot?.width ?? 0);
   const hit = ctx.players.find((p) => p.hp > 0 && Math.hypot(p.x - e.shotX, p.z - e.shotZ) <= reach);
-  if (hit) ctx.hitPlayer(e, hit);
+  if (hit) {
+    ctx.hitPlayer(e, hit);
+    startPull(e, hit);
+  }
   if (hit || !ctx.walkable(e.shotX, e.shotZ) || e.dashLeft <= 1e-6) {
     e.state = "recover";
     e.timer = d.recoverSec;

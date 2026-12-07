@@ -165,6 +165,7 @@ export const SHOT_LOOK: {
   kinds: {
     goblin_archer: { color: "#F2D9A0", size: 0.14, stretch: 7 },
     goblin_shaman: { color: "#C080FF", size: 0.5, stretch: 1 },
+    water_spirit: { color: "#7FD8FF", size: 0.55, stretch: 1.4 },
   },
 };
 
@@ -183,6 +184,9 @@ export const ENEMY_BAR_HEIGHT: Record<EnemyKind, number> = {
   goblin_shaman: 2.2,
   goblin_chief: 3.6,
   boar_king: 4.4,
+  lake_frog: 1.5,
+  giant_catfish: 2.0,
+  water_spirit: 3.0,
 };
 
 /** 敵の動きの見た目（当たり判定には関係しない） */

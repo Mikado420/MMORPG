@@ -13,6 +13,7 @@ import type { CombatOverlay } from "./combatOverlay";
 import { animateEnemy, type AnimState } from "./enemyAnim";
 import { createEnemyMesh } from "./enemyMeshes";
 import { EnemyShots } from "./enemyShots";
+import { hiddenUnderWater } from "./lakeEnemyAnim";
 import { lerpAngle } from "./playerMesh";
 import { COMBAT_UI, ENEMY_BAR_HEIGHT, RAGE_LOOK } from "./sceneConfig";
 import type { Ground } from "./ground";
@@ -58,7 +59,8 @@ export class EnemyView {
   /** 向きの補正に使う、攻撃できる敵の一覧（client の予測用。server に近い、最新の位置を使う） */
   *targets(): Iterable<CombatTarget> {
     for (const { snap } of this.enemies.values()) {
-      if (snap.hp > 0) yield { x: snap.x, z: snap.z, radius: ENEMY_DEFS[snap.kind].radius };
+      // 水の中に潜っている敵（大ナマズ）は、server でも攻撃が当たらない
+      if (snap.hp > 0 && !hiddenUnderWater(snap.kind, snap.act, snap.x, snap.z)) yield { x: snap.x, z: snap.z, radius: ENEMY_DEFS[snap.kind].radius };
     }
   }
 
@@ -126,7 +128,7 @@ export class EnemyView {
       animateEnemy(mesh, snap.kind, a.act, e.anim, x, z, ground, facing, snap.hp > 0, dt);
       this.shots.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
 
-      if (snap.hp <= 0) continue;
+      if (snap.hp <= 0 || hiddenUnderWater(snap.kind, a.act, x, z)) continue;
       // 激昂した敵は、ひとまわり大きく見せ、名前に【激昂】を付ける
       if (snap.rage) mesh.scaling.scaleInPlace(RAGE_LOOK.scale);
       this.tmp.set(x, ground + barHeight(snap), z);

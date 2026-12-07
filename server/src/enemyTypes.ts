@@ -45,6 +45,8 @@ export interface EnemySim extends CombatTarget {
   /** 飛んでいる弾（矢・闇の弾）の位置。弾の向きと残りの距離は dashDirX・dashDirZ・dashLeft */
   shotX: number;
   shotZ: number;
+  /** 舌で引き寄せている人の id（湖ガエル。すきのあいだ引っぱる） */
+  pullId: string | null;
   /** 回復の構えのとき、回復する仲間の id */
   healTargetId: string | null;
   /** 回復・手下を呼ぶまでの残り時間（秒） */
@@ -82,4 +84,6 @@ export interface AiContext {
   healed: (enemy: EnemySim, target: EnemySim, amount: number) => void;
   /** 手下を呼ぶ */
   summon: (enemy: EnemySim) => void;
+  /** プレイヤーを (x, z) へ動かす（引き寄せ）。入れない場所なら動かさず false */
+  movePlayer: (playerId: string, x: number, z: number) => boolean;
 }

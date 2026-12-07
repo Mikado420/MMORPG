@@ -21,6 +21,7 @@ export * from "./save.js";
 export * from "./enemyDefs.js";
 export * from "./hillEnemies.js";
 export * from "./caveEnemies.js";
+export * from "./lakeEnemies.js";
 export * from "./caveMap.js";
 export * from "./cave.js";
 export * from "./steles.js";

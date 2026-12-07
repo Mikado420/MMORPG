@@ -13,6 +13,7 @@ import {
   type EnemyAct,
 } from "@mmorpg/shared";
 import { finishHeal, restoreForm, retreat, startShot, stepShot, tickSkills, tryStartHeal } from "./enemyCaveAi.js";
+import { stepPull } from "./enemyLakeAi.js";
 import { moveToward } from "./enemyMove.js";
 import type { AiContext, AiPlayer, EnemySim } from "./enemyTypes.js";
 
@@ -85,7 +86,11 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
       else dash(e, dt, ctx);
       return;
     case "recover":
-      if (e.timer <= 0) e.state = "chase";
+      if (e.pullId) stepPull(e, dt, ctx);
+      if (e.timer <= 0) {
+        e.state = "chase";
+        e.pullId = null;
+      }
       return;
     case "return":
       if (moveToward(e, e.homeX, e.homeZ, d.chaseSpeed * ENEMY_RETURN_SPEED_MULT * dt, 0, ctx.walkable) || e.timer <= 0) {

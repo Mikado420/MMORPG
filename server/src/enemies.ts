@@ -1,6 +1,16 @@
-import { ENEMY_DEFS, enemyStats, expandCamps, roundNet, type EnemySnapshot, type EnemySpawn, type WalkableFn } from "@mmorpg/shared";
-import { actOf, engage, startIdle, stepEnemy, type AiPlayer, type EnemySim } from "./enemyAi.js";
+import {
+  ENEMY_DEFS,
+  enemyStats,
+  expandCamps,
+  isSubmerged,
+  roundNet,
+  type EnemySnapshot,
+  type EnemySpawn,
+  type WalkableFn,
+} from "@mmorpg/shared";
+import { actOf, engage, startIdle, stepEnemy, type AiContext, type AiPlayer, type EnemySim } from "./enemyAi.js";
 import { enrage, summonSpots } from "./enemyCaveAi.js";
+import { swimWalkable } from "./enemyLakeAi.js";
 
 export type { EnemySim } from "./enemyAi.js";
 
@@ -39,6 +49,7 @@ function createEnemy(s: EnemySpawn, rng: () => number, summoned = false): EnemyS
     dashHit: new Set(),
     shotX: 0,
     shotZ: 0,
+    pullId: null,
     healTargetId: null,
     skillTimer: def.summon ? def.summon.everySec / 2 : 0,
     enraged: false,
@@ -81,9 +92,9 @@ export class Enemies {
     });
   }
 
-  /** 攻撃を受けられる（生きている）敵 */
+  /** 攻撃を受けられる（生きていて、水の中に潜っていない）敵 */
   *alive(): Iterable<EnemySim> {
-    for (const e of this.list) if (e.hp > 0) yield e;
+    for (const e of this.list) if (e.hp > 0 && !isSubmerged(e.def, actOf(e), e.x, e.z)) yield e;
   }
 
   /** すべての敵（倒れているものも） */
@@ -130,7 +141,8 @@ export class Enemies {
   }
 
   /**
-   * 決まった間隔で呼ぶ（dt は秒）。敵を動かし、攻撃が当たったら hitPlayer を、仲間を回復したら healed を呼ぶ
+   * 決まった間隔で呼ぶ（dt は秒）。敵を動かし、攻撃が当たったら hitPlayer を、仲間を回復したら healed を、
+   * 舌でプレイヤーを引き寄せるときは movePlayer を呼ぶ
    */
   tick(
     dt: number,
@@ -138,9 +150,10 @@ export class Enemies {
     walkable: WalkableFn,
     hitPlayer: (e: EnemySim, p: AiPlayer) => void,
     healed: (e: EnemySim, target: EnemySim, amount: number) => void = () => {},
+    movePlayer: (playerId: string, x: number, z: number) => boolean = () => false,
   ): void {
     this.walkable = walkable;
-    const ctx = {
+    const ctx: AiContext = {
       players,
       walkable,
       rng: this.rng,
@@ -149,10 +162,13 @@ export class Enemies {
       allies: this.list,
       alertPack: (e: EnemySim, id: string) => this.alertPack(e, id),
       summon: (e: EnemySim) => this.summon(e),
+      movePlayer,
     };
+    // 泳ぐ敵（湖の大ナマズ）は、湖の水の中も動ける
+    const swimCtx: AiContext = { ...ctx, walkable: swimWalkable(walkable) };
     for (const e of [...this.list]) {
       if (e.hp > 0) {
-        stepEnemy(e, dt, ctx);
+        stepEnemy(e, dt, e.def.swims ? swimCtx : ctx);
         continue;
       }
       if (!this.respawn && !e.summoned) continue;
@@ -171,6 +187,7 @@ export class Enemies {
     e.z = e.homeZ;
     e.facing = e.homeFacing;
     e.hp = e.stats.maxHp;
+    e.pullId = null;
     e.attackers.clear();
     startIdle(e, this.rng);
   }

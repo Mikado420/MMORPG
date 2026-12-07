@@ -4,6 +4,7 @@ import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { ENEMY_DEFS, type EnemyAct, type EnemyKind } from "@mmorpg/shared";
+import { TONGUE_LOOK } from "./lake/lakeConfig";
 import { SHOT_LOOK } from "./sceneConfig";
 
 /** 飛んでいる弾1つ（敵1体に1つ） */
@@ -18,8 +19,9 @@ interface Shot {
 }
 
 /**
- * 遠くから撃つ敵（弓・呪術）の弾の見た目。server では、構えのあと（act が dash の間）弾が
- * 向いている方へまっすぐ飛ぶ。表示も同じ速さで飛ばし、act が dash でなくなったら（当たった・壁）消す
+ * 遠くから撃つ敵（弓・呪術・水の魔法）の弾の見た目。server では、構えのあと（act が dash の間）弾が
+ * 向いている方へまっすぐ飛ぶ。表示も同じ速さで飛ばし、act が dash でなくなったら（当たった・壁）消す。
+ * 引き寄せる弾（湖ガエルの舌）は、口から先までのびる細長い形で見せる
  */
 export class EnemyShots {
   private shots = new Map<string, Shot>();
@@ -52,9 +54,15 @@ export class EnemyShots {
     }
     s.t = Math.min(def.dashSec, s.t + dt);
     const d = (def.dashDistance / def.dashSec) * s.t;
-    s.mesh.position.set(s.x + s.dirX * d, ground + SHOT_LOOK.height, s.z + s.dirZ * d);
     s.mesh.rotation.y = Math.atan2(s.dirX, s.dirZ);
     s.mesh.setEnabled(s.t < def.dashSec);
+    if (def.shot.pull !== undefined) {
+      // 舌：口（敵の位置）から先までの真ん中に置き、長さぶん伸ばす
+      s.mesh.position.set(s.x + s.dirX * d * 0.5, ground + TONGUE_LOOK.height, s.z + s.dirZ * d * 0.5);
+      s.mesh.scaling.set(1, 1, Math.max(1, d / TONGUE_LOOK.size));
+      return;
+    }
+    s.mesh.position.set(s.x + s.dirX * d, ground + SHOT_LOOK.height, s.z + s.dirZ * d);
   }
 
   /** 敵が消えたとき */
@@ -69,7 +77,8 @@ export class EnemyShots {
   }
 
   private createMesh(id: string, kind: EnemyKind): Mesh {
-    const look = SHOT_LOOK.kinds[kind] ?? SHOT_LOOK.kinds.goblin_archer!;
+    const tongue = ENEMY_DEFS[kind].shot?.pull !== undefined ? { color: TONGUE_LOOK.color, size: TONGUE_LOOK.size, stretch: 1 } : null;
+    const look = tongue ?? SHOT_LOOK.kinds[kind] ?? SHOT_LOOK.kinds.goblin_archer!;
     const mesh = CreateSphere(`shot-${id}`, { diameter: look.size, segments: 6 }, this.scene);
     // 矢は細長く、呪いの玉は丸く
     mesh.scaling.set(1, 1, look.stretch);

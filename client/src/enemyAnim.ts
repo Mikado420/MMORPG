@@ -1,5 +1,6 @@
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { EnemyAct, EnemyKind } from "@mmorpg/shared";
+import { animateLakeEnemy, isLakeEnemy } from "./lakeEnemyAnim";
 import { COMBAT_UI, ENEMY_ANIM } from "./sceneConfig";
 
 /** 見た目の動きに使う、敵1体ぶんの状態 */
@@ -56,6 +57,7 @@ export function animateEnemy(
   else if (kind === "rabbit") animateRabbit(mesh, act, s.time);
   else if (kind === "goblin" || kind === "goblin_archer" || kind === "goblin_shaman") animateGoblin(mesh, act, s.time);
   else if (kind === "goblin_chief") animateGoblin(mesh, act, s.time * 0.6);
+  else if (isLakeEnemy(kind)) animateLakeEnemy(mesh, kind, act, s.time, x, z);
   else animateBeast(mesh, act, s.time, kind === "boar_king" ? 0.6 : 1);
 }
 
