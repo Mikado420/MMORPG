@@ -1,9 +1,15 @@
 // 移動の計算（client と server で同じ式を使う）
 
 import {
+  DASH_ACCEL,
+  DASH_MIN_TILT,
+  DASH_SAME_DIR_DOT,
+  DASH_START_TIME,
   DODGE_COOLDOWN,
   DODGE_DISTANCE,
   DODGE_DURATION,
+  MOVE_RAMP_TIME,
+  PLAYER_DASH_SPEED,
   PLAYER_WALK_SPEED,
   SWORDSMAN_MAX_MP,
   WORLD_HALF_SIZE,
@@ -52,6 +58,10 @@ export interface MoveState {
    */
   slashCooldownLeft: number;
   thrustCooldownLeft: number;
+  /** いまの速さ（m/秒）。動き出し・止まりでなめらかに変わる */
+  speed: number;
+  /** 同じ方向へ動き続けている時間（秒）。DASH_START_TIME を過ぎると自動ダッシュ。戦い・被弾・止まりで 0 に戻る */
+  dashTime: number;
 }
 
 /** 移動の計算1回ぶんの入力 */
@@ -79,7 +89,19 @@ export function createMoveState(x = 0, z = 0, mp = SWORDSMAN_MAX_MP): MoveState 
     mp,
     slashCooldownLeft: 0,
     thrustCooldownLeft: 0,
+    speed: 0,
+    dashTime: 0,
   };
+}
+
+/** 自動ダッシュ中か */
+export function isDashing(state: Pick<MoveState, "dashTime">): boolean {
+  return state.dashTime >= DASH_START_TIME;
+}
+
+/** 自動ダッシュを解除する（攻撃・スキル・被弾のとき。速さはそのまま、なめらかに歩きへ戻る） */
+export function cancelDash(state: Pick<MoveState, "dashTime">): void {
+  state.dashTime = 0;
 }
 
 export function copyMoveState(from: MoveState, to: MoveState): void {
@@ -94,6 +116,8 @@ export function copyMoveState(from: MoveState, to: MoveState): void {
   to.mp = from.mp;
   to.slashCooldownLeft = from.slashCooldownLeft;
   to.thrustCooldownLeft = from.thrustCooldownLeft;
+  to.speed = from.speed;
+  to.dashTime = from.dashTime;
 }
 
 /**
@@ -140,6 +164,8 @@ export function stepMovement(state: MoveState, input: MoveInput, dt: number, wal
       state.dodgeDirZ = Math.cos(state.facing);
     }
     state.dodgeTimeLeft = DODGE_DURATION;
+    state.speed = 0;
+    state.dashTime = 0;
     state.dodgeCooldownLeft = DODGE_DURATION + DODGE_COOLDOWN;
   }
 
@@ -151,9 +177,35 @@ export function stepMovement(state: MoveState, input: MoveInput, dt: number, wal
     state.dodgeTimeLeft = Math.max(0, state.dodgeTimeLeft - dt);
     state.facing = Math.atan2(state.dodgeDirX, state.dodgeDirZ);
   } else {
-    moveBy(state, input.mx * PLAYER_WALK_SPEED * dt, input.mz * PLAYER_WALK_SPEED * dt, walkable);
-    if (moving) state.facing = Math.atan2(input.mx, input.mz);
+    stepWalk(state, input, dt, walkable);
   }
+}
+
+/** 歩き・ダッシュ。倒した量で速さが変わり、動き出しと止まりは速さがなめらかに変わる */
+function stepWalk(state: MoveState, input: MoveInput, dt: number, walkable?: WalkableFn): void {
+  const len = Math.hypot(input.mx, input.mz);
+  const tilt = Math.min(1, len);
+  let dirX = Math.sin(state.facing);
+  let dirZ = Math.cos(state.facing);
+  if (len > 1e-6) {
+    const ix = input.mx / len;
+    const iz = input.mz / len;
+    // 前と同じ向きなら、ダッシュの時間をためる。向きが変わる・倒し足りないときは最初から
+    if (tilt >= DASH_MIN_TILT && ix * dirX + iz * dirZ >= DASH_SAME_DIR_DOT) state.dashTime += dt;
+    else state.dashTime = 0;
+    dirX = ix;
+    dirZ = iz;
+    state.facing = Math.atan2(ix, iz);
+  } else {
+    state.dashTime = 0;
+  }
+  const dashing = isDashing(state);
+  const target = dashing ? PLAYER_DASH_SPEED : PLAYER_WALK_SPEED * tilt;
+  const ramp = PLAYER_WALK_SPEED / MOVE_RAMP_TIME;
+  const rate = target > state.speed && dashing ? DASH_ACCEL : ramp;
+  if (target > state.speed) state.speed = Math.min(target, state.speed + rate * dt);
+  else state.speed = Math.max(target, state.speed - ramp * dt);
+  if (state.speed > 0) moveBy(state, dirX * state.speed * dt, dirZ * state.speed * dt, walkable);
 }
 
 /**

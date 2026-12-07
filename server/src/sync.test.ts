@@ -2,6 +2,8 @@ import {
   ATTACK_COOLDOWN,
   MAX_MESSAGES_PER_SECOND,
   PLAYER_WALK_SPEED,
+  createMoveState,
+  stepMovement,
   SCARECROW_MAX_HP,
   SCARECROW_STATS,
   SCARECROW_X,
@@ -42,19 +44,22 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     // 出現位置は王都（Worker が地形を読み込めていれば、ここに現れる）
     expect(Math.hypot(startX - SPAWN_X, startZ - SPAWN_Z)).toBeLessThanOrEqual(SPAWN_RADIUS);
 
-    // A が東へ1秒ぶん（30回）歩く
+    // A が東へ1秒ぶん（30回）歩く。進む距離は shared の同じ計算（動き出しの加速つき）で求める
+    const sample = createMoveState();
+    for (let i = 0; i < 30; i++) stepMovement(sample, { mx: 1, mz: 0, dodge: false }, SIM_DT);
+    const walked = sample.x;
     a.sendInputs(1, 30, 1, 0);
     await waitFor(() => a.see(a.id)?.lastSeq === 30);
-    await waitFor(() => b.see(a.id)!.x > startX + PLAYER_WALK_SPEED * 0.99);
+    await waitFor(() => b.see(a.id)!.x > startX + walked * 0.99);
 
     // B から見た A の位置が、server の計算どおり（ほかの人の位置と向きは小数第2位までに丸めて届く）
     const seenByB = b.see(a.id)!;
     const step = 10 ** -NET_ROUND_DIGITS;
-    expect(Math.abs(seenByB.x - (startX + 30 * SIM_DT * PLAYER_WALK_SPEED))).toBeLessThanOrEqual(step);
+    expect(Math.abs(seenByB.x - (startX + walked))).toBeLessThanOrEqual(step);
     expect(Math.abs(seenByB.z - startZ)).toBeLessThanOrEqual(step);
     expect(Math.abs(seenByB.facing - Math.PI / 2)).toBeLessThanOrEqual(step);
     // 自分の状態は丸めずに届く（予測のやり直しに使うため）
-    expect(a.see(a.id)!.x).toBeCloseTo(selfStartX + 30 * SIM_DT * PLAYER_WALK_SPEED, 6);
+    expect(a.see(a.id)!.x).toBeCloseTo(selfStartX + walked, 6);
 
     // A が抜けると、B の画面から消える
     await a.close();

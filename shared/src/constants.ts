@@ -10,7 +10,25 @@ export const WORLD_ROOM_NAME = "world";
 export const WORLD_ROOM_MAX_CLIENTS = 50;
 
 /** プレイヤーの歩く速さ（m/秒） */
-export const PLAYER_WALK_SPEED = 6;
+export const PLAYER_WALK_SPEED = 7.5;
+
+/** 自動ダッシュの速さ（m/秒） */
+export const PLAYER_DASH_SPEED = 10;
+
+/** 同じ方向へ動き続けると、自動ダッシュが始まるまでの時間（秒） */
+export const DASH_START_TIME = 1.2;
+
+/** 自動ダッシュにするには、スティックをこの割合以上倒す（0〜1。キーボードは1） */
+export const DASH_MIN_TILT = 0.9;
+
+/** 同じ方向とみなす向きの近さ（向きの内積。これ以上なら同じ方向） */
+export const DASH_SAME_DIR_DOT = 0.9;
+
+/** 動き出し・止まりで、歩く速さに達する（止まる）までの時間（秒） */
+export const MOVE_RAMP_TIME = 0.1;
+
+/** 歩きからダッシュへ加速するときの加速度（m/秒²） */
+export const DASH_ACCEL = 10;
 
 /** プレイヤーの仮カプセルの高さ（m） */
 export const PLAYER_HEIGHT = 1.8;

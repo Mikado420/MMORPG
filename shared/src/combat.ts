@@ -150,6 +150,7 @@ export function aimAssistFacing(
 export function tryStartAttack(state: MoveState, targets: Iterable<CombatTarget>): boolean {
   if (state.dodgeTimeLeft > 0 || state.attackCooldownLeft > 0) return false;
   state.attackCooldownLeft = ATTACK_COOLDOWN;
+  state.dashTime = 0;
   state.facing = aimAssistFacing(state.x, state.z, state.facing, targets);
   return true;
 }

@@ -2,12 +2,14 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import {
   PLAYER_HEIGHT,
+  PLAYER_WALK_SPEED,
   SIM_DT,
   SPAWN_X,
   SPAWN_Z,
   STARTER_STATS,
   copyMoveState,
   createMoveState,
+  isDashing,
   jobMaxMp,
   moveDirection,
   stepMovement,
@@ -66,6 +68,11 @@ export class LocalPlayer {
   get slashCooldownLeft(): number {
     return this.cur.slashCooldownLeft;
   }
+  /** 自動ダッシュ中か（カメラの視野を広げる） */
+  get dashing(): boolean {
+    return isDashing(this.cur) && this.cur.speed > PLAYER_WALK_SPEED;
+  }
+
   get thrustCooldownLeft(): number {
     return this.cur.thrustCooldownLeft;
   }
@@ -108,7 +115,10 @@ export class LocalPlayer {
       copyMoveState(this.cur, this.prev);
       // 倒れている間は、入力を受け付けない（server も無視する）
       const dead = this.hp <= 0;
-      const dir = dead ? { x: 0, z: 0 } : moveDirection(input.forward, input.right, cameraAlpha);
+      // 向きは長さ1。倒し具合（スティックの半分など）は長さにして送る（server が速さを決める）
+      const tilt = Math.min(1, Math.hypot(input.forward, input.right));
+      const unit = dead ? { x: 0, z: 0 } : moveDirection(input.forward, input.right, cameraAlpha);
+      const dir = { x: unit.x * tilt, z: unit.z * tilt };
       const dodge = input.consumeDodge() && !dead;
       const cmd: PlayerInput = { seq: ++this.seq, mx: dir.x, mz: dir.z, dodge };
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);

@@ -61,6 +61,7 @@ export class PlayerCombat {
     let damage = calcDamage(enemy.stats.attack * power, enemy.stats.element, sim.stats);
     if (sim.blessLeft > 0) damage = Math.max(1, Math.round(damage * BLESS_DAMAGE_TAKEN_MULT));
     sim.hp = Math.max(0, sim.hp - damage);
+    sim.move.dashTime = 0;
     markCombat(sim);
     this.hits.push({ attackerId: enemy.id, targetId: playerId, damage, hp: sim.hp });
     return sim.hp;

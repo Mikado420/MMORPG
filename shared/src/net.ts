@@ -61,6 +61,9 @@ export interface PlayerStateView {
   maxMp: number;
   slashCooldownLeft: number;
   thrustCooldownLeft: number;
+  /** いまの速さと、同じ方向へ動き続けている時間（本人の予測のやり直しに使う） */
+  speed: number;
+  dashTime: number;
   hp: number;
   maxHp: number;
   /** 倒れているとき、復活までの残り時間（秒）。生きていれば 0 */

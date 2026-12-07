@@ -203,6 +203,7 @@ export function tryStartMageAttack(state: MoveState, targets: Iterable<CombatTar
   if (state.dodgeTimeLeft > 0 || state.attackCooldownLeft > 0 || state.mp < MAGIC_BOLT_MP_COST) return false;
   state.mp -= MAGIC_BOLT_MP_COST;
   state.attackCooldownLeft = MAGIC_BOLT_COOLDOWN;
+  state.dashTime = 0;
   state.facing = aimAssistFacing(state.x, state.z, state.facing, targets, MAGE_AIM_ASSIST_RANGE, MAGE_AIM_ASSIST_MAX_DEG);
   return true;
 }
@@ -225,6 +226,7 @@ export function tryStartMageSkill(
   if (skill === 1) state.slashCooldownLeft = def.cooldown;
   else state.thrustCooldownLeft = def.cooldown;
   state.attackCooldownLeft = Math.max(state.attackCooldownLeft, MAGIC_BOLT_COOLDOWN);
+  state.dashTime = 0;
   if (skill === 1) {
     state.facing = aimAssistFacing(state.x, state.z, state.facing, targets, MAGE_AIM_ASSIST_RANGE, MAGE_AIM_ASSIST_MAX_DEG);
   } else {

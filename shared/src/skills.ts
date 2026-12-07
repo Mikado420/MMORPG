@@ -60,6 +60,7 @@ export function tryStartSkill(
   if (skill === 1) state.slashCooldownLeft = def.cooldown;
   else state.thrustCooldownLeft = def.cooldown;
   state.attackCooldownLeft = Math.max(state.attackCooldownLeft, ATTACK_COOLDOWN);
+  state.dashTime = 0;
   const list = [...targets];
   state.facing = aimAssistFacing(state.x, state.z, state.facing, list);
   if (skill === 2) dashForward(state, list, walkable);
