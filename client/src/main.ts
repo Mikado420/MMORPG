@@ -72,6 +72,8 @@ const footOf = (id: string): Vector3 | null => {
 const feedback = new Feedback(overlay, notices, footOf);
 mode.prepare?.(player.position.x, player.position.z);
 
+// 自分の毒の残り時間（秒）
+let selfPoison = 0;
 // サーバーとの接続（接続先がなければ1人で動かす）
 const net = new Network();
 net.onState = (state, selfId) => {
@@ -81,6 +83,8 @@ net.onState = (state, selfId) => {
     player.reconcile(self);
     mode.onSelf?.({ job: self.job, level: self.level });
   }
+  selfPoison = self?.poison ?? 0;
+  hud.showPoison(selfPoison);
   remotes.onState(state, selfId, now);
   enemies.onState(state.enemies, state.hits, selfId, now);
   drops.onState(state.drops);
@@ -94,7 +98,14 @@ net.onInventory = (items, gold) => {
   if (lastGold !== null && gold > lastGold) notices.show(`+${gold - lastGold} G`);
   lastGold = gold;
 };
-inventory.onUse = (item) => net.useItem(item);
+// 解毒薬は毒のときだけ使う
+inventory.onUse = (item) => {
+  if (item === "antidote" && selfPoison <= 0) {
+    notices.show("毒にはかかっていません");
+    return;
+  }
+  net.useItem(item);
+};
 net.onEquipment = (view) => {
   inventory.equipment.set(view);
   mode.onEquipment(view);
@@ -117,6 +128,8 @@ net.onStatusChange = (status) => {
     enemies.clear();
     drops.clear();
     feedback.clear();
+    selfPoison = 0;
+    hud.showPoison(0);
   }
 };
 // 外の大陸に来たときは、最初の画面（はじめから・引き継ぐ）を出してからつなぐ。

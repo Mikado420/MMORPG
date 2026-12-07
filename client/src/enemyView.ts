@@ -15,6 +15,7 @@ import { createEnemyMesh } from "./enemyMeshes";
 import { EnemyShots } from "./enemyShots";
 import { hiddenUnderWater } from "./lakeEnemyAnim";
 import { lerpAngle } from "./playerMesh";
+import { ForestFx } from "./forest/forestFx";
 import { GuardianFx } from "./ruin/guardianFx";
 import { COMBAT_UI, ENEMY_BAR_HEIGHT, RAGE_LOOK } from "./sceneConfig";
 import type { Ground } from "./ground";
@@ -50,6 +51,8 @@ export class EnemyView {
   private shots: EnemyShots;
   /** 遺跡の番人の目・光線・背中の弱点の光 */
   private guardianFx: GuardianFx;
+  /** 樹人の叩きつけの予告と、毒キノコ人の胞子の雲 */
+  private forestFx: ForestFx;
 
   constructor(
     private scene: Scene,
@@ -58,6 +61,7 @@ export class EnemyView {
   ) {
     this.shots = new EnemyShots(scene);
     this.guardianFx = new GuardianFx(scene);
+    this.forestFx = new ForestFx(scene, terrain);
   }
 
   /** 向きの補正に使う、攻撃できる敵の一覧（client の予測用。server に近い、最新の位置を使う） */
@@ -93,6 +97,7 @@ export class EnemyView {
         e.mesh.dispose();
         this.shots.remove(id);
         this.guardianFx.remove(id);
+        this.forestFx.remove(id);
         this.enemies.delete(id);
       }
     }
@@ -115,6 +120,7 @@ export class EnemyView {
   /** 毎フレーム呼ぶ（now は performance.now()。cameraPos から遠い敵の HP のバーは出さない） */
   update(now: number, dt: number, cameraPos: Vector3): void {
     const renderT = now - REMOTE_INTERP_DELAY_MS;
+    this.forestFx.tick(dt);
     for (const e of this.enemies.values()) {
       const { buf, snap, mesh } = e;
       // 表示する時刻より前の、いらない位置を捨てる
@@ -134,6 +140,7 @@ export class EnemyView {
       animateEnemy(mesh, snap.kind, a.act, e.anim, x, z, ground, facing, snap.hp > 0, dt);
       this.shots.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
       this.guardianFx.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
+      this.forestFx.update(snap.id, snap.kind, a.act, snap.hp > 0, x, z, facing, snap.x, snap.z);
 
       if (snap.hp <= 0 || hiddenUnderWater(snap.kind, a.act, x, z)) continue;
       // 激昂した敵は、ひとまわり大きく見せ、名前に【激昂】を付ける
@@ -151,6 +158,7 @@ export class EnemyView {
     this.enemies.clear();
     this.shots.clear();
     this.guardianFx.clear();
+    this.forestFx.clear();
   }
 
   private create(snap: EnemySnapshot, frame: Frame): EnemyEntry {

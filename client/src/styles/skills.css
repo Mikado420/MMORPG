@@ -141,6 +141,10 @@
   color: #ff5a4a;
 }
 
+.damage-number.poison {
+  color: #c98aff;
+}
+
 .damage-number.heal {
   color: #7dff8a;
 }

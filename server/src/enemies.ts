@@ -11,6 +11,7 @@ import {
 import { actOf, engage, startIdle, stepEnemy, type AiContext, type AiPlayer, type EnemySim } from "./enemyAi.js";
 import { enrage, summonSpots } from "./enemyCaveAi.js";
 import { swimWalkable } from "./enemyLakeAi.js";
+import { SporeClouds } from "./sporeClouds.js";
 
 export type { EnemySim } from "./enemyAi.js";
 
@@ -73,6 +74,8 @@ export class Enemies {
   private summonCount = 0;
   /** 入れない場所の判定（tick で受け取ったもの。手下を呼ぶ場所に使う） */
   private walkable: WalkableFn = () => true;
+  /** 倒れた毒キノコ人が残した毒の胞子の雲（部屋の計算で、中にいる人を毒にする） */
+  readonly spores = new SporeClouds();
 
   /**
    * @param spawns 出現位置の一覧（テストで変えたいときだけ渡す）
@@ -130,6 +133,7 @@ export class Enemies {
     enemy.hp = Math.max(0, enemy.hp - amount);
     enemy.attackers.add(attackerId);
     if (enemy.hp === 0) {
+      this.spores.add(enemy.def, enemy.x, enemy.z);
       enemy.respawnLeft = this.respawn ? enemy.def.respawnSec : SUMMON_REMOVE_SEC;
       enemy.state = "idle";
       enemy.targetId = null;

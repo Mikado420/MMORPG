@@ -45,6 +45,9 @@ export interface PlayerSim {
   slashTimer: number;
   /** 女神像の祈りの強化の残り時間（秒）。0 なら強化なし（保存しない） */
   blessLeft: number;
+  /** 毒の残り時間（秒）と、次に HP が減るまでの時間（秒）。0 なら毒ではない（保存しない） */
+  poisonLeft: number;
+  poisonTimer: number;
   /** レベル・経験値・持ち物 */
   progress: PlayerProgress;
 }
@@ -74,6 +77,8 @@ export function createPlayerSim(x: number, z: number, progress = new PlayerProgr
     slashHitsLeft: 0,
     slashTimer: 0,
     blessLeft: 0,
+    poisonLeft: 0,
+    poisonTimer: 0,
     progress,
   };
 }
@@ -101,6 +106,7 @@ export function playerSnapshot(id: string, sim: PlayerSim): PlayerSnapshot {
     hp,
     maxHp: stats.maxHp,
     respawnLeft: sim.respawnLeft,
+    poison: Math.ceil(sim.poisonLeft),
     job: progress.job,
     level: progress.level,
     exp: progress.exp,

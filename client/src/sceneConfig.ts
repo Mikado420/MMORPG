@@ -189,6 +189,9 @@ export const ENEMY_BAR_HEIGHT: Record<EnemyKind, number> = {
   water_spirit: 3.0,
   ruin_golem: 2.8,
   ruin_guardian: 4.6,
+  forest_wolf: 1.8,
+  poison_shroom: 2.3,
+  treant: 5.6,
 };
 
 /** 敵の動きの見た目（当たり判定には関係しない） */

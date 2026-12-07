@@ -16,6 +16,9 @@ export class Hud {
   private expLabel = "";
   private deathEl: HTMLDivElement;
   private deathLabel = "";
+  private hpEl: HTMLDivElement;
+  private poisonEl: HTMLDivElement;
+  private poisonLabel = "";
 
   constructor() {
     this.el = document.createElement("div");
@@ -26,6 +29,7 @@ export class Hud {
     hp.id = "self-hp";
     hp.innerHTML = `<div id="self-hp-fill"></div><div id="self-hp-text"></div>`;
     document.body.appendChild(hp);
+    this.hpEl = hp;
     this.hpFill = hp.querySelector<HTMLDivElement>("#self-hp-fill")!;
     this.hpText = hp.querySelector<HTMLDivElement>("#self-hp-text")!;
 
@@ -47,6 +51,21 @@ export class Hud {
     this.deathEl.id = "death-screen";
     this.deathEl.hidden = true;
     document.body.appendChild(this.deathEl);
+
+    this.poisonEl = document.createElement("div");
+    this.poisonEl.id = "poison-badge";
+    this.poisonEl.hidden = true;
+    document.body.appendChild(this.poisonEl);
+  }
+
+  /** 毒のあいだ、HP のバーを紫にして、残りの秒数を出す（0 なら消す） */
+  showPoison(sec: number): void {
+    const text = sec > 0 ? `毒 ${sec}秒（解毒薬で治る）` : "";
+    if (text === this.poisonLabel) return;
+    this.poisonLabel = text;
+    this.poisonEl.hidden = text === "";
+    this.poisonEl.textContent = text;
+    this.hpEl.classList.toggle("poisoned", sec > 0);
   }
 
   /** 倒れたあとに復活する場所の名前（洞窟の中では洞窟の入口） */

@@ -30,6 +30,7 @@ const EMPTY_PLAYER: Omit<PlayerSnapshot, "id"> = {
   hp: 0,
   maxHp: 0,
   respawnLeft: 0,
+  poison: 0,
   job: "swordsman",
   level: 1,
   exp: 0,

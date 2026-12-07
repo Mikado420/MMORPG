@@ -146,6 +146,28 @@ body {
   background: linear-gradient(#5fd068, #2f9a3a);
 }
 
+/* 毒のあいだは HP のバーを紫にする */
+#self-hp.poisoned #self-hp-fill {
+  background: linear-gradient(#b07ae8, #7a3ab8);
+}
+
+#poison-badge {
+  position: fixed;
+  left: 8px;
+  top: 122px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(122, 58, 184, 0.88);
+  color: #fff;
+  font: bold 13px system-ui, sans-serif;
+  z-index: 6;
+  pointer-events: none;
+}
+
+#poison-badge[hidden] {
+  display: none;
+}
+
 #self-hp-text {
   position: absolute;
   inset: 0;

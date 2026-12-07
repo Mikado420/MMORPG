@@ -3,8 +3,9 @@
 import { ENHANCE_RANGE_SLACK } from "./equipment.js";
 import type { ItemId } from "./items.js";
 import { nearestPoi } from "./poi.js";
+import { FOREST_NPCS } from "./forest.js";
 import { LAKE_NPCS } from "./lake.js";
-import { NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z, npcSpot } from "./town.js";
+import { NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z, npcSpot, type NpcDef } from "./town.js";
 import { enemyExp } from "./enemyDefs.js";
 import type { EnemyKind } from "./enemyDefs.js";
 
@@ -43,6 +44,9 @@ export const SELL_PRICES: Record<ItemId, number> = {
   water_essence: 28,
   ancient_stone: 22,
   guardian_core: 120,
+  wolf_pelt: 18,
+  poison_spore: 22,
+  treant_bark: 40,
   herb: 6,
   glow_moss: 12,
   orchard_fruit: 5,
@@ -52,9 +56,10 @@ export const SELL_PRICES: Record<ItemId, number> = {
   fish_small: 5,
   fish_big: 22,
   potion: 15,
+  antidote: 12,
 };
 
-export type ShopId = "market" | "rest" | "tackle";
+export type ShopId = "market" | "rest" | "tackle" | "herbalist";
 
 export interface ShopDef {
   id: ShopId;
@@ -67,15 +72,24 @@ export const SHOPS: Record<ShopId, ShopDef> = {
   market: { id: "market", name: "王都の市場", stock: [{ item: "potion", price: 30 }] },
   rest: { id: "rest", name: "旅人の休憩所の行商人", stock: [{ item: "potion", price: 40 }] },
   tackle: { id: "tackle", name: "湖畔の村の釣り具屋", stock: [{ item: "potion", price: 35 }] },
+  herbalist: { id: "herbalist", name: "森の村の薬草屋", stock: [{ item: "antidote", price: 25 }, { item: "potion", price: 35 }] },
+};
+
+/** 店の人がいる店と、その人の役割（王都の市場は商人、湖畔の村は釣り具屋、森の村は薬草屋） */
+const SHOP_KEEPERS: Partial<Record<ShopId, { role: NpcDef["role"]; list: readonly NpcDef[] }>> = {
+  market: { role: "merchant", list: NPCS },
+  tackle: { role: "fisher", list: LAKE_NPCS },
+  herbalist: { role: "herbalist", list: FOREST_NPCS },
 };
 
 /** 店に話しかけられる距離（m） */
 export const SHOP_RANGE = NPC_CONFIG.talkRange + ENHANCE_RANGE_SLACK;
 
-/** 店の位置。王都の市場は商人、湖畔の村は釣り具屋の NPC のいる場所、休憩所は見どころの場所 */
+/** 店の位置。店の人がいる店はその NPC のいる場所、休憩所は見どころの場所 */
 export function shopSpot(id: ShopId): { x: number; z: number } {
-  if (id === "market" || id === "tackle") {
-    const npc = id === "market" ? NPCS.find((n) => n.role === "merchant") : LAKE_NPCS.find((n) => n.role === "fisher");
+  const keeper = SHOP_KEEPERS[id];
+  if (keeper) {
+    const npc = keeper.list.find((n) => n.role === keeper.role);
     return npc ? npcSpot(npc) : { x: PLAZA_X, z: PLAZA_Z };
   }
   const p = nearestPoi(0, 0, Infinity, (q) => q.look === "rest");

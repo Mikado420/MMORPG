@@ -10,6 +10,7 @@ import {
   rollFish,
   rollFishWait,
   rollYield,
+  jobMaxMp,
   type InventoryEntry,
   type PoiDef,
   type PoiFailReason,
@@ -23,7 +24,7 @@ export type PoiStartOutcome =
 
 /** 場所を使った結果 */
 export type PoiResultOutcome =
-  | { ok: true; poi: string; kind: PoiDef["kind"]; items: InventoryEntry[]; gold: number; bless?: number }
+  | { ok: true; poi: string; kind: PoiDef["kind"]; items: InventoryEntry[]; gold: number; bless?: number; mp?: number }
   | { ok: false; poi: string; reason: PoiFailReason };
 
 /** 場所を使う頼みへの返事（始まった・結果が出た） */
@@ -40,7 +41,7 @@ interface Session {
 const fail = (poi: string, reason: PoiFailReason): PoiReply => ({ result: { ok: false, poi, reason } });
 
 /**
- * 採取・採掘・釣り・宝箱・女神像の祈り。
+ * 採取・採掘・釣り・宝箱・女神像の祈り・精霊の泉。
  * 採取・採掘・釣りの途中（1人1つまで）は server が始めた時刻を覚えるので、client が時間を短く見せても通らない。
  * 復活（待ち時間）・開けた宝箱は人ごとの記録に残る。何が手に入るかは server が決める
  */
@@ -60,7 +61,7 @@ export class PoiSessions {
     if (sim.hp <= 0) return fail(poi.id, "dead");
     if (!near(sim, poi)) return fail(poi.id, "far");
     const progress = sim.progress;
-    if (poi.kind === "sight" && poi.look !== "statue") return fail(poi.id, "nothing");
+    if (poi.kind === "sight" && poi.look !== "statue" && poi.look !== "spring") return fail(poi.id, "nothing");
     if (poi.kind === "chest") {
       if (!progress.markChestOpened(poi)) return fail(poi.id, "opened");
       const items = (poi.loot?.items ?? []).map((i) => ({ ...i }));
@@ -72,6 +73,13 @@ export class PoiSessions {
     if (progress.cooldownLeft(poi.id, now) > 0) return fail(poi.id, "cooldown");
     if (poi.kind === "sight") {
       progress.setCooldown(poi, now + poiRespawnSec(poi) * 1000);
+      if (poi.look === "spring") {
+        // 精霊の泉：MP が満タンになる
+        const max = jobMaxMp(progress.job);
+        const mp = Math.max(0, Math.round(max - sim.move.mp));
+        sim.move.mp = max;
+        return { result: { ok: true, poi: poi.id, kind: "sight", items: [], gold: 0, mp } };
+      }
       sim.blessLeft = BLESS_SEC;
       return { result: { ok: true, poi: poi.id, kind: "sight", items: [], gold: 0, bless: BLESS_SEC } };
     }

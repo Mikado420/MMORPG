@@ -36,13 +36,14 @@ describe("場所の一覧（POI）", () => {
     expect(count("mine")).toBe(2);
     expect(count("fish")).toBe(3);
     expect(count("chest")).toBe(5);
-    expect(count("sight")).toBe(10);
+    expect(count("sight")).toBe(14);
     for (const p of POIS) expect(p.id).toBe(`${p.kind}_${p.col}_${p.row}`);
   });
 
-  it("地形図の位置から大きくずれていない（ずらしたものも 25m 以内）", () => {
+  it("地形図の位置から大きくずれていない（ずらしたものも 25m 以内。崖の上の精霊の泉だけ 30m 以内）", () => {
     for (const p of POIS) {
-      expect(Math.hypot(p.x - colToWorld(p.col), p.z - rowToWorld(p.row))).toBeLessThanOrEqual(25);
+      const limit = p.look === "spring" ? 30 : 25;
+      expect(Math.hypot(p.x - colToWorld(p.col), p.z - rowToWorld(p.row)), p.id).toBeLessThanOrEqual(limit);
     }
   });
 
@@ -73,6 +74,7 @@ describe("場所の一覧（POI）", () => {
     }
     expect(POIS.filter((p) => p.look === "statue")).toHaveLength(1);
     expect(POIS.filter((p) => p.look === "rest")).toHaveLength(1);
+    expect(POIS.filter((p) => p.look === "spring")).toHaveLength(1);
   });
 
   it("poiById と nearestPoi", () => {

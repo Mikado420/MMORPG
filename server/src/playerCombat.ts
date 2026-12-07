@@ -66,6 +66,11 @@ export class PlayerCombat {
     return sim.hp;
   }
 
+  /** 毒で HP が減った（数字を出すため、当たった攻撃と同じ知らせに入れる。hp は減ったあとの HP） */
+  poisonHit(playerId: string, damage: number, hp: number): void {
+    this.hits.push({ attackerId: "poison", targetId: playerId, damage, hp, poison: true });
+  }
+
   /** 敵が仲間の敵を回復した（回復の数字を出すため、当たった攻撃と同じ知らせに入れる） */
   enemyHealed(enemy: EnemySim, target: EnemySim, amount: number): void {
     this.hits.push({ attackerId: enemy.id, targetId: target.id, damage: amount, hp: target.hp, heal: true });

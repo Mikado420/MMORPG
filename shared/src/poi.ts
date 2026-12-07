@@ -7,8 +7,22 @@ import { colToWorld, rowToWorld } from "./terrain.js";
 /** 場所の種類：見どころ・採取・採掘・釣り・宝箱 */
 export type PoiKind = "sight" | "gather" | "mine" | "fish" | "chest";
 
-/** 見どころの見た目と働き（statue は祈ると強化、rest は行商人の店、ほかは眺めるだけ） */
-export type SightLook = "wreck" | "hut" | "ranch" | "lighthouse" | "ledge" | "seacave" | "statue" | "rest" | "shrine" | "fairy";
+/** 見どころの見た目と働き（statue は祈ると強化、rest は行商人の店、spring は水を飲むと MP が回復、ほかは眺めるだけ） */
+export type SightLook =
+  | "wreck"
+  | "hut"
+  | "ranch"
+  | "lighthouse"
+  | "ledge"
+  | "seacave"
+  | "statue"
+  | "rest"
+  | "shrine"
+  | "fairy"
+  | "lumber"
+  | "hunter"
+  | "cape"
+  | "spring";
 
 /** 採れるもの1種類ぶん（min〜max 個） */
 export interface PoiYield {
@@ -78,6 +92,9 @@ export const BLESS_DAMAGE_TAKEN_MULT = 0.85;
 /** 一度祈ったら、その人はこの時間（秒）祈れない */
 export const BLESS_RESPAWN_SEC = 300;
 
+/** 精霊の泉で水を飲むと MP が満タンになる。一度飲んだら、その人はこの時間（秒）飲めない */
+export const SPRING_RESPAWN_SEC = 90;
+
 /** 見どころの名前（名前のない採取地などは種類の名前を使う） */
 const KIND_NAME: Record<PoiKind, string> = { sight: "見どころ", gather: "採取地", mine: "採掘場", fish: "釣り場", chest: "宝箱" };
 
@@ -91,7 +108,8 @@ function def(kind: PoiKind, col: number, row: number, name: string, extra: Parti
   return { id: `${kind}_${col}_${row}`, kind, name: name || KIND_NAME[kind], col, row, x, z, ...extra };
 }
 
-const sight = (col: number, row: number, name: string, look: SightLook): PoiDef => def("sight", col, row, name, { look });
+const sight = (col: number, row: number, name: string, look: SightLook, shift?: readonly [number, number]): PoiDef =>
+  def("sight", col, row, name, { look }, shift);
 const gather = (col: number, row: number, name: string, item: ItemId, min: number, max: number): PoiDef =>
   def("gather", col, row, name, { yields: [{ item, min, max }] });
 const mine = (col: number, row: number, name: string, item: ItemId, min: number, max: number, shift?: readonly [number, number]): PoiDef =>
@@ -99,7 +117,7 @@ const mine = (col: number, row: number, name: string, item: ItemId, min: number,
 const fish = (col: number, row: number, name: string, shift?: readonly [number, number]): PoiDef => def("fish", col, row, name, {}, shift);
 const chest = (col: number, row: number, loot: ChestLoot, shift?: readonly [number, number]): PoiDef => def("chest", col, row, "", { loot }, shift);
 
-/** すべての場所。見どころは、草原・風車の丘・海岸・鏡の湖の分（森の分は C7 で足す） */
+/** すべての場所。見どころは、草原・風車の丘・海岸・鏡の湖・古樹の森の分 */
 export const POIS: readonly PoiDef[] = [
   // 小さな見どころ
   sight(95, 905, "難破船の浜", "wreck"),
@@ -135,6 +153,11 @@ export const POIS: readonly PoiDef[] = [
   chest(760, 360, { gold: 200, items: [{ item: "glow_moss", count: 2 }] }),
   // 鏡の湖の見どころ（C5。並びの番号を変えないよう最後に足す）。妖精の輪は、今は見た目だけ
   sight(340, 420, "妖精の輪", "fairy"),
+  // 古樹の森の見どころ（C7）。北の岬・精霊の泉は崖の上なので、一番近い歩いて行ける所へ寄せる。精霊の泉は MP が回復する
+  sight(650, 380, "木こりの野営地", "lumber"),
+  sight(680, 235, "狩人の小屋", "hunter"),
+  sight(500, 35, "北の岬", "cape", [8, 20]),
+  sight(360, 45, "精霊の泉", "spring", [-2, -29]),
 ];
 
 const BY_ID = new Map(POIS.map((p) => [p.id, p]));
@@ -160,7 +183,7 @@ export function nearestPoi(x: number, z: number, range = POI_USE_RANGE, filter?:
 
 /** その場所で何かできるか（眺めるだけの見どころは false） */
 export function isUsablePoi(p: PoiDef): boolean {
-  return p.kind !== "sight" || p.look === "statue";
+  return p.kind !== "sight" || p.look === "statue" || p.look === "spring";
 }
 
 /** 取ったあと、その人が次に使えるまでの時間（秒）。宝箱は一度きりなので 0 */
@@ -173,7 +196,7 @@ export function poiRespawnSec(p: PoiDef): number {
     case "fish":
       return FISH_RESPAWN_SEC;
     case "sight":
-      return p.look === "statue" ? BLESS_RESPAWN_SEC : 0;
+      return p.look === "statue" ? BLESS_RESPAWN_SEC : p.look === "spring" ? SPRING_RESPAWN_SEC : 0;
     default:
       return 0;
   }

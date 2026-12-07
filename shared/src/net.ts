@@ -65,6 +65,8 @@ export interface PlayerStateView {
   maxHp: number;
   /** 倒れているとき、復活までの残り時間（秒）。生きていれば 0 */
   respawnLeft: number;
+  /** 毒の残り時間（秒。切り上げた整数）。毒でなければ 0（server はいつも入れて送る） */
+  poison?: number;
   /** 今の職業（見た目と、攻撃・スキルの動きが変わる） */
   job: JobId;
   /** 今の職業のレベルと、今のレベルでたまっている経験値 */
@@ -124,6 +126,8 @@ export interface HitEvent {
   heal?: true;
   /** 敵の弱点（遺跡の番人の背中）に当たって、ダメージが増えた */
   weak?: true;
+  /** 毒で減った（attackerId は "poison"） */
+  poison?: true;
 }
 
 // ---- client → server ----

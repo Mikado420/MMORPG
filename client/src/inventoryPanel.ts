@@ -1,4 +1,4 @@
-import { ITEM_NAMES, PLAYER_NAME_MAX, sanitizeName, type InventoryEntry, type ItemId } from "@mmorpg/shared";
+import { ITEM_NAMES, PLAYER_NAME_MAX, isUsableItem, sanitizeName, type InventoryEntry, type ItemId } from "@mmorpg/shared";
 import { EquipmentList } from "./equipmentList";
 import { isTyping } from "./input";
 import { TransferSection } from "./transferSection";
@@ -11,7 +11,7 @@ import { TransferSection } from "./transferSection";
 export class InventoryPanel {
   /** 名前を変えたいとき呼ばれる（確かめ済みの名前が渡る） */
   onRename: (name: string) => void = () => {};
-  /** 回復薬の「使う」を押したとき呼ばれる */
+  /** 回復薬・解毒薬の「使う」を押したとき呼ばれる */
   onUse: (item: ItemId) => void = () => {};
   /** 装備の部分（着ける・外す） */
   readonly equipment = new EquipmentList();
@@ -156,7 +156,7 @@ export class InventoryPanel {
       const right = document.createElement("span");
       right.append(num);
       li.append(name, right);
-      if (item === "potion") {
+      if (isUsableItem(item)) {
         const use = document.createElement("button");
         use.type = "button";
         use.className = "bag-use";

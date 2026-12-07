@@ -13,7 +13,7 @@ function totalExp(level: number, exp: number): number {
 
 /**
  * server から届いた知らせを、画面の表示に変える
- * - プレイヤーが受けたダメージの数字
+ * - プレイヤーが受けたダメージの数字（毒で減ったぶんも）
  * - 自分がアイテムを拾ったお知らせ
  * - 入った経験値と、レベルアップ（ほかの人のレベルアップも頭の上に出す）
  */
@@ -34,7 +34,8 @@ export class Feedback {
       const pos = this.footOf(hit.targetId);
       if (!pos) continue;
       pos.y += COMBAT_UI.damageNumberHeight;
-      this.overlay.addFloat(pos, String(hit.damage), hit.targetId === selfId ? "taken" : "other");
+      // 毒で減ったぶんは紫の数字
+      this.overlay.addFloat(pos, String(hit.damage), hit.poison ? "poison" : hit.targetId === selfId ? "taken" : "other");
     }
 
     for (const p of state.pickups) {

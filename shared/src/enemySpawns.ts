@@ -3,6 +3,7 @@
 
 import { SCARECROW_X, SCARECROW_Z } from "./constants.js";
 import type { EnemyKind } from "./enemyDefs.js";
+import { colToWorld, rowToWorld } from "./terrain.js";
 
 /** 敵の群れ1つぶん（同じ種類・同じレベルの敵が、中心のまわりに並ぶ） */
 export interface EnemyCamp {
@@ -89,7 +90,34 @@ export const ENEMY_CAMPS: readonly EnemyCamp[] = [
   { kind: "water_spirit", level: 18, x: -568, z: 535, count: 2, spread: 3 },
   { kind: "water_spirit", level: 20, x: -755, z: 565, count: 2, spread: 3 },
   { kind: "water_spirit", level: 21, x: -836, z: 518, count: 1, spread: 0 },
+  // ---- 古樹の森（C7）。南の森の縁から北の古樹のほうへ、だんだん強くなる。森の村と石碑のまわりには置かない ----
+  // 位置は地形図のマスの番号（列, 行）から求める
+  ...forest("forest_wolf", 14, 430, 400, 3),
+  ...forest("forest_wolf", 15, 590, 420, 3),
+  ...forest("forest_wolf", 16, 360, 380, 3),
+  ...forest("forest_wolf", 18, 660, 300, 3),
+  ...forest("forest_wolf", 19, 420, 250, 3),
+  ...forest("forest_wolf", 21, 600, 200, 4),
+  ...forest("forest_wolf", 23, 300, 180, 4),
+  // 毒キノコ人（2体ずつ寄り集まる）
+  ...forest("poison_shroom", 17, 460, 380, 2),
+  ...forest("poison_shroom", 19, 380, 300, 2),
+  ...forest("poison_shroom", 20, 560, 250, 2),
+  ...forest("poison_shroom", 22, 450, 180, 2),
+  ...forest("poison_shroom", 24, 620, 150, 1),
+  ...forest("poison_shroom", 26, 350, 130, 2),
+  // 樹人（1体ずつ。森の奥ほど強い）
+  ...forest("treant", 21, 540, 370, 1),
+  ...forest("treant", 24, 420, 210, 1),
+  ...forest("treant", 25, 300, 240, 1),
+  ...forest("treant", 27, 520, 150, 1),
+  ...forest("treant", 29, 480, 95, 1),
 ];
+
+/** 森の群れ1つぶん（地形図のマスの番号で置く） */
+function forest(kind: EnemyKind, level: number, col: number, row: number, count: number): EnemyCamp[] {
+  return [{ kind, level, x: colToWorld(col), z: rowToWorld(row), count, spread: count > 1 ? 3 : 0 }];
+}
 
 /** group で決めた群れの番号は、行ごとの番号と重ならないよう、この数から始める */
 const CAMP_GROUP_BASE = 1000;

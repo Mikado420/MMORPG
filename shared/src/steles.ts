@@ -4,11 +4,15 @@ import { SPAWN_X, SPAWN_Z, STELE_X, STELE_Z } from "./constants.js";
 import { colToWorld, rowToWorld } from "./terrain.js";
 import { VILLAGE_X, VILLAGE_Z } from "./village.js";
 
-export type SteleId = "capital" | "farm" | "lake";
+export type SteleId = "capital" | "farm" | "lake" | "forest";
 
 /** 湖畔の村の石碑（地形図の石碑の位置。マス x=140、y=700） */
 const LAKE_STELE_X = colToWorld(140);
 const LAKE_STELE_Z = rowToWorld(700);
+
+/** 森の村の石碑（地形図の石碑の位置。マス x=525、y=285） */
+const FOREST_STELE_X = colToWorld(525);
+const FOREST_STELE_Z = rowToWorld(285);
 
 export interface SteleDef {
   id: SteleId;
@@ -26,6 +30,7 @@ export const STELES: Record<SteleId, SteleDef> = {
   capital: { id: "capital", name: "王都", x: STELE_X, z: STELE_Z, arriveX: SPAWN_X, arriveZ: SPAWN_Z },
   farm: { id: "farm", name: "風車の丘の農村", x: VILLAGE_X + 6, z: VILLAGE_Z + 2, arriveX: VILLAGE_X + 6, arriveZ: VILLAGE_Z - 3 },
   lake: { id: "lake", name: "湖畔の村", x: LAKE_STELE_X, z: LAKE_STELE_Z, arriveX: LAKE_STELE_X - 3, arriveZ: LAKE_STELE_Z - 4 },
+  forest: { id: "forest", name: "森の村", x: FOREST_STELE_X, z: FOREST_STELE_Z, arriveX: FOREST_STELE_X - 3, arriveZ: FOREST_STELE_Z - 4 },
 };
 
 export const STELE_IDS = Object.keys(STELES) as SteleId[];

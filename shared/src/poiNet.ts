@@ -30,7 +30,7 @@ export interface ShopSellMessage {
   count: number;
 }
 
-/** 持ち物を使う（今は回復薬だけ） */
+/** 持ち物を使う（回復薬・解毒薬。使えるものは USABLE_ITEMS） */
 export interface UseItemMessage {
   type: "useItem";
   item: ItemId;
@@ -44,9 +44,9 @@ export type PoiStartedMessage = { type: "poiStarted"; poi: string } & (
   | { ok: false; reason: PoiFailReason }
 );
 
-/** 場所を使った結果（頼んだ人にだけ届く）。bless は祈ったときの強化の残り時間（秒） */
+/** 場所を使った結果（頼んだ人にだけ届く）。bless は祈ったときの強化の残り時間（秒）、mp は精霊の泉で回復した MP */
 export type PoiResultMessage = { type: "poiResult"; poi: string } & (
-  | { ok: true; kind: "gather" | "mine" | "fish" | "chest" | "sight"; items: InventoryEntry[]; gold: number; bless?: number }
+  | { ok: true; kind: "gather" | "mine" | "fish" | "chest" | "sight"; items: InventoryEntry[]; gold: number; bless?: number; mp?: number }
   | { ok: false; reason: PoiFailReason }
 );
 

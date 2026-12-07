@@ -48,8 +48,11 @@ export const BUILDINGS: readonly BuildingDef[] = [
   { id: "house8", kind: "house", name: "", dx: -44, dz: -30, w: 8, d: 7, h: 4.5, priority: 4 },
 ];
 
-/** NPC の役割（見た目の違いに使う）。fisher は湖畔の村の釣り具の店、boatman は桟橋の船頭 */
-export type NpcRole = "receptionist" | "smith" | "priest" | "merchant" | "citizen" | "fisher" | "boatman";
+/**
+ * NPC の役割（見た目の違いに使う）。fisher は湖畔の村の釣り具の店、boatman は桟橋の船頭、
+ * herbalist は森の村の薬草の店、alchemist は森の村の調合室の人
+ */
+export type NpcRole = "receptionist" | "smith" | "priest" | "merchant" | "citizen" | "fisher" | "boatman" | "herbalist" | "alchemist";
 
 export interface NpcDef {
   id: string;

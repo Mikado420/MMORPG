@@ -20,6 +20,10 @@ export type ItemId =
   // D2 湖底の遺跡（C6）
   | "ancient_stone"
   | "guardian_core"
+  // 古樹の森（C7）
+  | "wolf_pelt"
+  | "poison_spore"
+  | "treant_bark"
   // 採取・採掘・釣り（C4）
   | "herb"
   | "glow_moss"
@@ -29,7 +33,8 @@ export type ItemId =
   | "rock_salt"
   | "fish_small"
   | "fish_big"
-  | "potion";
+  | "potion"
+  | "antidote";
 
 /** アイテムの名前（持ち物の一覧や、拾ったときの表示に使う） */
 export const ITEM_NAMES: Record<ItemId, string> = {
@@ -53,7 +58,11 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   // D2 湖底の遺跡（C6）
   ancient_stone: "古代の石片",
   guardian_core: "番人の核",
-  // 採取・採掘・釣り（C4）。回復薬は店で買える消耗品
+  // 古樹の森（C7）
+  wolf_pelt: "森狼の毛皮",
+  poison_spore: "毒の胞子",
+  treant_bark: "樹人の樹皮",
+  // 採取・採掘・釣り（C4）。回復薬・解毒薬は店で買える消耗品
   herb: "薬草",
   glow_moss: "光苔",
   orchard_fruit: "果樹園の実",
@@ -63,6 +72,8 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   fish_small: "小魚",
   fish_big: "大きな魚",
   potion: "回復薬",
+  // 森の村の薬草の店で買える。毒を治す（C7）
+  antidote: "解毒薬",
 };
 
 /** アイテムの種類の一覧（持ち物の並び順にも使う） */

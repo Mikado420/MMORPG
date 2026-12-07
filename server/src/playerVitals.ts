@@ -39,9 +39,11 @@ export function respawn(sim: PlayerSim, x: number, z: number): void {
   sim.respawnLeft = 0;
   sim.idleSec = REGEN_IDLE_SEC;
   sim.slashHitsLeft = 0;
+  sim.poisonLeft = 0;
+  sim.poisonTimer = 0;
 }
 
-/** 生きているときの1回ぶんの計算。戦っていないあいだだけ、HP と MP が回復する */
+/** 生きているときの1回ぶんの計算。戦っていないあいだだけ、HP と MP が回復する（毒のあいだは HP は回復しない） */
 export function regenerate(sim: PlayerSim, dt: number): void {
   sim.idleSec += dt;
   const job = sim.progress.job;
@@ -51,7 +53,7 @@ export function regenerate(sim: PlayerSim, dt: number): void {
     return;
   }
   sim.move.mp = Math.min(jobMaxMp(job), sim.move.mp + MP_REGEN_PER_SEC * dt);
-  if (sim.hp >= sim.stats.maxHp) {
+  if (sim.hp >= sim.stats.maxHp || sim.poisonLeft > 0) {
     sim.hpFrac = 0;
     return;
   }

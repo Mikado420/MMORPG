@@ -1,5 +1,6 @@
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { EnemyAct, EnemyKind } from "@mmorpg/shared";
+import { animateForestEnemy, isForestEnemy } from "./forestEnemyAnim";
 import { animateLakeEnemy, isLakeEnemy } from "./lakeEnemyAnim";
 import { animateRuinEnemy, isRuinEnemy } from "./ruinEnemyAnim";
 import { COMBAT_UI, ENEMY_ANIM } from "./sceneConfig";
@@ -60,10 +61,11 @@ export function animateEnemy(
   else if (kind === "goblin_chief") animateGoblin(mesh, act, s.time * 0.6);
   else if (isLakeEnemy(kind)) animateLakeEnemy(mesh, kind, act, s.time, x, z);
   else if (isRuinEnemy(kind)) animateRuinEnemy(mesh, kind, act, s.time);
+  else if (isForestEnemy(kind)) animateForestEnemy(mesh, kind, act, s.time);
   else animateBeast(mesh, act, s.time, kind === "boar_king" ? 0.6 : 1);
 }
 
-/** 四つ足（野犬・大猪・猪王）：走ると上下に揺れ、構えると頭を下げて前足で地面をかく。slow が小さいほど（大きい体）揺れがゆっくり */
+/** 四つ足（野犬・大猪・猪王・森狼）：走ると上下に揺れ、構えると頭を下げて前足で地面をかく。slow が小さいほど（大きい体）揺れがゆっくり */
 function animateBeast(mesh: AbstractMesh, act: EnemyAct, t: number, slow: number): void {
   switch (act) {
     case "move":
