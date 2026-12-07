@@ -66,6 +66,8 @@ export interface PlayerStateView {
   /** いまの速さと、同じ方向へ動き続けている時間（本人の予測のやり直しに使う） */
   speed: number;
   dashTime: number;
+  /** 声で動きが遅くなっている残り時間（秒）。遅くなっていなければ 0（本人の予測のやり直しに使う。server はいつも入れて送る） */
+  slowLeft?: number;
   hp: number;
   maxHp: number;
   /** 倒れているとき、復活までの残り時間（秒）。生きていれば 0 */
@@ -100,6 +102,8 @@ export interface EnemySnapshot {
   maxHp: number;
   /** 激昂しているか（激昂する敵だけに付く。1 なら激昂中） */
   rage?: 0 | 1;
+  /** 岩に化けているか（待ち伏せする敵だけに付く。1 なら岩の姿） */
+  hide?: 0 | 1;
 }
 
 /** 地面に落ちているアイテム1つぶん */
@@ -133,6 +137,8 @@ export interface HitEvent {
   weak?: true;
   /** 毒で減った（attackerId は "poison"） */
   poison?: true;
+  /** 魔法を跳ね返されて、撃った人が受けた（attackerId は跳ね返した敵、targetId は撃った人） */
+  reflect?: true;
 }
 
 // ---- client → server ----

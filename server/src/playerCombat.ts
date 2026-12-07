@@ -148,10 +148,10 @@ export class PlayerCombat {
       }
       if (def.blast > 0) {
         for (const enemy of inBlast(end.x, end.z, def.blast, alive)) {
-          if (enemy.hp > 0) this.hitEnemy(shot.owner, sim, enemy, def.power, def.element);
+          if (enemy.hp > 0) this.hitEnemy(shot.owner, sim, enemy, def.power, def.element, true);
         }
       } else if (end.kind === "hit") {
-        this.hitEnemy(shot.owner, sim, end.target, def.power, def.element);
+        this.hitEnemy(shot.owner, sim, end.target, def.power, def.element, true);
       }
     }
     this.shots = rest;
@@ -188,14 +188,31 @@ export class PlayerCombat {
     }
   }
 
+  /** 魔法が跳ね返された：撃った人が damage を受ける（跳ね返しでは倒れない。HP は 1 より下がらない）。敵は撃った人を狙う */
+  private reflectMagic(id: string, sim: PlayerSim, enemy: EnemySim, damage: number): void {
+    const back = Math.min(Math.max(1, Math.round(damage)), Math.max(0, sim.hp - 1));
+    sim.hp -= back;
+    sim.move.dashTime = 0;
+    markCombat(sim);
+    this.hits.push({ attackerId: enemy.id, targetId: id, damage: back, hp: sim.hp, reflect: true });
+    this.enemies.provoke(enemy, id);
+  }
+
   /**
    * プレイヤーの攻撃1回ぶんを敵に当てる。倒したら、アイテムを落とし、経験値を配る。
    * 弱点（遺跡の番人の背中）が出ているときに背中側から当てると、ダメージが増える
    */
-  private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element = "none"): void {
+  private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element = "none", magic = false): void {
     const bless = sim.blessLeft > 0 ? BLESS_ATTACK_MULT : 1;
     const weak = isWeakPointHit(enemy.def, actOf(enemy), enemy.facing, enemy.x, enemy.z, sim.move.x, sim.move.z);
     let damage = calcDamage(sim.stats.attack * power * bless, element, enemy.stats);
+    // 魔晶スライム：魔法は跳ね返す（敵にはダメージなし）。物理には弱い
+    const reflect = enemy.def.reflect;
+    if (reflect && magic) {
+      this.reflectMagic(id, sim, enemy, damage * reflect.ratio);
+      return;
+    }
+    if (reflect) damage = Math.max(1, Math.round(damage * reflect.physical));
     if (weak) damage = Math.round(damage * enemy.def.weakPoint!.mult);
     const killed = this.enemies.damage(enemy, damage, id);
     markCombat(sim);

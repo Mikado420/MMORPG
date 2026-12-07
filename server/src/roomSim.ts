@@ -77,6 +77,7 @@ export abstract class RoomSim extends RoomSimBase {
       },
       (e, target, amount) => this.combat.enemyHealed(e, target, amount),
       (id, x, z) => this.pullPlayer(id, x, z),
+      (id, sec) => this.slowPlayer(id, sec),
     );
     // 毒の胞子の雲の中にいる人は毒になる
     for (const id of this.enemies.spores.tick(dt, this.targets())) {
@@ -120,6 +121,13 @@ export abstract class RoomSim extends RoomSimBase {
       this.updates.inventoryChanged(p.playerId);
       this.pickups.push(p);
     }
+  }
+
+  /** ハーピーの声で、動きが sec 秒のあいだ遅くなる（倒れている人は遅くしない。すでに遅いなら長いほうにそろえる） */
+  private slowPlayer(id: string, sec: number): void {
+    const sim = this.players.get(id);
+    if (!sim || sim.hp <= 0) return;
+    sim.move.slowLeft = Math.max(sim.move.slowLeft, sec);
   }
 
   /** 敵の舌に引き寄せられて (x, z) へ動く。倒れている・入れない場所なら動かない */

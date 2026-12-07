@@ -26,6 +26,13 @@ export type ItemId =
   | "treant_bark"
   // D3 古樹の根の迷宮（C8）
   | "king_spore"
+  // 霧の渓谷（D2）
+  | "eagle_feather"
+  | "lizard_scale"
+  | "silver_ore"
+  | "harpy_feather"
+  | "crystal_shard"
+  | "mist_feather"
   // 採取・採掘・釣り（C4）
   | "herb"
   | "glow_moss"
@@ -66,6 +73,13 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   treant_bark: "樹人の樹皮",
   // D3 古樹の根の迷宮（C8）
   king_spore: "王の胞子",
+  // 霧の渓谷（D2）
+  eagle_feather: "鷲の羽根",
+  lizard_scale: "トカゲの鱗",
+  silver_ore: "銀鉱石",
+  harpy_feather: "ハーピーの羽根",
+  crystal_shard: "魔晶の欠片",
+  mist_feather: "霧の羽根",
   // 採取・採掘・釣り（C4）。回復薬・解毒薬は店で買える消耗品
   herb: "薬草",
   glow_moss: "光苔",

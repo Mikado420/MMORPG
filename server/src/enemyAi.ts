@@ -1,5 +1,5 @@
 // 敵1体ぶんの動き（うろつく・気づいて追う・構えて体当たり／突進・離れすぎたら戻る）。server だけで使う
-// 飛び道具・回復・手下を呼ぶ・激昂は enemyCaveAi.ts、光線の薙ぎ払いは enemyRuinAi.ts、叩きつけは enemyForestAi.ts
+// 飛び道具・回復・手下を呼ぶ・激昂は enemyCaveAi.ts、光線の薙ぎ払いは enemyRuinAi.ts、叩きつけは enemyForestAi.ts、声・待ち伏せは enemyGorgeAi.ts
 
 import {
   ENEMY_GIVE_UP_MULT,
@@ -16,6 +16,7 @@ import { finishHeal, restoreForm, retreat, startShot, stepShot, tickSkills, tryS
 import { stepPull } from "./enemyLakeAi.js";
 import { startBeam, stepBeam } from "./enemyRuinAi.js";
 import { startSlam, stepSlam } from "./enemyForestAi.js";
+import { disguise, lookForAmbush, reveal, startScreech } from "./enemyGorgeAi.js";
 import { moveToward } from "./enemyMove.js";
 import type { AiContext, AiPlayer, EnemySim } from "./enemyTypes.js";
 
@@ -45,6 +46,11 @@ export function startIdle(e: EnemySim, rng: () => number): void {
 /** プレイヤーを狙う（止まっているか、うろついているときだけ。戻っている途中は狙わない） */
 export function engage(e: EnemySim, playerId: string): boolean {
   if (e.hp <= 0 || e.def.aggroRange <= 0) return false;
+  // 岩に化けている敵は、気づかれたら正体を現す
+  if (e.hidden) {
+    reveal(e, playerId);
+    return true;
+  }
   if (e.state !== "idle" && e.state !== "wander") return false;
   e.state = "chase";
   e.targetId = playerId;
@@ -57,6 +63,11 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
   if (d.aggroRange <= 0 && d.walkSpeed <= 0) return;
   e.timer -= dt;
   tickSkills(e, dt, ctx);
+  // 岩に化けているあいだは動かず、近づかれたら正体を現す
+  if (e.hidden) {
+    lookForAmbush(e, ctx);
+    return;
+  }
   switch (e.state) {
     case "idle":
       if (!lookForPlayer(e, ctx) && e.timer <= 0) startWander(e, ctx);
@@ -76,6 +87,7 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
       else if (e.timer <= 0 && d.shot) startShot(e);
       else if (e.timer <= 0 && d.beam) startBeam(e);
       else if (e.timer <= 0 && d.slam) startSlam(e, ctx);
+      else if (e.timer <= 0 && d.screech) startScreech(e, ctx);
       else if (e.timer <= 0) {
         // 構えの最後に向きを決めて飛び出す（そのあとは曲がらないので、横へ避けられる）
         e.state = "dash";
@@ -89,7 +101,7 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
     case "dash":
       if (d.shot) stepShot(e, dt, ctx);
       else if (d.beam) stepBeam(e, dt, ctx);
-      else if (d.slam) stepSlam(e, dt);
+      else if (d.slam || d.screech) stepSlam(e, dt);
       else dash(e, dt, ctx);
       return;
     case "recover":
@@ -107,6 +119,7 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
         e.hp = e.stats.maxHp;
         e.attackers.clear();
         restoreForm(e);
+        disguise(e);
         startIdle(e, ctx.rng);
       }
       return;

@@ -11,6 +11,7 @@ import {
   MOVE_RAMP_TIME,
   PLAYER_DASH_SPEED,
   PLAYER_WALK_SPEED,
+  SLOW_SPEED_MULT,
   SWORDSMAN_MAX_MP,
   WORLD_HALF_SIZE,
 } from "./constants.js";
@@ -64,6 +65,8 @@ export interface MoveState {
   dashTime: number;
   /** 攻撃の自動追従が入か（切のとき、向きの補正は前方だけ）。持ち物の「設定」で選ぶ */
   autoAim: boolean;
+  /** 動きが遅くなっている残り時間（秒。ハーピーの声）。0 なら遅くなっていない。遅いあいだ、歩く・ダッシュの速さは SLOW_SPEED_MULT 倍 */
+  slowLeft: number;
 }
 
 /** 移動の計算1回ぶんの入力 */
@@ -96,6 +99,7 @@ export function createMoveState(x = 0, z = 0, mp = SWORDSMAN_MAX_MP): MoveState 
     speed: 0,
     dashTime: 0,
     autoAim: true,
+    slowLeft: 0,
   };
 }
 
@@ -109,7 +113,7 @@ export function cancelDash(state: Pick<MoveState, "dashTime">): void {
   state.dashTime = 0;
 }
 
-export function copyMoveState(from: Omit<MoveState, "autoAim"> & { autoAim?: boolean }, to: MoveState): void {
+export function copyMoveState(from: Omit<MoveState, "autoAim" | "slowLeft"> & { autoAim?: boolean; slowLeft?: number }, to: MoveState): void {
   to.x = from.x;
   to.z = from.z;
   to.facing = from.facing;
@@ -124,6 +128,7 @@ export function copyMoveState(from: Omit<MoveState, "autoAim"> & { autoAim?: boo
   to.speed = from.speed;
   to.dashTime = from.dashTime;
   if (from.autoAim !== undefined) to.autoAim = from.autoAim;
+  to.slowLeft = from.slowLeft ?? 0;
 }
 
 /**
@@ -158,6 +163,7 @@ export function stepMovement(state: MoveState, input: MoveInput, dt: number, wal
   state.attackCooldownLeft = Math.max(0, state.attackCooldownLeft - dt);
   state.slashCooldownLeft = Math.max(0, state.slashCooldownLeft - dt);
   state.thrustCooldownLeft = Math.max(0, state.thrustCooldownLeft - dt);
+  state.slowLeft = Math.max(0, state.slowLeft - dt);
   const moving = input.mx !== 0 || input.mz !== 0;
 
   if (input.dodge && state.dodgeTimeLeft <= 0 && state.dodgeCooldownLeft <= 0) {
@@ -207,7 +213,9 @@ function stepWalk(state: MoveState, input: MoveInput, dt: number, walkable?: Wal
     state.dashTime = 0;
   }
   const dashing = isDashing(state);
-  const target = dashing ? PLAYER_DASH_SPEED : PLAYER_WALK_SPEED * tilt;
+  // 声で動きが遅くなっているあいだは、歩きもダッシュも遅い（加速はふつうなので、今の速さが目標より速ければ速やかに落ちる）
+  const slow = state.slowLeft > 0 ? SLOW_SPEED_MULT : 1;
+  const target = (dashing ? PLAYER_DASH_SPEED : PLAYER_WALK_SPEED * tilt) * slow;
   const ramp = PLAYER_WALK_SPEED / MOVE_RAMP_TIME;
   const rate = target > state.speed && dashing ? DASH_ACCEL : ramp;
   if (target > state.speed) state.speed = Math.min(target, state.speed + rate * dt);

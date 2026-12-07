@@ -10,10 +10,11 @@ import { LAKE_ENEMY_DEFS, type LakeEnemyKind } from "./lakeEnemies.js";
 import { RUIN_ENEMY_DEFS, type RuinEnemyKind } from "./ruinEnemies.js";
 import { FOREST_ENEMY_DEFS, type ForestEnemyKind } from "./forestEnemies.js";
 import { ROOT_ENEMY_DEFS, type RootEnemyKind } from "./rootEnemies.js";
+import { GORGE_ENEMY_DEFS, type GorgeEnemyKind } from "./gorgeEnemies.js";
 
 /**
  * 敵の種類（風車の丘の敵は hillEnemies.ts、ゴブリンの洞窟の敵は caveEnemies.ts、鏡の湖の敵は lakeEnemies.ts、
- * 湖底の遺跡の敵は ruinEnemies.ts、古樹の森の敵は forestEnemies.ts、古樹の根の迷宮の敵は rootEnemies.ts）
+ * 湖底の遺跡の敵は ruinEnemies.ts、古樹の森の敵は forestEnemies.ts、古樹の根の迷宮の敵は rootEnemies.ts、霧の渓谷の敵は gorgeEnemies.ts）
  */
 export type EnemyKind =
   | "scarecrow"
@@ -24,7 +25,8 @@ export type EnemyKind =
   | LakeEnemyKind
   | RuinEnemyKind
   | ForestEnemyKind
-  | RootEnemyKind;
+  | RootEnemyKind
+  | GorgeEnemyKind;
 
 /**
  * 敵の今の動き（見た目に使う）
@@ -144,6 +146,25 @@ export interface EnemyDef {
   slam?: { radius: number; reach: number };
   /** 毒の胞子（毒キノコ人）：倒れると、その場に半径 radius（m）の胞子の雲が sec（秒）残り、中にいる人が毒になる */
   spores?: { radius: number; sec: number };
+  /** 空を飛ぶ（霧の大鷲・ハーピー・霧の主）：見た目だけ。hover（m）の高さに浮かび、構え・突進のときに上下する */
+  flies?: { hover: number };
+  /**
+   * 岩に化けて待ち伏せ（岩トカゲ）：動かず岩の姿でいて、プレイヤーが revealRange（m）に近づくか、攻撃を受けると正体を現して襲う。
+   * 追うのをやめて出現位置に戻ると、また岩に化ける
+   */
+  ambush?: { revealRange: number };
+  /**
+   * 声で動きを遅くする（ハーピー）：体当たりのかわりに、構えの最後に、range（m）以内の全員に power 倍の小ダメージを与え、
+   * slowSec（秒）のあいだ歩く速さを SLOW_SPEED_MULT 倍にする（movement.ts）。声を出したあと dashSec（秒）は動かない
+   */
+  screech?: { range: number; slowSec: number };
+  /**
+   * 魔法を跳ね返す（魔晶スライム）：魔法の攻撃（魔道士の魔力弾・火球）は、敵にダメージを与えず、
+   * 撃った人に本来のダメージの ratio 倍が返る。物理の攻撃のダメージは physical 倍になる（物理に弱い）
+   */
+  reflect?: { ratio: number; physical: number };
+  /** 霧で視界を悪くする（霧の主）：生きているあいだ、半径 radius（m）以内にいる人の画面の霧が濃くなる（見た目だけ） */
+  mist?: { radius: number };
 }
 
 export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
@@ -240,6 +261,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   ...RUIN_ENEMY_DEFS,
   ...FOREST_ENEMY_DEFS,
   ...ROOT_ENEMY_DEFS,
+  ...GORGE_ENEMY_DEFS,
 };
 
 /** 体当たり・突進が当たる距離の余裕（m。敵とプレイヤーの体の半径の和に足す） */

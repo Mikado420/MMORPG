@@ -42,3 +42,5 @@ export * from "./forestEnemies.js";
 export * from "./poison.js";
 export * from "./rootEnemies.js";
 export * from "./rootMap.js";
+export * from "./gorge.js";
+export * from "./gorgeEnemies.js";

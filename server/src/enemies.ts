@@ -10,6 +10,7 @@ import {
 } from "@mmorpg/shared";
 import { actOf, engage, startIdle, stepEnemy, type AiContext, type AiPlayer, type EnemySim } from "./enemyAi.js";
 import { enrage, summonSpots } from "./enemyCaveAi.js";
+import { disguise } from "./enemyGorgeAi.js";
 import { swimWalkable } from "./enemyLakeAi.js";
 import { SporeClouds } from "./sporeClouds.js";
 
@@ -53,6 +54,7 @@ function createEnemy(s: EnemySpawn, rng: () => number, summoned = false): EnemyS
     pullId: null,
     healTargetId: null,
     skillTimer: def.summon ? def.summon.everySec / 2 : 0,
+    hidden: !!def.ambush,
     enraged: false,
     summoned,
     respawnLeft: 0,
@@ -144,6 +146,11 @@ export class Enemies {
     return false;
   }
 
+  /** 攻撃を受けたわけではないが、相手に気づく（魔法を跳ね返したとき。群れなら仲間も） */
+  provoke(enemy: EnemySim, playerId: string): void {
+    if (engage(enemy, playerId)) this.alertPack(enemy, playerId);
+  }
+
   /**
    * 決まった間隔で呼ぶ（dt は秒）。敵を動かし、攻撃が当たったら hitPlayer を、仲間を回復したら healed を、
    * 舌でプレイヤーを引き寄せるときは movePlayer を呼ぶ
@@ -155,6 +162,7 @@ export class Enemies {
     hitPlayer: (e: EnemySim, p: AiPlayer, power?: number) => void,
     healed: (e: EnemySim, target: EnemySim, amount: number) => void = () => {},
     movePlayer: (playerId: string, x: number, z: number) => boolean = () => false,
+    slowPlayer: (playerId: string, sec: number) => void = () => {},
   ): void {
     this.walkable = walkable;
     const ctx: AiContext = {
@@ -167,6 +175,7 @@ export class Enemies {
       alertPack: (e: EnemySim, id: string) => this.alertPack(e, id),
       summon: (e: EnemySim) => this.summon(e),
       movePlayer,
+      slowPlayer,
     };
     // 泳ぐ敵（湖の大ナマズ）は、湖の水の中も動ける
     const swimCtx: AiContext = { ...ctx, walkable: swimWalkable(walkable) };
@@ -193,6 +202,7 @@ export class Enemies {
     e.hp = e.stats.maxHp;
     e.pullId = null;
     e.attackers.clear();
+    disguise(e);
     startIdle(e, this.rng);
   }
 
@@ -270,6 +280,7 @@ export class Enemies {
         maxHp: e.stats.maxHp,
       };
       if (e.baseDef.enrage) snap.rage = e.enraged ? 1 : 0;
+      if (e.baseDef.ambush) snap.hide = e.hidden ? 1 : 0;
       return snap;
     });
   }

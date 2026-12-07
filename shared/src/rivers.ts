@@ -136,8 +136,8 @@ export const BRIDGES: readonly Bridge[] = BRIDGE_SPOTS.map((s) => {
   };
 });
 
-/** 吊り橋（霧の渓谷の谷の上。見た目だけ）。両端の座標（マスの番号） */
-export const SUSPENSION_BRIDGE = { from: [830, 178], to: [875, 205] } as const;
+/** 吊り橋（霧の渓谷の谷の上。歩いて渡れる。形・高さは gorge.ts）。両端（谷の縁の入れる所）の座標（マスの番号） */
+export const SUSPENSION_BRIDGE = { from: [818, 174], to: [884, 207] } as const;
 
 /** 橋の両端の地面の高さ（m）。[自分から見て -方向の端, +方向の端] */
 export function bridgeEndHeights(data: Float32Array, b: Bridge): [number, number] {

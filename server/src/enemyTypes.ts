@@ -51,6 +51,8 @@ export interface EnemySim extends CombatTarget {
   healTargetId: string | null;
   /** 回復・手下を呼ぶまでの残り時間（秒） */
   skillTimer: number;
+  /** 岩に化けて待ち伏せしているか（岩トカゲ。正体を現すまで動かない） */
+  hidden: boolean;
   /** 激昂しているか */
   enraged: boolean;
   /** 族長に呼ばれた手下か（倒されると消え、戻ってこない） */
@@ -86,4 +88,6 @@ export interface AiContext {
   summon: (enemy: EnemySim) => void;
   /** プレイヤーを (x, z) へ動かす（引き寄せ）。入れない場所なら動かさず false */
   movePlayer: (playerId: string, x: number, z: number) => boolean;
+  /** プレイヤーの動きを sec 秒のあいだ遅くする（ハーピーの声） */
+  slowPlayer: (playerId: string, sec: number) => void;
 }

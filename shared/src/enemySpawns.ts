@@ -3,6 +3,7 @@
 
 import { SCARECROW_X, SCARECROW_Z } from "./constants.js";
 import type { EnemyKind } from "./enemyDefs.js";
+import { GORGE_CAMPS } from "./gorgeEnemies.js";
 import { colToWorld, rowToWorld } from "./terrain.js";
 
 /** 敵の群れ1つぶん（同じ種類・同じレベルの敵が、中心のまわりに並ぶ） */
@@ -112,6 +113,8 @@ export const ENEMY_CAMPS: readonly EnemyCamp[] = [
   ...forest("treant", 25, 300, 240, 1),
   ...forest("treant", 27, 520, 150, 1),
   ...forest("treant", 29, 480, 95, 1),
+  // ---- 霧の渓谷（D2）。森の村から東の橋を渡り、坂を登った高台と、吊り橋の西の崖の上 ----
+  ...GORGE_CAMPS,
 ];
 
 /** 森の群れ1つぶん（地形図のマスの番号で置く） */
