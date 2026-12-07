@@ -1,21 +1,8 @@
-import { DatabaseSync } from "node:sqlite";
 import { CAVE_JOIN_WINDOW_MS, CAVE_MAX_PLAYERS } from "@mmorpg/shared";
+import { memorySql } from "../test/memorySql.js";
 import { describe, expect, it } from "vitest";
 import { CaveLeases } from "./caveLeases.js";
 import { CaveRegistry } from "./caveRegistry.js";
-import type { SqlLike } from "./playerStore.js";
-
-// Durable Object の SQLite の代わりに、Node.js の SQLite（メモリの中だけ）を使う
-function memorySql(): SqlLike {
-  const db = new DatabaseSync(":memory:");
-  return {
-    exec(query, ...bindings) {
-      const stmt = db.prepare(query);
-      const rows = /^\s*(SELECT|WITH)/i.test(query) ? stmt.all(...bindings) : (stmt.run(...bindings), []);
-      return { toArray: () => rows as Array<Record<string, unknown>> };
-    },
-  };
-}
 
 describe("洞窟に預けた記録の控え", () => {
   it("預けた洞窟だけが返せる。返したあとはどの洞窟も返せない", () => {

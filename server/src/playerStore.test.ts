@@ -1,21 +1,8 @@
-import { DatabaseSync } from "node:sqlite";
 import { SAVE_VERSION, expToNext, isSaveToken } from "@mmorpg/shared";
+import { memorySql } from "../test/memorySql.js";
 import { describe, expect, it } from "vitest";
 import { PlayerProgress } from "./playerProgress.js";
-import { PlayerStore, type SqlLike } from "./playerStore.js";
-
-// Durable Object の SQLite の代わりに、Node.js の SQLite（メモリの中だけ）を使う
-function memorySql(): SqlLike & { db: DatabaseSync } {
-  const db = new DatabaseSync(":memory:");
-  return {
-    db,
-    exec(query, ...bindings) {
-      const stmt = db.prepare(query);
-      const rows = /^\s*(SELECT|WITH)/i.test(query) ? stmt.all(...bindings) : (stmt.run(...bindings), []);
-      return { toArray: () => rows as Array<Record<string, unknown>> };
-    },
-  };
-}
+import { PlayerStore } from "./playerStore.js";
 
 describe("プレイヤーの記録の保存", () => {
   it("保存したレベル・経験値・持ち物・名前を、そのまま読み込める", () => {
