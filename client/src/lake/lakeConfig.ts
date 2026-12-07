@@ -34,11 +34,12 @@ export const TONGUE_LOOK = { height: 0.45, color: "#E87A9A", size: 0.16 } as con
  */
 export const LAKE_AMBIENCE = {
   fogColor: "#DCE8EE",
+  skyTop: "#8DB4D6",
   fogStart: 90,
   fogEnd: 720,
   skyLightGround: "#86A49A",
   sunColor: "#F2F0E6",
-  sunIntensity: 0.72,
+  sunIntensity: 0.85,
 } as const;
 
 /** 地面の色（湖のまわりは湿った濃い緑、湿地はさらに暗く、ぬかるみの色を混ぜる） */

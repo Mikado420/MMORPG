@@ -142,6 +142,7 @@ export class GrassField {
       grass.thinInstanceSetBuffer("color", cols.subarray(0, n * 4), 4, true);
       grass.thinInstanceRefreshBoundingInfo(true);
       grass.isPickable = false;
+      grass.receiveShadows = true;
     }
     const details = buildDetails(`grassDetails-${ti}-${tj}`, this.scene, pebbles, flowers, this.detailMat);
     return { grass, details };

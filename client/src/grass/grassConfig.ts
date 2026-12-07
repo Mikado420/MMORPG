@@ -7,7 +7,7 @@ export const GRASS = {
   /** 1フレームに作ってよい区画の数 */
   tilesPerFrame: 1,
   /** 草の根元の暗さ・先の明るさ（地面の色にかける倍率） */
-  baseShade: 0.6,
+  baseShade: 0.74,
   tipShade: 1.15,
   /** 地面の色にかける明るさ（草は地面より少し明るく見せる） */
   tintBoost: 1.2,

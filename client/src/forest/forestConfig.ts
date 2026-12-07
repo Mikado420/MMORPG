@@ -121,22 +121,24 @@ export const FOREST_TREE_COLORS = {
  */
 export const FOREST_AMBIENCE = {
   fogColor: "#B4C8A8",
+  skyTop: "#4F8C7E",
   fogStart: 70,
   fogEnd: 480,
   skyLightGround: "#4E6A3E",
   sunColor: "#F0F2C8",
-  sunIntensity: 0.62,
-  skyLightIntensity: 0.7,
+  sunIntensity: 0.72,
+  skyLightIntensity: 0.5,
 } as const;
 
 export const DEEP_FOREST_AMBIENCE = {
   fogColor: "#5E7660",
+  skyTop: "#3C6258",
   fogStart: 28,
   fogEnd: 280,
   skyLightGround: "#2A3A28",
   sunColor: "#B8CCA0",
-  sunIntensity: 0.32,
-  skyLightIntensity: 0.48,
+  sunIntensity: 0.38,
+  skyLightIntensity: 0.38,
 } as const;
 
 /** 地面の色（森の中は濃い緑、奥はさらに暗い苔の色） */

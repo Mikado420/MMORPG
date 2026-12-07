@@ -64,9 +64,10 @@ export const WINDMILL_SPIN = 0.9;
  */
 export const HILLS_AMBIENCE = {
   fogColor: "#E8E2C8",
+  skyTop: "#3874C8",
   fogStart: 200,
   fogEnd: 1050,
   skyLightGround: "#B0A870",
   sunColor: "#FFDFA6",
-  sunIntensity: 0.95,
+  sunIntensity: 1.08,
 } as const;

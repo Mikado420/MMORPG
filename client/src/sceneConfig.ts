@@ -12,10 +12,10 @@ export const SCENE = {
   /** 空からの光（上は青白く、下は草の照り返し）と、朝の低い太陽（暖かい色） */
   skyLight: "#FFFFFF",
   skyLightGround: "#8FA874",
-  skyLightIntensity: 0.85,
+  skyLightIntensity: 0.55,
   sunColor: "#FFE8C2",
-  sunIntensity: 0.85,
-  sunDirection: [-0.55, -0.6, 0.4],
+  sunIntensity: 1.0,
+  sunDirection: [-0.55, -0.6, -0.45],
   cameraDistance: 40,
   cameraBeta: 1.3,
 } as const;
