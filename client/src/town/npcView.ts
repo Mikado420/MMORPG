@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z, pickByQuality, type NpcDef } from "@mmorpg/shared";
+import { LAKE_NPCS, NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z, npcSpot, pickByQuality, type NpcDef, type ShopId } from "@mmorpg/shared";
 import type { NameTags } from "../nameTags";
 import { lerpAngle } from "../playerMesh";
 import type { Terrain } from "../terrain/terrain";
@@ -29,7 +29,10 @@ interface Npc {
   phase: number;
 }
 
-/** 町の人たち：表示、広場の散歩、名前、話しかけ */
+/** 話しかけると店が開く役割と、その店 */
+const SHOP_OF: Partial<Record<NpcDef["role"], ShopId>> = { merchant: "market", fisher: "tackle" };
+
+/** 町・村の人たち（王都と湖畔の村）：表示、まわりの散歩、名前、話しかけ */
 export class NpcView {
   private npcs: Npc[] = [];
   private foot = new Vector3();
@@ -40,17 +43,20 @@ export class NpcView {
   readonly enhance = new EnhanceUi();
   /** 同じ親方の、装備を作る（鍛冶のミニゲーム）の画面。強化の画面と切り替える */
   readonly craft = new CraftUi();
-  /** 市場の商人に話しかけたとき呼ばれる（店の画面を開く） */
-  onShop: () => void = () => {};
+  /** 市場の商人・釣り具屋に話しかけたとき呼ばれる（店の画面を開く） */
+  onShop: (shop: ShopId) => void = () => {};
   /** 転職所の神官に話しかけると開く、転職の画面 */
   readonly job = new JobUi();
 
   constructor(scene: Scene, private terrain: Terrain, private labels: TownLabel[], quality: number) {
-    for (const def of pickByQuality(NPCS, quality)) {
-      const x = PLAZA_X + def.dx;
-      const z = PLAZA_Z + def.dz;
+    for (const def of [...pickByQuality(NPCS, quality), ...pickByQuality(LAKE_NPCS, quality)]) {
+      const { x, z } = npcSpot(def);
+      const ox = def.origin?.x ?? PLAZA_X;
+      const oz = def.origin?.z ?? PLAZA_Z;
       const mesh = createNpcMesh(scene, def);
-      const npc: Npc = { def, mesh, homeX: x, homeZ: z, x, z, yaw: Math.atan2(PLAZA_X - x, PLAZA_Z - z), targetX: x, targetZ: z, pause: Math.random() * NPC_CONFIG.pauseMax, moving: false, phase: Math.random() * 6 };
+      // 広場・村の中心を向いて立つ（船頭は桟橋の先＝湖のほうを背に、陸を向く）
+      const yaw = Math.atan2(ox - x, oz - z);
+      const npc: Npc = { def, mesh, homeX: x, homeZ: z, x, z, yaw, targetX: x, targetZ: z, pause: Math.random() * NPC_CONFIG.pauseMax, moving: false, phase: Math.random() * 6 };
       mesh.position.set(x, terrain.standHeight(x, z), z);
       mesh.rotation.y = npc.yaw;
       this.npcs.push(npc);
@@ -103,8 +109,8 @@ export class NpcView {
       this.job.hide();
       this.craft.hide();
       this.enhance.show();
-    } else if (n.def.role === "merchant") {
-      this.onShop();
+    } else if (SHOP_OF[n.def.role]) {
+      this.onShop(SHOP_OF[n.def.role]!);
     } else if (n.def.role === "priest") {
       this.enhanceNpc = n;
       this.enhance.hide();

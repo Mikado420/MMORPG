@@ -66,6 +66,21 @@ describe("転移の石碑", () => {
     expect(pos(sim, "a")).toMatchObject({ x: CAPITAL.arriveX, z: CAPITAL.arriveZ });
   });
 
+  it("湖畔の村の石碑に触れると覚え、王都から移動できる。古い記録（湖の石碑がない）もそのまま読める", () => {
+    const LAKE = STELES.lake;
+    const sim = emptySim();
+    sim.addPlayer("a", { x: LAKE.arriveX, z: LAKE.arriveZ });
+    sim.takeSteleUpdates();
+    sim.teleport("a", LAKE.x + 1, LAKE.z);
+    sim.tick(TICK_MS);
+    expect(sim.takeSteleUpdates()).toEqual([{ id: "a", known: ["capital", "lake"], learned: "lake" }]);
+    sim.teleport("a", CAPITAL.arriveX, CAPITAL.arriveZ);
+    expect(sim.warp("a", "lake")).toEqual({ ok: true, to: "lake" });
+    expect(pos(sim, "a")).toMatchObject({ x: LAKE.arriveX, z: LAKE.arriveZ });
+    expect(migrateSave({ version: 5, steles: ["capital", "farm"] })!.steles).toEqual(["capital", "farm"]);
+    expect(migrateSave({ version: 5, steles: ["lake", "capital"] })!.steles).toEqual(["capital", "lake"]);
+  });
+
   it("石碑から遠い所・倒れている間は移れない", () => {
     const save = newPlayerSave("旅人");
     save.steles = ["capital", "farm"];

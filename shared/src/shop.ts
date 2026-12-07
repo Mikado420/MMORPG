@@ -3,7 +3,8 @@
 import { ENHANCE_RANGE_SLACK } from "./equipment.js";
 import type { ItemId } from "./items.js";
 import { nearestPoi } from "./poi.js";
-import { NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z } from "./town.js";
+import { LAKE_NPCS } from "./lake.js";
+import { NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z, npcSpot } from "./town.js";
 import { enemyExp } from "./enemyDefs.js";
 import type { EnemyKind } from "./enemyDefs.js";
 
@@ -51,7 +52,7 @@ export const SELL_PRICES: Record<ItemId, number> = {
   potion: 15,
 };
 
-export type ShopId = "market" | "rest";
+export type ShopId = "market" | "rest" | "tackle";
 
 export interface ShopDef {
   id: ShopId;
@@ -63,16 +64,17 @@ export interface ShopDef {
 export const SHOPS: Record<ShopId, ShopDef> = {
   market: { id: "market", name: "王都の市場", stock: [{ item: "potion", price: 30 }] },
   rest: { id: "rest", name: "旅人の休憩所の行商人", stock: [{ item: "potion", price: 40 }] },
+  tackle: { id: "tackle", name: "湖畔の村の釣り具屋", stock: [{ item: "potion", price: 35 }] },
 };
 
 /** 店に話しかけられる距離（m） */
 export const SHOP_RANGE = NPC_CONFIG.talkRange + ENHANCE_RANGE_SLACK;
 
-/** 店の位置。王都の市場は商人 NPC のいる場所、休憩所は見どころの場所 */
+/** 店の位置。王都の市場は商人、湖畔の村は釣り具屋の NPC のいる場所、休憩所は見どころの場所 */
 export function shopSpot(id: ShopId): { x: number; z: number } {
-  if (id === "market") {
-    const npc = NPCS.find((n) => n.role === "merchant");
-    return npc ? { x: PLAZA_X + npc.dx, z: PLAZA_Z + npc.dz } : { x: PLAZA_X, z: PLAZA_Z };
+  if (id === "market" || id === "tackle") {
+    const npc = id === "market" ? NPCS.find((n) => n.role === "merchant") : LAKE_NPCS.find((n) => n.role === "fisher");
+    return npc ? npcSpot(npc) : { x: PLAZA_X, z: PLAZA_Z };
   }
   const p = nearestPoi(0, 0, Infinity, (q) => q.look === "rest");
   return p ? { x: p.x, z: p.z } : { x: 0, z: 0 };

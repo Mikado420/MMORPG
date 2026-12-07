@@ -22,6 +22,8 @@ function palette(npc: NpcDef): { robe: string; trim: string; hair: string } {
     case "smith": return { robe: "#7A5A3A", trim: "#2E2E34", hair: "#3A2A20" };
     case "priest": return { robe: "#F4F2EA", trim: "#E8C85A", hair: "#D8D0C0" };
     case "merchant": return { robe: "#B8553A", trim: "#F2E6C0", hair: "#5A3A22" };
+    case "fisher": return { robe: "#3E6A7A", trim: "#E8D8A8", hair: "#3A2A20" };
+    case "boatman": return { robe: "#5A4A3A", trim: "#C8B890", hair: "#8A8478" };
     default: return { robe: pick(CLOTHES, h), trim: "#F4F0E0", hair: pick(HAIR, h >> 3) };
   }
 }
@@ -53,6 +55,16 @@ export function createNpcMesh(scene: Scene, npc: NpcDef): Mesh {
     p.box("#E8C85A", 0.6, 0.5, 0.35, 0, 1.0, -0.55); // 背中の荷袋
     p.sphere("#FFD84A", 0.3, 0.3, 1.2, 0.5); // 金貨の袋
     p.cyl("#F2E6C0", 0.5, 0.8, 0.35, 0, 2.1, 0, 10); // ターバン
+  } else if (npc.role === "fisher") {
+    p.cyl("#D8C890", 1.1, 1.2, 0.1, 0, 2.08, 0, 10); // 麦わら帽子
+    p.cyl("#D8C890", 0.5, 0.6, 0.3, 0, 2.2, 0, 10);
+    p.cyl("#6B4A2A", 0.05, 0.08, 2.6, 0.75, 1.9, 0.2, 5).rotation.x = -0.4; // 釣り竿
+    p.box("#C8BC98", 0.5, 0.4, 0.3, -0.5, 0.9, 0.3); // 魚かご
+  } else if (npc.role === "boatman") {
+    p.cyl("#3A3A44", 0.75, 0.8, 0.35, 0, 2.15, 0, 10); // 帽子
+    p.box("#C8B890", 0.12, 0.12, 0.9, 0, 1.6, 0.35); // あごひげ
+    p.cyl("#8A6A48", 0.1, 0.12, 3.2, 0.8, 1.6, 0.1, 5); // 櫂
+    p.box("#8A6A48", 0.3, 0.7, 0.08, 0.8, 0.2, 0.1);
   } else if (npc.role === "receptionist") {
     p.box("#E8C85A", 0.22, 0.22, 0.06, 0.25, 1.4, 0.45); // 胸のバッジ
     p.box("#F2E6C0", 0.5, 0.65, 0.05, -0.62, 1.15, 0.35); // 書類

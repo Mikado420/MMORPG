@@ -3,6 +3,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { POIS, type ItemId, type PoiDef, type SightLook } from "@mmorpg/shared";
 import type { Terrain } from "../terrain/terrain";
+import { FAIRY_RING_LOOK } from "../lake/lakeConfig";
 import { Parts } from "../town/parts";
 
 /** 採れるもののおおまかな色（採取地の見た目） */
@@ -89,6 +90,19 @@ function buildSight(look: SightLook, p: Parts, glow: Parts): void {
       p.box("#6A665E", 3.4, 0.35, 0.6, 0, 3.4, 0);
       p.box("#9A968C", 1.2, 1.1, 1.2, 0, 0.55, 0);
       glow.sphere("#BFE8FF", 0.45, 0, 1.4, 0);
+      break;
+    case "fairy":
+      // 妖精の輪：白い茸が輪になって生え、輪の中に光の粒が浮かぶ（今は見た目だけ）
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const r = 3.2 + (i % 3) * 0.2;
+        const s = 0.8 + (i % 4) * 0.15;
+        p.cyl(FAIRY_RING_LOOK.stem, 0.14 * s, 0.2 * s, 0.4 * s, Math.cos(a) * r, 0.2 * s, Math.sin(a) * r, 5);
+        glow.sphere(i % 2 ? FAIRY_RING_LOOK.cap : FAIRY_RING_LOOK.capGlow, 0.5 * s, Math.cos(a) * r, 0.42 * s, Math.sin(a) * r, 0.5);
+      }
+      for (const [x, y, z] of [[0.6, 1.2, -0.4], [-1, 1.8, 0.5], [0.3, 2.4, 1.1], [-0.4, 0.9, -1.2], [1.4, 1.6, 0.6]] as const) {
+        glow.sphere(FAIRY_RING_LOOK.light, 0.16, x, y, z);
+      }
       break;
   }
 }

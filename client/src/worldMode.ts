@@ -53,7 +53,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const steles = new SteleUi();
   const shop = new ShopUi();
   const poiUi = new PoiUi(new PoiMeshes(scene, terrain), shop);
-  npcs.onShop = () => shop.open("market");
+  npcs.onShop = (id) => shop.open(id);
   const gate = new GatePrompt("ゴブリンの洞窟に入る", "洞窟に入る");
   let online = false;
 

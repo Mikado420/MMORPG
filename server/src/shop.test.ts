@@ -28,6 +28,7 @@ const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHT
 const TICK_MS = SIM_DT * 1000;
 const MARKET = shopSpot("market");
 const REST = shopSpot("rest");
+const TACKLE = shopSpot("tackle");
 
 function shopSim(at = MARKET, progress = new PlayerProgress()) {
   const sim = new WorldSim(heights, { spawns: [] });
@@ -52,6 +53,16 @@ describe("店の売り買い（WorldSim）", () => {
     sim.teleport("a", REST.x, REST.z);
     expect(sim.shop("a", "buy", "potion", 1)).toMatchObject({ shop: "rest", out: { ok: true, gold: 0 } });
     expect(sim.shop("a", "buy", "potion", 1)).toMatchObject({ shop: "rest", out: { ok: false, reason: "no_gold" } });
+  });
+
+  it("湖畔の村の釣り具屋でも、回復薬を買え、湖の素材を売れる", () => {
+    const p = new PlayerProgress();
+    p.addGold(SHOPS.tackle.stock[0]!.price);
+    p.addItem("catfish_whisker", 2);
+    const { sim } = shopSim(TACKLE, p);
+    expect(sim.shop("a", "buy", "potion", 1)).toMatchObject({ shop: "tackle", out: { ok: true, gold: 0 } });
+    expect(sim.shop("a", "sell", "catfish_whisker", 2)).toMatchObject({ shop: "tackle", out: { ok: true, gold: SELL_PRICES.catfish_whisker * 2 } });
+    expect(p.count("catfish_whisker")).toBe(0);
   });
 
   it("買えないとき：ゴールド不足・売っていない・個数がおかしい・持ちきれない。何も変わらない", () => {

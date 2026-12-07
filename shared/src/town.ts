@@ -48,16 +48,18 @@ export const BUILDINGS: readonly BuildingDef[] = [
   { id: "house8", kind: "house", name: "", dx: -44, dz: -30, w: 8, d: 7, h: 4.5, priority: 4 },
 ];
 
-/** NPC の役割（見た目の違いに使う） */
-export type NpcRole = "receptionist" | "smith" | "priest" | "merchant" | "citizen";
+/** NPC の役割（見た目の違いに使う）。fisher は湖畔の村の釣り具の店、boatman は桟橋の船頭 */
+export type NpcRole = "receptionist" | "smith" | "priest" | "merchant" | "citizen" | "fisher" | "boatman";
 
 export interface NpcDef {
   id: string;
   name: string;
   role: NpcRole;
-  /** 立つ場所（広場の中心からの位置、m） */
+  /** 立つ場所（origin からの位置、m） */
   dx: number;
   dz: number;
+  /** 位置の基準（m）。なければ王都の広場の中心。家のそばに立つ人は、ここを向く */
+  origin?: { x: number; z: number };
   /** この距離までのあいだを歩き回る（m）。0 なら立ったまま */
   wander: number;
   /** 設定で減らすとき、小さい番号ほど残す（0 は必ず置く） */
@@ -104,6 +106,11 @@ export const NPCS: readonly NpcDef[] = [
     lines: ["調合室から、いい香りがしてくるでしょう？", "薬草は、森の村のほうがよく採れるって聞いたわ。"],
   },
 ];
+
+/** NPC の立つ場所（m） */
+export function npcSpot(def: NpcDef): { x: number; z: number } {
+  return { x: (def.origin?.x ?? PLAZA_X) + def.dx, z: (def.origin?.z ?? PLAZA_Z) + def.dz };
+}
 
 /** NPC の見た目・動きの数値 */
 export const NPC_CONFIG = {

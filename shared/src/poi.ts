@@ -8,7 +8,7 @@ import { colToWorld, rowToWorld } from "./terrain.js";
 export type PoiKind = "sight" | "gather" | "mine" | "fish" | "chest";
 
 /** 見どころの見た目と働き（statue は祈ると強化、rest は行商人の店、ほかは眺めるだけ） */
-export type SightLook = "wreck" | "hut" | "ranch" | "lighthouse" | "ledge" | "seacave" | "statue" | "rest" | "shrine";
+export type SightLook = "wreck" | "hut" | "ranch" | "lighthouse" | "ledge" | "seacave" | "statue" | "rest" | "shrine" | "fairy";
 
 /** 採れるもの1種類ぶん（min〜max 個） */
 export interface PoiYield {
@@ -99,7 +99,7 @@ const mine = (col: number, row: number, name: string, item: ItemId, min: number,
 const fish = (col: number, row: number, name: string, shift?: readonly [number, number]): PoiDef => def("fish", col, row, name, {}, shift);
 const chest = (col: number, row: number, loot: ChestLoot, shift?: readonly [number, number]): PoiDef => def("chest", col, row, "", { loot }, shift);
 
-/** すべての場所。見どころは、草原・風車の丘・海岸の分だけ（湖・森の分は C5・C7 で足す） */
+/** すべての場所。見どころは、草原・風車の丘・海岸・鏡の湖の分（森の分は C7 で足す） */
 export const POIS: readonly PoiDef[] = [
   // 小さな見どころ
   sight(95, 905, "難破船の浜", "wreck"),
@@ -133,6 +133,8 @@ export const POIS: readonly PoiDef[] = [
   chest(885, 62, { gold: 300, items: [{ item: "iron_ore", count: 3 }] }),
   chest(130, 560, { gold: 150, items: [{ item: "potion", count: 1 }, { item: "rock_salt", count: 2 }] }, [-8, -22]),
   chest(760, 360, { gold: 200, items: [{ item: "glow_moss", count: 2 }] }),
+  // 鏡の湖の見どころ（C5。並びの番号を変えないよう最後に足す）。妖精の輪は、今は見た目だけ
+  sight(340, 420, "妖精の輪", "fairy"),
 ];
 
 const BY_ID = new Map(POIS.map((p) => [p.id, p]));

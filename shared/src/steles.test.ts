@@ -21,8 +21,8 @@ const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url)
 const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHTMAP_SIZE);
 
 describe("転移の石碑", () => {
-  it("王都と農村にあり、どちらも着く場所は入れる場所で、石碑のすぐ前", () => {
-    expect(STELE_IDS).toEqual(["capital", "farm"]);
+  it("王都・農村・湖畔の村にあり、どれも着く場所は入れる場所で、石碑のすぐ前", () => {
+    expect(STELE_IDS).toEqual(["capital", "farm", "lake"]);
     expect(HOME_STELE).toBe("capital");
     expect(STELES.capital.arriveX).toBe(SPAWN_X);
     expect(STELES.capital.arriveZ).toBe(SPAWN_Z);

@@ -26,6 +26,7 @@ export * from "./caveMap.js";
 export * from "./cave.js";
 export * from "./steles.js";
 export * from "./village.js";
+export * from "./lake.js";
 export * from "./enemySpawns.js";
 export * from "./town.js";
 export * from "./equipment.js";
