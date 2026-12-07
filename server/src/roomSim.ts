@@ -105,6 +105,7 @@ export abstract class RoomSim extends RoomSimBase {
       while (steps > 0 && sim.tokens >= 1 && sim.queue.length > 0) {
         const input = sim.queue.shift()!;
         stepMovement(sim.move, input, SIM_DT, this.walkable);
+        sim.move.autoAim = input.aim !== false;
         if (input.skill === 1 || input.skill === 2) this.combat.skill(id, sim, input.skill);
         if (input.attack) this.combat.attack(id, sim);
         sim.tokens -= 1;

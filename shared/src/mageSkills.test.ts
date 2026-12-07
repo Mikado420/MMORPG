@@ -40,11 +40,13 @@ describe("魔道士の攻撃・スキルを始められるか", () => {
 
   it("魔力弾は、遠くの敵のほうへ向きを補正する（剣士より遠くまで）", () => {
     const s = mage();
+    s.autoAim = false;
     s.facing = 0.2;
     tryStartMageAttack(s, [target(0, 12)]);
     expect(s.facing).toBeCloseTo(0, 5);
     // 補正の範囲より遠い・ずれの大きい敵には向き直らない
     const t = mage();
+    t.autoAim = false;
     t.facing = 1;
     tryStartMageAttack(t, [target(0, 12), target(0, 40)]);
     expect(t.facing).toBe(1);

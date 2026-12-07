@@ -62,6 +62,8 @@ export interface MoveState {
   speed: number;
   /** 同じ方向へ動き続けている時間（秒）。DASH_START_TIME を過ぎると自動ダッシュ。戦い・被弾・止まりで 0 に戻る */
   dashTime: number;
+  /** 攻撃の自動追従が入か（切のとき、向きの補正は前方だけ）。持ち物の「設定」で選ぶ */
+  autoAim: boolean;
 }
 
 /** 移動の計算1回ぶんの入力 */
@@ -73,6 +75,8 @@ export interface MoveInput {
   attack?: boolean;
   /** この回に使いたいスキル（1：斬り払い、2：踏み込み斬り。なければ 0 か書かない） */
   skill?: number;
+  /** 攻撃の自動追従を使うか（書いていなければ使う） */
+  aim?: boolean;
 }
 
 /** mp は最初の MP（職業の最大値を渡す。なければ剣士の最大値） */
@@ -91,6 +95,7 @@ export function createMoveState(x = 0, z = 0, mp = SWORDSMAN_MAX_MP): MoveState 
     thrustCooldownLeft: 0,
     speed: 0,
     dashTime: 0,
+    autoAim: true,
   };
 }
 
@@ -118,6 +123,7 @@ export function copyMoveState(from: MoveState, to: MoveState): void {
   to.thrustCooldownLeft = from.thrustCooldownLeft;
   to.speed = from.speed;
   to.dashTime = from.dashTime;
+  to.autoAim = from.autoAim;
 }
 
 /**
@@ -134,9 +140,10 @@ export function sanitizeMoveInput(raw: unknown): MoveInput | null {
   const attack = r.attack === true;
   // スキルは 1 か 2 だけ受け付ける
   const skill = r.skill === 1 || r.skill === 2 ? r.skill : 0;
+  const aim = r.aim !== false;
   const len = Math.hypot(mx, mz);
-  if (len > 1) return { mx: mx / len, mz: mz / len, dodge, attack, skill };
-  return { mx, mz, dodge, attack, skill };
+  if (len > 1) return { mx: mx / len, mz: mz / len, dodge, attack, skill, aim };
+  return { mx, mz, dodge, attack, skill, aim };
 }
 
 /** その場所に立てるか（海・湖・急な斜面などは false）。shared/src/walkable.ts の isWalkable を使う */

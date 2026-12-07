@@ -11,6 +11,7 @@ import {
   SIM_DT,
   SWORDSMAN_STATS,
   aimAssistFacing,
+  attackFacing,
   angleDiff,
   calcDamage,
   createMoveState,
@@ -19,6 +20,7 @@ import {
   stepMovement,
   tryStartAttack,
   type CombatStats,
+  type CombatTarget,
 } from "./index.js";
 
 const deg = (d: number) => (d * Math.PI) / 180;
@@ -121,5 +123,32 @@ describe("tryStartAttack", () => {
   it("剣士の強さは定数から作る", () => {
     expect(SWORDSMAN_STATS.maxHp).toBeGreaterThan(0);
     expect(SWORDSMAN_STATS.attack).toBeGreaterThan(0);
+  });
+});
+
+describe("攻撃の自動追従（attackFacing）", () => {
+  const enemy = (x: number, z: number): CombatTarget => ({ x, z, radius: 0.5 }) as CombatTarget;
+  const st = (autoAim: boolean) => ({ ...createMoveState(0, 0), facing: 0, autoAim });
+
+  it("横・後ろの敵にも向く（向きは 0 で +z、π/2 で +x）", () => {
+    expect(attackFacing(st(true), [enemy(5, 0)])).toBeCloseTo(Math.PI / 2);
+    expect(Math.abs(attackFacing(st(true), [enemy(0, -5)]))).toBeCloseTo(Math.PI);
+  });
+  it("8m より遠い敵には向かない", () => {
+    expect(attackFacing(st(true), [enemy(0, -10)])).toBe(0);
+  });
+  it("いちばん近い敵を選び、倒れたら次の敵へ移る", () => {
+    const near = enemy(3, 0);
+    const far = enemy(0, -6);
+    expect(attackFacing(st(true), [far, near])).toBeCloseTo(Math.PI / 2);
+    expect(Math.abs(attackFacing(st(true), [far]))).toBeCloseTo(Math.PI);
+  });
+  it("切のときは前方だけ補正する", () => {
+    expect(attackFacing(st(false), [enemy(0, -3)])).toBe(0);
+    expect(attackFacing(st(false), [enemy(0.5, 3)])).toBeGreaterThan(0);
+  });
+  it("魔道士は射程内なら遠い敵にも向く", () => {
+    expect(attackFacing(st(true), [enemy(15, 0)], true)).toBeCloseTo(Math.PI / 2);
+    expect(attackFacing(st(true), [enemy(25, 0)], true)).toBe(0);
   });
 });

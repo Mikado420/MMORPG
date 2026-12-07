@@ -160,6 +160,9 @@ export const AIM_ASSIST_RANGE = 5;
 /** 向きを補正する最大の角度（度）。これより大きくずれた敵には向き直らない */
 export const AIM_ASSIST_MAX_DEG = 60;
 
+/** 攻撃の自動追従：剣士が敵を探す距離（m。敵の端まで。全方向） */
+export const AUTO_AIM_MELEE_RANGE = 8;
+
 // ---- 訓練用のかかし ----
 
 /**

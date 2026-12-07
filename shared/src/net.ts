@@ -40,6 +40,8 @@ export interface PlayerInput {
   attack?: boolean;
   /** この回に使いたいスキル（1：斬り払い・火球、2：踏み込み斬り・瞬間移動。使うときだけ付ける） */
   skill?: 1 | 2;
+  /** 攻撃の自動追従を切にしているときだけ false を付ける */
+  aim?: boolean;
 }
 
 /** server が配る1人ぶんの状態（client から見える形） */

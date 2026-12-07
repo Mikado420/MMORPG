@@ -1,7 +1,7 @@
 // 魔道士の攻撃・スキルの計算：魔力弾（通常攻撃）、火球（スキル1）、瞬間移動（スキル2）。
 // client の予測と server で同じ式を使う。弾の当たり判定とダメージを決めるのは server
 
-import { aimAssistFacing, type CombatTarget } from "./combat.js";
+import { attackFacing, type CombatTarget } from "./combat.js";
 import {
   BLINK_COOLDOWN,
   BLINK_DISTANCE,
@@ -13,8 +13,6 @@ import {
   FIREBALL_RADIUS,
   FIREBALL_RANGE,
   FIREBALL_SPEED,
-  MAGE_AIM_ASSIST_MAX_DEG,
-  MAGE_AIM_ASSIST_RANGE,
   MAGIC_BOLT_COOLDOWN,
   MAGIC_BOLT_MP_COST,
   MAGIC_BOLT_POWER,
@@ -204,7 +202,7 @@ export function tryStartMageAttack(state: MoveState, targets: Iterable<CombatTar
   state.mp -= MAGIC_BOLT_MP_COST;
   state.attackCooldownLeft = MAGIC_BOLT_COOLDOWN;
   state.dashTime = 0;
-  state.facing = aimAssistFacing(state.x, state.z, state.facing, targets, MAGE_AIM_ASSIST_RANGE, MAGE_AIM_ASSIST_MAX_DEG);
+  state.facing = attackFacing(state, targets, true);
   return true;
 }
 
@@ -228,7 +226,7 @@ export function tryStartMageSkill(
   state.attackCooldownLeft = Math.max(state.attackCooldownLeft, MAGIC_BOLT_COOLDOWN);
   state.dashTime = 0;
   if (skill === 1) {
-    state.facing = aimAssistFacing(state.x, state.z, state.facing, targets, MAGE_AIM_ASSIST_RANGE, MAGE_AIM_ASSIST_MAX_DEG);
+    state.facing = attackFacing(state, targets, true);
   } else {
     blink(state, walkable);
   }

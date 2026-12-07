@@ -4,6 +4,10 @@
 import {
   AIM_ASSIST_MAX_DEG,
   AIM_ASSIST_RANGE,
+  AUTO_AIM_MELEE_RANGE,
+  MAGIC_BOLT_RANGE,
+  MAGE_AIM_ASSIST_MAX_DEG,
+  MAGE_AIM_ASSIST_RANGE,
   ATTACK_ARC_DEG,
   ATTACK_COOLDOWN,
   ATTACK_RANGE,
@@ -144,6 +148,17 @@ export function aimAssistFacing(
 }
 
 /**
+ * 攻撃・スキルの向きを決める。自動追従が入なら、近く（剣士は8m、魔道士は弾の射程）の敵のうち
+ * いちばん近い敵の方へ、横や後ろでも向く。切なら、従来の前方だけの補正。client と server で同じものを使う
+ */
+export function attackFacing(state: MoveState, targets: Iterable<CombatTarget>, mage = false): number {
+  const { x, z, facing } = state;
+  if (state.autoAim) return aimAssistFacing(x, z, facing, targets, mage ? MAGIC_BOLT_RANGE : AUTO_AIM_MELEE_RANGE, 180);
+  if (mage) return aimAssistFacing(x, z, facing, targets, MAGE_AIM_ASSIST_RANGE, MAGE_AIM_ASSIST_MAX_DEG);
+  return aimAssistFacing(x, z, facing, targets);
+}
+
+/**
  * 通常攻撃を始められるなら始める（待ち時間を設定し、向きを補正する）。始めたら true。
  * 回避中と、待ち時間中は始められない。client の予測と server で同じものを使う
  */
@@ -151,6 +166,6 @@ export function tryStartAttack(state: MoveState, targets: Iterable<CombatTarget>
   if (state.dodgeTimeLeft > 0 || state.attackCooldownLeft > 0) return false;
   state.attackCooldownLeft = ATTACK_COOLDOWN;
   state.dashTime = 0;
-  state.facing = aimAssistFacing(state.x, state.z, state.facing, targets);
+  state.facing = attackFacing(state, targets);
   return true;
 }

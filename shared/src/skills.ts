@@ -1,6 +1,6 @@
 // 剣士のスキルの計算（client の予測と server で同じ式を使う。当たり判定とダメージを決めるのは server）
 
-import { aimAssistFacing, type CombatTarget } from "./combat.js";
+import { attackFacing, type CombatTarget } from "./combat.js";
 import {
   ATTACK_COOLDOWN,
   SLASH_ARC_DEG,
@@ -62,7 +62,7 @@ export function tryStartSkill(
   state.attackCooldownLeft = Math.max(state.attackCooldownLeft, ATTACK_COOLDOWN);
   state.dashTime = 0;
   const list = [...targets];
-  state.facing = aimAssistFacing(state.x, state.z, state.facing, list);
+  state.facing = attackFacing(state, list);
   if (skill === 2) dashForward(state, list, walkable);
   return true;
 }
