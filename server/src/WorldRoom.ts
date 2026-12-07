@@ -195,6 +195,10 @@ export class WorldRoom extends GameRoom<WorldSim> {
       const ws = byId.get(id);
       if (ws) this.send(ws, { type: "steles", ...rest });
     }
+    for (const [id, msg] of this.sim.takePoiUpdates()) {
+      const ws = byId.get(id);
+      if (ws) this.send(ws, msg);
+    }
   }
 
   // ---- 洞窟の部屋から呼ばれる（Durable Object の RPC）。預け先の洞窟からのものだけ受け付ける ----

@@ -20,6 +20,10 @@ import {
   type JobResultMessage,
   type PlayerInput,
   type PlayerSnapshot,
+  type PoiResultMessage,
+  type PoiStartedMessage,
+  type PoiStateMessage,
+  type ShopResultMessage,
   type ServerMessage,
   type StelesMessage,
   type TransferCodeMessage,
@@ -72,6 +76,12 @@ export class TestClient {
   warpResult: WarpResultMessage | null = null;
   /** 最後に届いた、転職の結果 */
   jobResult: JobResultMessage | null = null;
+  /** 持っているゴールドと、最後に届いた場所の知らせ・店の結果 */
+  gold = 0;
+  poiStarted: PoiStartedMessage | null = null;
+  poiResult: PoiResultMessage | null = null;
+  poiState: PoiStateMessage | null = null;
+  shopResult: ShopResultMessage | null = null;
   /** 最後に届いた、洞窟に入れたか・洞窟の様子・宝箱・洞窟から出られたかの知らせ */
   caveEnter: CaveEnterMessage | null = null;
   cave: CaveStatusMessage | null = null;
@@ -109,7 +119,14 @@ export class TestClient {
         this.enemyHistory.set(msg.tick, this.enemies);
         this.stateCount++;
       }
-      if (msg.type === "inventory") this.inventory = msg.items;
+      if (msg.type === "inventory") {
+        this.inventory = msg.items;
+        this.gold = msg.gold;
+      }
+      if (msg.type === "poiStarted") this.poiStarted = msg;
+      if (msg.type === "poiResult") this.poiResult = msg;
+      if (msg.type === "poi") this.poiState = msg;
+      if (msg.type === "shopResult") this.shopResult = msg;
       if (msg.type === "equipment") this.equipment = msg;
       if (msg.type === "enhanceResult") this.enhanceResult = msg;
       if (msg.type === "craftStarted") this.craftStarted = msg;

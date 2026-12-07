@@ -2,6 +2,10 @@ import {
   ENHANCE_RANGE_SLACK,
   NPCS,
   NPC_CONFIG,
+  shopAt,
+  type PoiStateMessage,
+  type ShopId,
+  type ShopOutcome,
   PLAZA_X,
   PLAZA_Z,
   isWalkable,
@@ -13,6 +17,7 @@ import {
   type NpcRole,
 } from "@mmorpg/shared";
 import { CraftSessions } from "./craftSession.js";
+import { PoiSessions, type PoiReply, type PoiResultOutcome } from "./poiActions.js";
 import { spawnPoint } from "./playerVitals.js";
 import type { SteleUpdate } from "./playerUpdates.js";
 import { RoomSim, type RoomSimOptions } from "./roomSim.js";
@@ -32,11 +37,15 @@ function isEquipSlot(v: unknown): v is EquipSlot {
  */
 export class WorldSim extends RoomSim {
   private crafts: CraftSessions;
+  private pois: PoiSessions;
+  private now: () => number;
 
   /** @param heights 地形の高さデータ（入れない場所の判定に使う） */
   constructor(heights: Float32Array, options: WorldSimOptions = {}) {
     super((x, z) => isWalkable(heights, x, z), options, undefined);
-    this.crafts = new CraftSessions(options.now ?? Date.now);
+    this.now = options.now ?? Date.now;
+    this.crafts = new CraftSessions(this.now);
+    this.pois = new PoiSessions(this.now, this.rng);
   }
 
   /** 王都の転移の石碑の前（出現位置のまわり）に、少しずらして置く（入れない場所なら中心に置く） */
@@ -51,6 +60,7 @@ export class WorldSim extends RoomSim {
 
   protected onPlayerRemoved(id: string): void {
     this.crafts.cancel(id);
+    this.pois.cancel(id);
   }
 
   /** 生きていて、(x, z) から range（m）以内にいる人の id */
@@ -128,8 +138,59 @@ export class WorldSim extends RoomSim {
     const sim = this.players.get(id);
     if (!sim) return null;
     const out = warp(sim, to);
-    if (out.ok) this.crafts.cancel(id);
+    if (out.ok) {
+      this.crafts.cancel(id);
+      this.pois.cancel(id);
+    }
     return out;
+  }
+
+  /** 場所（採取・採掘・釣り・宝箱・女神像）を使う。返事を返す（頼んだ人にだけ知らせる）。倒れている人も、理由つきで断る */
+  poiUse(id: string, poi: unknown): PoiReply | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    const reply = this.pois.use(id, sim, poi);
+    if ("result" in reply && reply.result.ok) this.poiDone(id);
+    return reply;
+  }
+
+  /** 採取・採掘・釣りを終える。手に入ったものを持ち物に入れる */
+  poiFinish(id: string): PoiResultOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    const out = this.pois.finish(id, sim);
+    if (out.ok) this.poiDone(id);
+    return out;
+  }
+
+  private poiDone(id: string): void {
+    this.updates.inventoryChanged(id);
+    this.updates.poiChanged(id);
+  }
+
+  /** 店で買う・売る。店の近くでだけ（買える品は、その店にあるものだけ） */
+  shop(id: string, action: "buy" | "sell", item: unknown, count: unknown): { shop: ShopId | null; out: ShopOutcome } | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    if (sim.hp <= 0) return { shop: null, out: { ok: false, reason: "dead" } };
+    const shop = shopAt(sim.move.x, sim.move.z);
+    if (!shop) return { shop: null, out: { ok: false, reason: "far" } };
+    const out = action === "buy" ? sim.progress.buy(shop, item, count) : sim.progress.sell(item, count);
+    if (out.ok) this.updates.inventoryChanged(id);
+    return { shop: shop.id, out };
+  }
+
+  /** 前回呼んでから場所の記録が変わった人と、その記録（時間は残りの秒数） */
+  takePoiUpdates(): Array<[string, PoiStateMessage]> {
+    const now = this.now();
+    const list: Array<[string, PoiStateMessage]> = [];
+    for (const id of this.updates.takePoi()) {
+      const sim = this.players.get(id);
+      if (!sim) continue;
+      const { progress } = sim;
+      list.push([id, { type: "poi", opened: progress.openedChests(), cooldowns: progress.cooldownsLeft(now), bless: Math.ceil(sim.blessLeft) }]);
+    }
+    return list;
   }
 
   /** 前回呼んでから石碑の記録が変わった人と、知っている石碑・新しく触れた石碑を取り出す */

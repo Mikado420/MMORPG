@@ -3,7 +3,7 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder"
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import type { ItemId } from "@mmorpg/shared";
+import { ITEM_IDS, type ItemId } from "@mmorpg/shared";
 import { bakeTemplate, paint } from "./modelKit";
 import { DROP_LOOK } from "./sceneConfig";
 
@@ -33,7 +33,7 @@ export function buildDropTemplates(scene: Scene): Record<ItemId, Mesh> {
   iron.rotation.y = 0.5;
   const iron2 = box(DROP_LOOK.crude_iron, 0.18, 0.08, 0.14);
   iron2.position.set(0.12, 0.08, 0.06);
-  return {
+  const specific: Partial<Record<ItemId, Mesh>> = {
     slime_jelly: bake("dropJelly", [sphere(DROP_LOOK.slime_jelly, 0.34, 1, 0.7, 1)]),
     rabbit_fur: bake("dropFur", [box(DROP_LOOK.rabbit_fur, 0.42, 0.08, 0.32)]),
     beast_meat: bake("dropMeat", [sphere(DROP_LOOK.beast_meat, 0.3, 1, 0.8, 1.2), bone()]),
@@ -47,4 +47,7 @@ export function buildDropTemplates(scene: Scene): Record<ItemId, Mesh> {
     curse_bone: bake("dropCurseBone", [sphere(DROP_LOOK.curse_bone, 0.22, 1, 1, 1), bone()]),
     chief_horn: bake("dropChiefHorn", [fang(DROP_LOOK.chief_horn, 0.5, 0.18, -0.1), fang(DROP_LOOK.chief_horn, 0.5, 0.18, 0.1)]),
   };
+  // 敵が落とさない素材（採取・釣りで手に入るもの）は、地面に落ちないが、型のために小さな袋の形を当てる
+  const generic = bake("dropGeneric", [sphere("#d8c9a0", 0.3, 1, 0.8, 1)]);
+  return Object.fromEntries(ITEM_IDS.map((id) => [id, specific[id] ?? generic])) as Record<ItemId, Mesh>;
 }

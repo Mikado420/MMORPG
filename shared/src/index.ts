@@ -29,3 +29,6 @@ export * from "./enemySpawns.js";
 export * from "./town.js";
 export * from "./equipment.js";
 export * from "./craft.js";
+export * from "./poi.js";
+export * from "./shop.js";
+export * from "./poiNet.js";

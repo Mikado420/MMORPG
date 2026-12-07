@@ -1,6 +1,7 @@
 import {
   INPUT_BURST,
   INPUT_CATCHUP_QUEUE,
+  POTION_HEAL_HP,
   SIM_DT,
   SIM_TICK_RATE,
   stepMovement,
@@ -73,7 +74,7 @@ export abstract class RoomSim {
     this.rng = rng;
     this.enemies = new Enemies(options.spawns ?? defaultSpawns, rng, respawnEnemies);
     this.drops = new Drops(this.walkable, rng);
-    this.combat = new PlayerCombat(this.enemies, this.drops, this.walkable, this.players);
+    this.combat = new PlayerCombat(this.enemies, this.drops, this.walkable, this.players, (id) => this.updates.inventoryChanged(id));
   }
 
   /** 入室・復活するときに立つ場所 */
@@ -131,6 +132,16 @@ export abstract class RoomSim {
   unequip(id: string, slot: unknown): void {
     const sim = this.players.get(id);
     if (sim && isEquipSlot(slot) && sim.progress.unequip(slot)) this.equipmentChanged(id, sim);
+  }
+
+  /** 回復薬を使う（今は回復薬だけ）。倒れている・HP が満タン・持っていないときは使わない。使えたら true */
+  useItem(id: string, item: unknown): boolean {
+    const sim = this.players.get(id);
+    if (!sim || item !== "potion" || sim.hp <= 0 || sim.hp >= sim.stats.maxHp) return false;
+    if (!sim.progress.removeItem("potion", 1)) return false;
+    sim.hp = Math.min(sim.stats.maxHp, sim.hp + POTION_HEAL_HP);
+    this.updates.inventoryChanged(id);
+    return true;
   }
 
   protected equipmentChanged(id: string, sim: PlayerSim): void {
@@ -199,6 +210,14 @@ export abstract class RoomSim {
     this.updates.inventoryChanged(id);
   }
 
+  /** テスト用：その人のゴールドを足す */
+  giveGold(id: string, amount: number): void {
+    const sim = this.players.get(id);
+    if (!sim) return;
+    sim.progress.addGold(amount);
+    this.updates.inventoryChanged(id);
+  }
+
   /** その人のレベル・経験値・持ち物 */
   progressOf(id: string): PlayerProgress | undefined {
     return this.players.get(id)?.progress;
@@ -219,6 +238,7 @@ export abstract class RoomSim {
       p.hp = this.combat.enemyHit(e, p.id);
     }, (e, target, amount) => this.combat.enemyHealed(e, target, amount));
     for (const [id, sim] of this.players) {
+      if (sim.blessLeft > 0) sim.blessLeft = Math.max(0, sim.blessLeft - dt);
       if (sim.hp <= 0) {
         // 倒れている間は入力を受け付けず、復活の時間が来たら出現位置で立ち上がる
         if (sim.queue.length > 0) sim.lastSeq = sim.queue[sim.queue.length - 1]!.seq;

@@ -17,6 +17,8 @@ export class PlayerUpdates {
   private equipment = new Set<string>();
   /** 値は新しく触れた石碑（入室したときは undefined） */
   private steles = new Map<string, SteleId | undefined>();
+  /** 場所の記録（開けた宝箱・待ち時間・祈りの強化）が変わった人 */
+  private poi = new Set<string>();
   private names = false;
 
   constructor(private players: ReadonlyMap<string, PlayerSim>) {}
@@ -26,6 +28,7 @@ export class PlayerUpdates {
     this.inventory.add(id);
     this.equipment.add(id);
     this.steles.set(id, undefined);
+    this.poi.add(id);
     this.names = true;
   }
 
@@ -33,6 +36,7 @@ export class PlayerUpdates {
     this.inventory.delete(id);
     this.equipment.delete(id);
     this.steles.delete(id);
+    this.poi.delete(id);
     this.names = true;
   }
 
@@ -46,6 +50,17 @@ export class PlayerUpdates {
 
   steleLearned(id: string, stele: SteleId): void {
     this.steles.set(id, stele);
+  }
+
+  poiChanged(id: string): void {
+    this.poi.add(id);
+  }
+
+  /** 前回呼んでから場所の記録が変わった人の id */
+  takePoi(): string[] {
+    const ids = [...this.poi].filter((id) => this.players.has(id));
+    this.poi.clear();
+    return ids;
   }
 
   namesChanged(): void {

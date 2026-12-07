@@ -21,10 +21,12 @@ import {
   type EquipId,
 } from "./equipment.js";
 import { ITEM_IDS, MAX_ITEM_STACK, isItemId, type InventoryEntry } from "./items.js";
+import { POIS, poiById, poiRespawnSec } from "./poi.js";
+import { MAX_GOLD } from "./shop.js";
 import { HOME_STELE, STELE_IDS, isSteleId, type SteleId } from "./steles.js";
 
 /** 今の保存データの版 */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** 職業（2つ目の魔道士は B8 で使えるようになる） */
 export type JobId = "swordsman" | "mage";
@@ -53,7 +55,7 @@ export interface EquipSave {
   plus: number;
 }
 
-/** プレイヤー1人ぶんの記録（版4） */
+/** プレイヤー1人ぶんの記録（版5） */
 export interface PlayerSave {
   version: typeof SAVE_VERSION;
   name: string;
@@ -72,6 +74,12 @@ export interface PlayerSave {
   recipes: string[];
   /** 触れた転移の石碑（王都の石碑は必ず入る。版4 から） */
   steles: SteleId[];
+  /** ゴールド（版5 から） */
+  gold: number;
+  /** 開けた宝箱の id（版5 から。二度と出ない） */
+  chests: string[];
+  /** 採取・採掘・釣り・祈りが、また使えるようになる時刻（ミリ秒。場所の id ごと。版5 から） */
+  cooldowns: Record<string, number>;
 }
 
 /** 合言葉の形（base64url の文字だけ。長さは決まっている） */
@@ -114,6 +122,9 @@ export function newPlayerSave(name: string): PlayerSave {
     crafts: { smithing: { level: 1, exp: 0 } },
     recipes: [],
     steles: [HOME_STELE],
+    gold: 0,
+    chests: [],
+    cooldowns: {},
   };
 }
 
@@ -152,8 +163,13 @@ function fromV3(data: Obj, fallbackName: string): PlayerSave {
   return fromV4(data, fallbackName);
 }
 
-/** 版4 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+/** 版4 を読む。版5 との違いはゴールド・宝箱・採取の記録だけで、なければ空（0）になる */
 function fromV4(data: Obj, fallbackName: string): PlayerSave {
+  return fromV5(data, fallbackName);
+}
+
+/** 版5 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+function fromV5(data: Obj, fallbackName: string): PlayerSave {
   const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
   if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
   const jobs = isObj(data.jobs) ? data.jobs : {};
@@ -183,6 +199,14 @@ function fromV4(data: Obj, fallbackName: string): PlayerSave {
   const steles = new Set<SteleId>(Array.isArray(data.steles) ? data.steles.filter(isSteleId) : []);
   steles.add(HOME_STELE);
   save.steles = STELE_IDS.filter((id) => steles.has(id));
+  save.gold = toInt(data.gold, 0, MAX_GOLD, 0);
+  const chestIds = new Set(Array.isArray(data.chests) ? data.chests.filter((c) => poiById(c)?.kind === "chest") : []);
+  save.chests = POIS.filter((p) => chestIds.has(p.id)).map((p) => p.id);
+  const cd = isObj(data.cooldowns) ? data.cooldowns : {};
+  for (const p of POIS) {
+    const at = cd[p.id];
+    if (poiRespawnSec(p) > 0 && typeof at === "number" && Number.isFinite(at) && at > 0) save.cooldowns[p.id] = Math.floor(at);
+  }
   return save;
 }
 
@@ -198,6 +222,7 @@ export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerS
   if (version === 2) return fromV2(raw, fallbackName);
   if (version === 3) return fromV3(raw, fallbackName);
   if (version === 4) return fromV4(raw, fallbackName);
+  if (version === 5) return fromV5(raw, fallbackName);
   return null;
 }
 

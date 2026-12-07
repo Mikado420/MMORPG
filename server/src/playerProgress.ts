@@ -27,6 +27,14 @@ import {
   type JobChangeOutcome,
   type JobId,
   type SteleId,
+  MAX_GOLD,
+  SELL_PRICES,
+  buyPrice,
+  isItemId,
+  isShopCount,
+  type PoiDef,
+  type ShopDef,
+  type ShopOutcome,
 } from "@mmorpg/shared";
 import { ProgressData, copyEquip } from "./playerProgressData.js";
 
@@ -72,6 +80,57 @@ export class PlayerProgress extends ProgressData {
   addItem(item: ItemId, count: number): void {
     this.items.set(item, Math.min(MAX_ITEM_STACK, (this.items.get(item) ?? 0) + count));
     this.dirty = true;
+  }
+
+  /** ゴールドを足す（上限を超えたぶんは捨てる） */
+  addGold(amount: number): void {
+    if (amount <= 0) return;
+    this.gold = Math.min(MAX_GOLD, this.gold + amount);
+    this.dirty = true;
+  }
+
+  /** 持ち物から減らす（足りなければ false で、何も減らさない） */
+  removeItem(item: ItemId, count: number): boolean {
+    if (count < 1 || this.count(item) < count) return false;
+    this.items.set(item, this.count(item) - count);
+    this.dirty = true;
+    return true;
+  }
+
+  /** 店で買う（その店の値段で。ゴールドが足りない・持ちきれないときは何も変えない） */
+  buy(shop: ShopDef, item: unknown, count: unknown): ShopOutcome {
+    if (!isItemId(item)) return { ok: false, reason: "unknown_item" };
+    if (!isShopCount(count)) return { ok: false, reason: "bad_count" };
+    const price = buyPrice(shop, item);
+    if (price === null) return { ok: false, reason: "not_sold" };
+    if (this.gold < price * count) return { ok: false, reason: "no_gold" };
+    if (this.count(item) + count > MAX_ITEM_STACK) return { ok: false, reason: "full" };
+    this.gold -= price * count;
+    this.addItem(item, count);
+    return { ok: true, action: "buy", item, count, gold: this.gold };
+  }
+
+  /** 店に売る（素材もアイテムも、決まった値段で買い取ってもらえる） */
+  sell(item: unknown, count: unknown): ShopOutcome {
+    if (!isItemId(item)) return { ok: false, reason: "unknown_item" };
+    if (!isShopCount(count)) return { ok: false, reason: "bad_count" };
+    if (!this.removeItem(item, count)) return { ok: false, reason: "no_item" };
+    this.addGold(SELL_PRICES[item] * count);
+    return { ok: true, action: "sell", item, count, gold: this.gold };
+  }
+
+  /** その場所を使ったことにして、また使えるようになる時刻（ミリ秒）を覚える */
+  setCooldown(poi: PoiDef, readyAt: number): void {
+    this.cooldowns.set(poi.id, readyAt);
+    this.dirty = true;
+  }
+
+  /** 宝箱を開けたことにする（はじめて開けたなら true） */
+  markChestOpened(poi: PoiDef): boolean {
+    if (poi.kind !== "chest" || this.chests.has(poi.id)) return false;
+    this.chests.add(poi.id);
+    this.dirty = true;
+    return true;
   }
 
   /** 名前を変える（確かめ済みの名前を渡す） */

@@ -19,6 +19,7 @@ import type {
   WarpResultMessage,
 } from "./gearNet.js";
 import type { InventoryEntry, ItemId } from "./items.js";
+import type { PoiFinishMessage, PoiResultMessage, PoiStartedMessage, PoiStateMessage, PoiUseMessage, ShopBuyMessage, ShopResultMessage, ShopSellMessage, UseItemMessage } from "./poiNet.js";
 import type { JobId } from "./save.js";
 import type { IssueTransferMessage, TransferCodeMessage } from "./transfer.js";
 
@@ -151,6 +152,11 @@ export type ClientMessage =
   | LeaveCaveMessage
   | IssueTransferMessage
   | WarpMessage
+  | PoiUseMessage
+  | PoiFinishMessage
+  | ShopBuyMessage
+  | ShopSellMessage
+  | UseItemMessage
   | ChangeJobMessage
   | InputMessage
   | HelloMessage
@@ -211,6 +217,8 @@ export interface StateMessage {
 export interface InventoryMessage {
   type: "inventory";
   items: InventoryEntry[];
+  /** 持っているゴールド */
+  gold: number;
 }
 
 export type ServerMessage =
@@ -221,6 +229,10 @@ export type ServerMessage =
   | CaveLeaveMessage
   | CaveDeniedMessage
   | StelesMessage
+  | PoiStartedMessage
+  | PoiResultMessage
+  | PoiStateMessage
+  | ShopResultMessage
   | WarpResultMessage
   | JobResultMessage
   | WelcomeMessage

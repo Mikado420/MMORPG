@@ -1,0 +1,107 @@
+// お金（ゴールド）と店（C4）。値段・品ぞろえはここで決める。売り買いの計算と判定は server
+
+import { ENHANCE_RANGE_SLACK } from "./equipment.js";
+import type { ItemId } from "./items.js";
+import { nearestPoi } from "./poi.js";
+import { NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z } from "./town.js";
+import { enemyExp } from "./enemyDefs.js";
+import type { EnemyKind } from "./enemyDefs.js";
+
+/** 持てるゴールドの上限 */
+export const MAX_GOLD = 999_999;
+
+/** 敵を倒したときのゴールド＝経験値 × この値（切り上げ。経験値が 0 の敵は 0） */
+export const ENEMY_GOLD_PER_EXP = 0.6;
+
+export function enemyGold(kind: EnemyKind, level: number): number {
+  const exp = enemyExp(kind, level);
+  return exp > 0 ? Math.max(1, Math.ceil(exp * ENEMY_GOLD_PER_EXP)) : 0;
+}
+
+/** 回復薬で回復する HP */
+export const POTION_HEAL_HP = 60;
+
+/** 1回の売り買いで頼める最大の個数 */
+export const SHOP_MAX_COUNT = 99;
+
+/** 店で売る（店が買い取る）ときの1個の値段 */
+export const SELL_PRICES: Record<ItemId, number> = {
+  slime_jelly: 4,
+  rabbit_fur: 6,
+  beast_meat: 8,
+  beast_fang: 12,
+  boar_meat: 12,
+  hard_hide: 14,
+  crude_iron: 16,
+  boar_king_tusk: 70,
+  old_arrowhead: 10,
+  curse_bone: 20,
+  chief_horn: 100,
+  herb: 6,
+  glow_moss: 12,
+  orchard_fruit: 5,
+  tide_shell: 6,
+  iron_ore: 15,
+  rock_salt: 8,
+  fish_small: 5,
+  fish_big: 22,
+  potion: 15,
+};
+
+export type ShopId = "market" | "rest";
+
+export interface ShopDef {
+  id: ShopId;
+  name: string;
+  /** 売っているもの（個数の上限はない）と、1個の値段 */
+  stock: ReadonlyArray<{ item: ItemId; price: number }>;
+}
+
+export const SHOPS: Record<ShopId, ShopDef> = {
+  market: { id: "market", name: "王都の市場", stock: [{ item: "potion", price: 30 }] },
+  rest: { id: "rest", name: "旅人の休憩所の行商人", stock: [{ item: "potion", price: 40 }] },
+};
+
+/** 店に話しかけられる距離（m） */
+export const SHOP_RANGE = NPC_CONFIG.talkRange + ENHANCE_RANGE_SLACK;
+
+/** 店の位置。王都の市場は商人 NPC のいる場所、休憩所は見どころの場所 */
+export function shopSpot(id: ShopId): { x: number; z: number } {
+  if (id === "market") {
+    const npc = NPCS.find((n) => n.role === "merchant");
+    return npc ? { x: PLAZA_X + npc.dx, z: PLAZA_Z + npc.dz } : { x: PLAZA_X, z: PLAZA_Z };
+  }
+  const p = nearestPoi(0, 0, Infinity, (q) => q.look === "rest");
+  return p ? { x: p.x, z: p.z } : { x: 0, z: 0 };
+}
+
+/** (x, z) から話しかけられる店（なければ null） */
+export function shopAt(x: number, z: number): ShopDef | null {
+  for (const id of Object.keys(SHOPS) as ShopId[]) {
+    const s = shopSpot(id);
+    if (Math.hypot(s.x - x, s.z - z) <= SHOP_RANGE) return SHOPS[id];
+  }
+  return null;
+}
+
+export function isShopId(v: unknown): v is ShopId {
+  return typeof v === "string" && Object.hasOwn(SHOPS, v);
+}
+
+/** 売り買いの個数として正しいか（1 以上の整数で、上限以内） */
+export function isShopCount(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= SHOP_MAX_COUNT;
+}
+
+/** その店でそのアイテムを買う値段（売っていなければ null） */
+export function buyPrice(shop: ShopDef, item: ItemId): number | null {
+  return shop.stock.find((s) => s.item === item)?.price ?? null;
+}
+
+/** 売り買いできなかった理由 */
+export type ShopFailReason = "dead" | "far" | "unknown_item" | "bad_count" | "not_sold" | "no_gold" | "no_item" | "full";
+
+/** 売り買いの結果（頼んだ人にだけ届く。ゴールド・持ち物は別のメッセージで変わる） */
+export type ShopOutcome =
+  | { ok: true; action: "buy" | "sell"; item: ItemId; count: number; gold: number }
+  | { ok: false; reason: ShopFailReason };

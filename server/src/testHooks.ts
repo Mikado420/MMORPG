@@ -9,6 +9,7 @@ export function testHook(sim: RoomSim, id: string, msg: Record<string, unknown>)
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
   if (msg.op === "teleport") sim.teleport(id, num(msg.x), num(msg.z));
   if (msg.op === "item" && isItemId(msg.item)) sim.giveItem(id, msg.item, Math.max(1, num(msg.count)));
+  if (msg.op === "gold") sim.giveGold(id, Math.max(1, num(msg.amount)));
   if (msg.op === "hp") sim.setHp(id, num(msg.hp));
   if (msg.op === "kill") {
     const me = sim.stateOf(id);

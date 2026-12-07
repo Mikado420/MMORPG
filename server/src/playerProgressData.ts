@@ -5,6 +5,7 @@ import {
   type RecipeId,
   totalEquipBonus,
   ITEM_IDS,
+  POIS,
   STELE_IDS,
   JOB_IDS,
   defaultName,
@@ -39,6 +40,12 @@ export class ProgressData {
   protected recipes: string[];
   /** 触れた転移の石碑 */
   protected steles: Set<SteleId>;
+  /** ゴールド */
+  gold: number;
+  /** 開けた宝箱の id */
+  protected chests: Set<string>;
+  /** 場所の id → また使えるようになる時刻（ミリ秒） */
+  protected cooldowns: Map<string, number>;
   /** まだ保存していない変化があるか */
   dirty = false;
 
@@ -53,6 +60,34 @@ export class ProgressData {
     this.crafts = Object.fromEntries(CRAFT_IDS.map((c) => [c, { ...save.crafts[c] }])) as Record<CraftId, LevelSave>;
     this.recipes = [...save.recipes];
     this.steles = new Set(save.steles);
+    this.gold = save.gold;
+    this.chests = new Set(save.chests);
+    this.cooldowns = new Map(Object.entries(save.cooldowns));
+  }
+
+  /** その宝箱をもう開けたか */
+  hasOpened(id: string): boolean {
+    return this.chests.has(id);
+  }
+
+  /** 開けた宝箱の id（決まった並び順） */
+  openedChests(): string[] {
+    return POIS.filter((p) => this.chests.has(p.id)).map((p) => p.id);
+  }
+
+  /** その場所がまた使えるようになるまでの残り時間（秒。使えるなら 0） */
+  cooldownLeft(id: string, now: number): number {
+    return Math.max(0, Math.ceil(((this.cooldowns.get(id) ?? 0) - now) / 1000));
+  }
+
+  /** まだ待ち時間のある場所と残り時間（秒） */
+  cooldownsLeft(now: number): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const id of this.cooldowns.keys()) {
+      const left = this.cooldownLeft(id, now);
+      if (left > 0) out[id] = left;
+    }
+    return out;
   }
 
   /** 触れたことのある転移の石碑（決まった並び順） */
@@ -125,6 +160,12 @@ export class ProgressData {
     for (const c of CRAFT_IDS) save.crafts[c] = { ...this.crafts[c] };
     save.recipes = [...this.recipes];
     save.steles = this.knownSteles();
+    save.gold = this.gold;
+    save.chests = this.openedChests();
+    for (const p of POIS) {
+      const at = this.cooldowns.get(p.id);
+      if (at !== undefined) save.cooldowns[p.id] = at;
+    }
     return save;
   }
 }

@@ -12,7 +12,17 @@ export type ItemId =
   | "boar_king_tusk"
   | "old_arrowhead"
   | "curse_bone"
-  | "chief_horn";
+  | "chief_horn"
+  // 採取・採掘・釣り（C4）
+  | "herb"
+  | "glow_moss"
+  | "orchard_fruit"
+  | "tide_shell"
+  | "iron_ore"
+  | "rock_salt"
+  | "fish_small"
+  | "fish_big"
+  | "potion";
 
 /** アイテムの名前（持ち物の一覧や、拾ったときの表示に使う） */
 export const ITEM_NAMES: Record<ItemId, string> = {
@@ -29,6 +39,16 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   old_arrowhead: "古い矢じり",
   curse_bone: "呪術の骨",
   chief_horn: "族長の角飾り",
+  // 採取・採掘・釣り（C4）。回復薬は店で買える消耗品
+  herb: "薬草",
+  glow_moss: "光苔",
+  orchard_fruit: "果樹園の実",
+  tide_shell: "潮だまりの貝",
+  iron_ore: "鉄鉱石",
+  rock_salt: "岩塩",
+  fish_small: "小魚",
+  fish_big: "大きな魚",
+  potion: "回復薬",
 };
 
 /** アイテムの種類の一覧（持ち物の並び順にも使う） */

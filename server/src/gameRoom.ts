@@ -269,7 +269,7 @@ export abstract class GameRoom<S extends RoomSim> extends DurableObject<RoomEnv>
     const byId = new Map(sockets.map((ws) => [this.idOf(ws)!, ws]));
     for (const [id, items] of this.sim.takeInventoryUpdates()) {
       const ws = byId.get(id);
-      if (ws) this.send(ws, { type: "inventory", items });
+      if (ws) this.send(ws, { type: "inventory", items, gold: this.sim.progressOf(id)?.gold ?? 0 });
     }
     for (const [id, view] of this.sim.takeEquipmentUpdates()) {
       const ws = byId.get(id);

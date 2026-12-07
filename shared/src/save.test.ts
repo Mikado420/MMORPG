@@ -5,6 +5,8 @@ import {
   MAX_GEAR_BAG,
   starterEquipment,
   MAX_ITEM_STACK,
+  MAX_GOLD,
+  POIS,
   MAX_LEVEL,
   PLAYER_NAME_MAX,
   SAVE_VERSION,
@@ -272,5 +274,63 @@ describe("名前と合言葉", () => {
     expect(isSaveToken("A".repeat(31))).toBe(false);
     expect(isSaveToken("A".repeat(31) + "!")).toBe(false);
     expect(isSaveToken(undefined)).toBe(false);
+  });
+});
+
+describe("版5（ゴールド・宝箱・採取の記録）", () => {
+  it("版4（公開中の形）を読むと、これまでの記録はそのままで、ゴールド 0・宝箱なし・待ち時間なしになる", () => {
+    const v4 = newPlayerSave("旧版") as unknown as Record<string, unknown>;
+    delete v4.gold;
+    delete v4.chests;
+    delete v4.cooldowns;
+    v4.version = 4;
+    v4.items = [{ item: "slime_jelly", count: 4 }];
+    v4.steles = ["capital", "farm"];
+    const loaded = migrateSave(JSON.parse(JSON.stringify(v4)))!;
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.name).toBe("旧版");
+    expect(loaded.items).toEqual([{ item: "slime_jelly", count: 4 }]);
+    expect(loaded.steles).toEqual(["capital", "farm"]);
+    expect(loaded.gold).toBe(0);
+    expect(loaded.chests).toEqual([]);
+    expect(loaded.cooldowns).toEqual({});
+    expect(migrateSave(JSON.parse(JSON.stringify(loaded)))).toEqual(loaded);
+  });
+
+  it("版0〜3 も、新しい欄が空の版5 として読める", () => {
+    for (const version of [0, 1, 2, 3]) {
+      const loaded = migrateSave({ version, level: 2, items: [] })!;
+      expect(loaded.version).toBe(SAVE_VERSION);
+      expect([loaded.gold, loaded.chests, loaded.cooldowns]).toEqual([0, [], {}]);
+    }
+  });
+
+  it("ゴールド・宝箱・待ち時間は、おかしな値を直して読む", () => {
+    const chest = POIS.find((p) => p.kind === "chest")!;
+    const gather = POIS.find((p) => p.kind === "gather")!;
+    const chestAsGather = POIS.find((p) => p.kind === "sight")!;
+    const raw = {
+      version: 5,
+      gold: 1e12,
+      chests: [chest.id, chest.id, "chest_1_1", gather.id, 7],
+      cooldowns: { [gather.id]: 12345.9, [chest.id]: 99, [chestAsGather.id]: 5, nothing: 5, [POIS[10]!.id]: "x" },
+    };
+    const loaded = migrateSave(raw)!;
+    expect(loaded.gold).toBe(MAX_GOLD);
+    // 宝箱でないもの・知らない id は捨て、同じものは1つにする
+    expect(loaded.chests).toEqual([chest.id]);
+    // 待ち時間は、待ち時間のある場所のぶんだけ。数でないものは捨てる
+    expect(loaded.cooldowns).toEqual({ [gather.id]: 12345 });
+    expect(migrateSave({ version: 5, gold: -5 })!.gold).toBe(0);
+    expect(migrateSave({ version: 5, gold: "9" })!.gold).toBe(0);
+    expect(migrateSave({ version: 5, chests: "x", cooldowns: [] })!.chests).toEqual([]);
+  });
+
+  it("版5 の記録は、そのまま保存して読み直せる", () => {
+    const save = newPlayerSave("宝探し");
+    save.gold = 250;
+    save.chests = [POIS.find((p) => p.kind === "chest")!.id];
+    save.cooldowns = { [POIS.find((p) => p.kind === "mine")!.id]: 1_700_000_000_000 };
+    expect(migrateSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });
 });

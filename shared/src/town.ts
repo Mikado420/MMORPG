@@ -49,7 +49,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
 ];
 
 /** NPC の役割（見た目の違いに使う） */
-export type NpcRole = "receptionist" | "smith" | "priest" | "citizen";
+export type NpcRole = "receptionist" | "smith" | "priest" | "merchant" | "citizen";
 
 export interface NpcDef {
   id: string;
@@ -78,6 +78,10 @@ export const NPCS: readonly NpcDef[] = [
   {
     id: "priest", name: "転職所の神官 セラ", role: "priest", dx: 36, dz: -20, wander: 0, priority: 0,
     lines: ["迷える旅人よ。いつか、別の道を選ぶ日が来るでしょう。", "剣を極めるも、魔の道を歩むも、あなたの自由です。"],
+  },
+  {
+    id: "merchant", name: "市場の商人 ロッタ", role: "merchant", dx: -24, dz: -18, wander: 0, priority: 0,
+    lines: ["いらっしゃい！回復薬はいかが？", "魔物の落とし物や、採ってきた素材は、いい値で買い取るよ。"],
   },
   {
     id: "citizen1", name: "町の人 トム", role: "citizen", dx: -12, dz: 12, wander: 14, priority: 0,

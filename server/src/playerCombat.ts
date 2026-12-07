@@ -1,4 +1,7 @@
 import {
+  BLESS_ATTACK_MULT,
+  BLESS_DAMAGE_TAKEN_MULT,
+  enemyGold,
   SHOT_DEFS,
   SKILL_DEFS,
   SLASH_HITS,
@@ -45,13 +48,16 @@ export class PlayerCombat {
     private drops: Drops,
     private walkable: WalkableFn,
     private players: ReadonlyMap<string, PlayerSim>,
+    /** ゴールドが増えた人を知らせる（持ち物を送り直すため） */
+    private onGold: (id: string) => void = () => {},
   ) {}
 
   /** 敵の体当たり・突進がプレイヤーに当たった。当たったあとの HP を返す */
   enemyHit(enemy: EnemySim, playerId: string): number {
     const sim = this.players.get(playerId);
     if (!sim) return 0;
-    const damage = calcDamage(enemy.stats.attack * enemy.def.power, enemy.stats.element, sim.stats);
+    let damage = calcDamage(enemy.stats.attack * enemy.def.power, enemy.stats.element, sim.stats);
+    if (sim.blessLeft > 0) damage = Math.max(1, Math.round(damage * BLESS_DAMAGE_TAKEN_MULT));
     sim.hp = Math.max(0, sim.hp - damage);
     markCombat(sim);
     this.hits.push({ attackerId: enemy.id, targetId: playerId, damage, hp: sim.hp });
@@ -176,7 +182,8 @@ export class PlayerCombat {
 
   /** プレイヤーの攻撃1回ぶんを敵に当てる。倒したら、アイテムを落とし、経験値を配る */
   private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element = "none"): void {
-    const damage = calcDamage(sim.stats.attack * power, element, enemy.stats);
+    const bless = sim.blessLeft > 0 ? BLESS_ATTACK_MULT : 1;
+    const damage = calcDamage(sim.stats.attack * power * bless, element, enemy.stats);
     const killed = this.enemies.damage(enemy, damage, id);
     markCombat(sim);
     this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp });
@@ -184,6 +191,15 @@ export class PlayerCombat {
     this.drops.spawn(enemy.x, enemy.z, enemy.def.drops);
     // ダメージを与えた全員に経験値を配る
     const exp = enemyExp(enemy.kind, enemy.level);
-    for (const pid of enemy.attackers) this.players.get(pid)?.progress.gainExp(exp);
+    const gold = enemyGold(enemy.kind, enemy.level);
+    for (const pid of enemy.attackers) {
+      const progress = this.players.get(pid)?.progress;
+      if (!progress) continue;
+      progress.gainExp(exp);
+      if (gold > 0) {
+        progress.addGold(gold);
+        this.onGold(pid);
+      }
+    }
   }
 }

@@ -18,6 +18,9 @@ export function routeCommon(sim: RoomSim, id: string, msg: RawMessage): boolean 
     case "unequip":
       sim.unequip(id, msg.slot);
       return true;
+    case "useItem":
+      sim.useItem(id, msg.item);
+      return true;
     case "rename": {
       const name = sanitizeName(msg.name);
       if (name) sim.rename(id, name);
@@ -52,6 +55,24 @@ export function routeMessage(sim: WorldSim, id: string, msg: RawMessage, reply: 
     case "changeJob": {
       const out = sim.changeJob(id, msg.job);
       if (out) reply({ type: "jobResult", ...out });
+      return;
+    }
+    case "poiUse": {
+      const out = sim.poiUse(id, msg.poi);
+      if (!out) return;
+      if ("started" in out) reply({ type: "poiStarted", ...out.started });
+      else reply({ type: "poiResult", ...out.result });
+      return;
+    }
+    case "poiFinish": {
+      const out = sim.poiFinish(id);
+      if (out) reply({ type: "poiResult", ...out });
+      return;
+    }
+    case "shopBuy":
+    case "shopSell": {
+      const r = sim.shop(id, msg.type === "shopBuy" ? "buy" : "sell", msg.item, msg.count);
+      if (r) reply({ type: "shopResult", shop: r.shop, ...r.out });
       return;
     }
     case "warp": {
