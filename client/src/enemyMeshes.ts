@@ -4,6 +4,7 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { ENEMY_DEFS, type EnemyKind } from "@mmorpg/shared";
+import { castShadow } from "./lighting/shadows";
 import { bakeTemplate, paint } from "./modelKit";
 import { buildBoar, buildBoarKing, buildGoblin, buildWildDog } from "./hillEnemyMeshes";
 import { buildGoblinArcher, buildGoblinChief, buildGoblinShaman } from "./caveEnemyMeshes";
@@ -100,5 +101,6 @@ export function createEnemyMesh(scene: Scene, kind: EnemyKind, name: string): Ab
   }
   const mesh = template.createInstance(name);
   mesh.isPickable = false;
+  castShadow(mesh);
   return mesh;
 }

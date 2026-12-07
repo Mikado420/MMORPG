@@ -120,6 +120,7 @@ export class Terrain implements Ground {
     mesh.setVerticesData(PATTERN_KIND, pattern, false, 4);
     mesh.material = this.material;
     mesh.isPickable = false;
+    mesh.receiveShadows = true;
     mesh.freezeWorldMatrix();
     chunk.mesh = mesh;
     chunk.lod = lod;

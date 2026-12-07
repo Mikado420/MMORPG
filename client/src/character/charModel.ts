@@ -2,6 +2,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { PLAYER_HEIGHT } from "@mmorpg/shared";
+import { castShadow } from "../lighting/shadows";
 import { Parts } from "../town/parts";
 import { BODY, CHAR_COLORS } from "./charConfig";
 
@@ -132,6 +133,7 @@ export class CharModel {
     if (p.count === 0) return;
     const mesh = p.build(`${this.name}-${n}`, glow);
     mesh.parent = parent;
+    castShadow(mesh);
     this.meshes.push(mesh);
   }
 }
