@@ -13,7 +13,7 @@ import { InventoryPanel } from "./inventoryPanel";
 import { LocalPlayer } from "./localPlayer";
 import { MagicFx } from "./magicFx";
 import { Network } from "./net/network";
-import { caveIdFromUrl, cavePath, moveToRoom } from "./net/roomUrl";
+import { caveIdFromUrl, cavePath, moveToRoom, takeRoomMoved } from "./net/roomUrl";
 import { resolveServerUrl } from "./net/serverUrl";
 import { RemotePlayers } from "./remotePlayers";
 import { NameTags } from "./nameTags";
@@ -21,6 +21,7 @@ import { Notices } from "./notices";
 import { createEmptyScene } from "./scene";
 import { SkillButtons } from "./skillButtons";
 import { setupTouchControls } from "./touchControls";
+import { showTitleScreen } from "./titleScreen";
 import { createWorldMode } from "./worldMode";
 
 // 読み込み中の表示（index.html にある）。最初の1フレームを描いたら消す
@@ -112,7 +113,16 @@ net.onStatusChange = (status) => {
     feedback.clear();
   }
 };
-if (serverUrl) net.connect(serverUrl, caveId ? cavePath(caveId) : undefined);
+// 外の大陸に来たときは、最初の画面（はじめから・引き継ぐ）を出してからつなぐ。
+// 洞窟に入る・出るために読み込み直したときは出さない
+const roomMoved = takeRoomMoved();
+if (serverUrl) {
+  const url = serverUrl;
+  void (async () => {
+    if (!caveId && !roomMoved) await showTitleScreen(url);
+    net.connect(url, caveId ? cavePath(caveId) : undefined);
+  })();
+}
 
 const sendInput = net.sendInput.bind(net);
 

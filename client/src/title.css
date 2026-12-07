@@ -1,0 +1,106 @@
+/* 最初の画面（はじめから・引き継ぐ） */
+#title-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(10, 20, 40, 0.55), rgba(0, 0, 0, 0.85));
+  color: #fff;
+  font: 15px/1.5 system-ui, sans-serif;
+  touch-action: manipulation;
+}
+
+#title-screen .title-box {
+  width: min(360px, 80vw);
+  text-align: center;
+}
+
+#title-screen .title-name {
+  margin-bottom: 20px;
+  font-size: 30px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+#title-screen [hidden] {
+  display: none !important;
+}
+
+#title-screen .title-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+#title-screen button {
+  min-width: 120px;
+  padding: 8px 18px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 10px;
+  background: rgba(60, 40, 20, 0.85);
+  color: #fff;
+  font: bold 16px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#title-screen .title-menu button {
+  width: 200px;
+  padding: 10px 18px;
+  font-size: 18px;
+}
+
+#title-screen button:disabled {
+  opacity: 0.5;
+}
+
+#title-screen .title-form,
+#title-screen .title-confirm {
+  padding: 12px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 10px;
+  background: rgba(20, 15, 10, 0.85);
+}
+
+#title-screen .title-label {
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+#title-screen input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  /* 16px 未満だと、スマホ（iOS）が入力のたびに画面を拡大してしまう */
+  font: 18px ui-monospace, monospace;
+}
+
+#title-screen .title-note {
+  margin: 6px 0;
+  color: #dde;
+  font-size: 13px;
+}
+
+#title-screen .title-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+#title-screen .title-error {
+  min-height: 1.5em;
+  margin-top: 4px;
+  color: #ff9a8a;
+  font-size: 13px;
+}
