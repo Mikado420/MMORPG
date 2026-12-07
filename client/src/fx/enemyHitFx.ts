@@ -20,10 +20,16 @@ export function newHitReact(): HitReact {
   return { flash: 0, knock: 0, kx: 0, kz: 0, parts: null };
 }
 
-/** 敵の元の形で、インスタンスごとに色を変えられるようにする（敵の元の形を作ったときに1回呼ぶ） */
+/**
+ * 敵の元の形で、インスタンスごとに色を変えられるようにする（敵の元の形を作ったときに1回呼ぶ）。
+ * 名前は「instanceColor」（頂点の色に掛ける）。「color」にすると頂点の色そのものと置き換わり、敵が1色（初めは黒）になる
+ */
 export function enableFlash(template: Mesh): void {
-  template.registerInstancedBuffer("color", 4);
+  template.registerInstancedBuffer(FLASH_KIND, 4);
 }
+
+/** インスタンスごとの色の名前と、ふだんの色（白＝頂点の色のまま） */
+export const FLASH_KIND = "instanceColor";
 
 /** 攻撃を受けた。(dirX, dirZ) は押される向き（攻撃してきた側から敵へ） */
 export function startHitReact(r: HitReact, dirX: number, dirZ: number): void {
@@ -41,7 +47,7 @@ function setColor(r: HitReact, mesh: AbstractMesh, color: Color4): void {
   if (!r.parts) {
     r.parts = [mesh, ...mesh.getChildMeshes()].filter((m): m is InstancedMesh => m instanceof InstancedMesh);
   }
-  for (const p of r.parts) p.instancedBuffers.color = color;
+  for (const p of r.parts) p.instancedBuffers[FLASH_KIND] = color;
 }
 
 /**

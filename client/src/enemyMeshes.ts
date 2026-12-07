@@ -1,3 +1,4 @@
+import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
@@ -16,7 +17,7 @@ import { buildMossGuardian } from "./sanctuaryEnemyMeshes";
 import { buildForestGuardian, buildForestSpirit } from "./guardianEnemyMeshes";
 import { buildCrystalSlime, buildHarpy, buildMistEagle, buildMistLord, buildRockLizard } from "./gorgeEnemyMeshes";
 import { createScarecrowMesh } from "./scarecrowMesh";
-import { enableFlash } from "./fx/enemyHitFx";
+import { FLASH_KIND, enableFlash } from "./fx/enemyHitFx";
 import { ENEMY_LOOK } from "./sceneConfig";
 
 /** 種類ごとの元の形（scene ごとに1回だけ作る） */
@@ -113,6 +114,8 @@ export function createEnemyMesh(scene: Scene, kind: EnemyKind, name: string): Ab
     perScene.set(kind, template);
   }
   const mesh = template.createInstance(name);
+  // 光らせる色（enableFlash）の初めの値。決めておかないと 0（真っ黒）で描かれる
+  mesh.instancedBuffers[FLASH_KIND] = new Color4(1, 1, 1, 1);
   mesh.isPickable = false;
   castShadow(mesh);
   return mesh;
