@@ -56,7 +56,7 @@ const player = new LocalPlayer(scene, ground, () => enemies.targets(), magic, mo
 const remotes = new RemotePlayers(scene, ground, magic);
 // 先にキャラを地面の高さに置いてからカメラを作る（カメラが地面の下から始まらないように）
 player.update(0, input, -Math.PI / 2, null);
-const followCamera = new FollowCamera(scene, player.position, mode.camera);
+const followCamera = new FollowCamera(scene, player.position, mode.camera, mode.ground);
 const hud = new Hud();
 hud.respawnPlace = mode.respawnPlace;
 const skillButtons = new SkillButtons(input);

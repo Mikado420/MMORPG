@@ -1,15 +1,27 @@
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
+import type { Ground } from "./ground";
 import type { InputState } from "./input";
 import { CAMERA } from "./sceneConfig";
 
 /** キャラを追いかける三人称カメラ。回転は InputState のドラッグで行う */
 export class FollowCamera {
   readonly camera: ArcRotateCamera;
+  /** 地面にめり込まないときのカメラの距離 */
+  private distance: number;
 
-  /** view で、最初の見下ろす角度と距離を変えられる（洞窟の中は低い天井に合わせて近く） */
-  constructor(scene: Scene, start: Vector3, view?: { beta: number; distance: number }) {
+  /**
+   * view で、最初の見下ろす角度と距離を変えられる（洞窟の中は低い天井に合わせて近く）。
+   * ground を渡すと、カメラが坂や崖の地面にめり込むときはキャラに近づける
+   */
+  constructor(
+    scene: Scene,
+    start: Vector3,
+    view?: { beta: number; distance: number },
+    private ground?: Ground,
+  ) {
+    this.distance = view?.distance ?? CAMERA.distance;
     this.camera = new ArcRotateCamera(
       "camera",
       -Math.PI / 2,
@@ -39,5 +51,26 @@ export class FollowCamera {
     // target に代入すると、Babylon はカメラの位置を動かさずに距離と角度を計算し直してしまう
     // （キャラから離れていく）。距離と角度はそのままにして、カメラごと動かす
     this.camera.setTarget(Vector3.Lerp(this.camera.target, goal, t), false, false, true);
+    if (this.ground) this.avoidGround(this.ground, dt);
+  }
+
+  /** キャラからカメラへ向かう線の上で地面より下になる所があれば、その手前まで近づける（離れるときはゆっくり戻す） */
+  private avoidGround(ground: Ground, dt: number): void {
+    const cam = this.camera;
+    const sb = Math.sin(cam.beta);
+    const dx = Math.cos(cam.alpha) * sb;
+    const dy = Math.cos(cam.beta);
+    const dz = Math.sin(cam.alpha) * sb;
+    const { x, y, z } = cam.target;
+    const steps = CAMERA.groundSteps;
+    let want = this.distance;
+    for (let k = 1; k <= steps; k++) {
+      const d = (this.distance * k) / steps;
+      if (y + dy * d < ground.standHeight(x + dx * d, z + dz * d) + CAMERA.groundClearance) {
+        want = Math.max(CAMERA.minDistance, d - this.distance / steps);
+        break;
+      }
+    }
+    cam.radius = want < cam.radius ? want : cam.radius + (want - cam.radius) * (1 - Math.exp(-CAMERA.returnSharpness * dt));
   }
 }

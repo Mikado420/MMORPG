@@ -32,6 +32,11 @@ export const CAMERA = {
   rotateSpeed: 0.005,
   /** 追従のなめらかさ（大きいほど速く追いつく） */
   followSharpness: 12,
+  /** 坂や崖でカメラが地面にめり込まないように：調べる点の数、地面からあける高さ（m）、いちばん近い距離（m）、離れるときの戻りの速さ */
+  groundSteps: 8,
+  groundClearance: 0.8,
+  minDistance: 3,
+  returnSharpness: 3,
 } as const;
 
 // スマホ操作の見た目・操作感の数値
