@@ -1,6 +1,7 @@
 import { ITEM_NAMES, PLAYER_NAME_MAX, isUsableItem, sanitizeName, type InventoryEntry, type ItemId } from "@mmorpg/shared";
 import { EquipmentList } from "./equipmentList";
 import { isTyping } from "./input";
+import { isAutoAim, setAutoAim } from "./settings";
 import { TransferSection } from "./transferSection";
 
 /**
@@ -50,6 +51,8 @@ export class InventoryPanel {
       </form>
       <div class="bag-equip"></div>
       <div class="bag-title">持ち物</div><div class="bag-gold"></div><ul class="bag-list"></ul>
+      <div class="bag-title">設定</div>
+      <label class="bag-setting"><input type="checkbox" class="bag-autoaim" /><span>攻撃の自動追従（近くの敵へ自動で向く）</span></label>
       <div class="bag-transfer-slot"></div>`;
     const q = <T extends Element>(sel: string) => this.panel.querySelector<T>(sel)!;
     this.list = q<HTMLUListElement>(".bag-list");
@@ -62,6 +65,9 @@ export class InventoryPanel {
     q<HTMLDivElement>(".bag-equip").appendChild(this.equipment.el);
     q<HTMLDivElement>(".bag-transfer-slot").replaceWith(this.transfer.el);
     document.body.append(btn, this.panel);
+    const autoAim = q<HTMLInputElement>(".bag-autoaim");
+    autoAim.checked = isAutoAim();
+    autoAim.addEventListener("change", () => setAutoAim(autoAim.checked));
 
     this.editBtn.addEventListener("click", () => this.startEdit());
     q<HTMLButtonElement>(".bag-rename-cancel").addEventListener("click", () => this.endEdit());

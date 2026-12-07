@@ -109,7 +109,7 @@ export function cancelDash(state: Pick<MoveState, "dashTime">): void {
   state.dashTime = 0;
 }
 
-export function copyMoveState(from: MoveState, to: MoveState): void {
+export function copyMoveState(from: Omit<MoveState, "autoAim"> & { autoAim?: boolean }, to: MoveState): void {
   to.x = from.x;
   to.z = from.z;
   to.facing = from.facing;
@@ -123,7 +123,7 @@ export function copyMoveState(from: MoveState, to: MoveState): void {
   to.thrustCooldownLeft = from.thrustCooldownLeft;
   to.speed = from.speed;
   to.dashTime = from.dashTime;
-  to.autoAim = from.autoAim;
+  if (from.autoAim !== undefined) to.autoAim = from.autoAim;
 }
 
 /**

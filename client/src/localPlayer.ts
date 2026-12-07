@@ -21,6 +21,7 @@ import {
   type PlayerInput,
   type PlayerStateView,
 } from "@mmorpg/shared";
+import { isAutoAim } from "./settings";
 import { SwingEffect } from "./attackFx";
 import { SkillEffects } from "./skillFx";
 import type { InputState } from "./input";
@@ -131,6 +132,8 @@ export class LocalPlayer {
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
       // スキルも同じ。使えるときだけ送る（MP・待ち時間は server と同じ計算）
       const skill = input.consumeSkill();
+      const aim = isAutoAim();
+      this.cur.autoAim = aim;
       const fromX = this.cur.x;
       const fromZ = this.cur.z;
       if (!dead && skill !== 0 && tryStartJobSkill(this.job, this.cur, skill, this.targets(), this.walkable)) {
@@ -145,6 +148,7 @@ export class LocalPlayer {
         // 攻撃の向きはすぐ見せる（向きの補正で振り向くとき、補間でゆっくり回らないように）
         this.prev.facing = this.cur.facing;
       }
+      if (!aim) cmd.aim = false;
       if (send) {
         this.pending.push(cmd);
         send(cmd);
@@ -211,6 +215,7 @@ export class LocalPlayer {
     copyMoveState(server, this.cur);
     for (const cmd of this.pending) {
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
+      this.cur.autoAim = cmd.aim !== false;
       if (cmd.skill) tryStartJobSkill(this.job, this.cur, cmd.skill, this.targets(), this.walkable);
       if (cmd.attack) tryStartJobAttack(this.job, this.cur, this.targets());
     }

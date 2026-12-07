@@ -242,3 +242,26 @@ body {
   text-align: center;
   text-shadow: 0 0 2px #000;
 }
+
+/* 長押しで文字の選択・コピーの吹き出し・拡大が出ないようにする（入力欄と引き継ぎコードは除く） */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+.transfer-code span {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.bag-setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  font-size: 13px;
+}
