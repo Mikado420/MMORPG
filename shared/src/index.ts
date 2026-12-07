@@ -44,3 +44,4 @@ export * from "./rootEnemies.js";
 export * from "./rootMap.js";
 export * from "./gorge.js";
 export * from "./gorgeEnemies.js";
+export * from "./sanctuary.js";

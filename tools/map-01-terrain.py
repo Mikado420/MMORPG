@@ -100,6 +100,28 @@ lake_level = 24.0
 h = np.where(lake, np.minimum(h, lake_level - 6), h)
 blend = smooth(960, 840, y)
 h = np.where(~lake & land, h + blend * np.clip(lake_level + 3 - h, 0, None), h)
+# ---- 守護獣の聖域（D3）：窪地・結界の切り通し・谷間の壁 ----
+SANCT = (115, 115)
+SANCT_H = 84.0
+d_s = np.hypot(x - SANCT[0], y - SANCT[1])
+# 谷間の壁：結界の切り通し（250,112）を残し、北の崖から南の湖まで切り立った壁で閉じる
+BARRIER_CELL = (250, 112)
+wall_x = BARRIER_CELL[0] + 12 * np.sin((y - BARRIER_CELL[1]) / 38)
+wall_gap = smooth(8, 16, np.abs(y - BARRIER_CELL[1]))
+wall_span = smooth(30, 60, y) * smooth(300, 260, y)
+h_orig = h.copy()
+h += 140 * np.exp(-((x - wall_x) / 4.5) ** 2) * wall_gap * wall_span
+# 窪地から切り通しへの坂道
+ramp_t = np.clip((x - 150) / (BARRIER_CELL[0] - 150), 0, 1)
+ramp_h = SANCT_H + (h_orig[BARRIER_CELL[1], BARRIER_CELL[0]] - SANCT_H) * ramp_t
+ramp_w = np.exp(-(((y - (112 + 3 * np.sin((x - 150) / 30))) / 16) ** 2)) * smooth(300, 260, x) * smooth(100, 140, x)
+basin_w = smooth(60, 34, d_s)
+mw = np.maximum(basin_w, ramp_w)
+target = np.where(x < 150, SANCT_H, ramp_h)
+h_new = h * (1 - mw) + target * mw
+region = smooth(330, 280, x) * smooth(40, 80, x)
+h = np.where(region > 0, gaussian_filter(h_new, 1.5) * (mw > 0) + h_new * (mw == 0), h)
+
 sea = ~land
 np.save("heightmap.npy", h)
 
