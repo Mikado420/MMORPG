@@ -4,7 +4,8 @@
 
 ## まず見るもの
 
-- gamma-plan.md：第4段階の進め方（今の作業はこれに従う）
+- polish-plan.md：見た目と操作感の改善（今の作業はこれに従う）
+- gamma-plan.md：第4段階の進め方（完了）
 - beta-plan.md：第3段階の進め方（完了）
 - alpha-plan.md：第2段階の進め方（完了）
 - prototype-plan.md：プロトタイプの進め方（完了）（マイルストーンと完成の条件）
