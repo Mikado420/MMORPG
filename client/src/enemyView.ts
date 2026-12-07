@@ -4,6 +4,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import {
   ENEMY_DEFS,
   REMOTE_INTERP_DELAY_MS,
+  bossMistLevel,
   type CombatTarget,
   type EnemyAct,
   type EnemySnapshot,
@@ -14,6 +15,8 @@ import { animateEnemy, type AnimState } from "./enemyAnim";
 import { createEnemyMesh } from "./enemyMeshes";
 import { EnemyShots } from "./enemyShots";
 import { hiddenUnderWater } from "./lakeEnemyAnim";
+import { hoverOf } from "./gorgeEnemyAnim";
+import { GorgeFx } from "./gorge/gorgeFx";
 import { lerpAngle } from "./playerMesh";
 import { ForestFx } from "./forest/forestFx";
 import { GuardianFx } from "./ruin/guardianFx";
@@ -57,6 +60,8 @@ export class EnemyView {
   private guardianFx: GuardianFx;
   /** 樹人の叩きつけの予告と、毒キノコ人の胞子の雲 */
   private forestFx: ForestFx;
+  /** ハーピーの声の輪 */
+  private gorgeFx: GorgeFx;
   /** プレイヤーの今の足元の位置（のけぞる向きを決める）。main が設定する */
   attackerFoot: (id: string) => Vector3 | null = () => null;
   /** 自分の攻撃が敵に当たった（強い攻撃なら heavy）。ヒットストップとカメラの揺れに使う */
@@ -70,6 +75,7 @@ export class EnemyView {
     this.shots = new EnemyShots(scene);
     this.guardianFx = new GuardianFx(scene);
     this.forestFx = new ForestFx(scene, terrain);
+    this.gorgeFx = new GorgeFx(scene, terrain);
   }
 
   /** 向きの補正に使う、攻撃できる敵の一覧（client の予測用。server に近い、最新の位置を使う） */
@@ -106,6 +112,7 @@ export class EnemyView {
         this.shots.remove(id);
         this.guardianFx.remove(id);
         this.forestFx.remove(id);
+        this.gorgeFx.remove(id);
         this.enemies.delete(id);
       }
     }
@@ -136,6 +143,7 @@ export class EnemyView {
   update(now: number, dt: number, cameraPos: Vector3): void {
     const renderT = now - REMOTE_INTERP_DELAY_MS;
     this.forestFx.tick(dt);
+    this.gorgeFx.tick(dt);
     for (const e of this.enemies.values()) {
       const { buf, snap, mesh } = e;
       // 表示する時刻より前の、いらない位置を捨てる
@@ -152,13 +160,16 @@ export class EnemyView {
         facing = lerpAngle(a.facing, b.facing, k);
       }
       const ground = this.terrain.standHeight(x, z);
+      e.anim.hide = snap.hide === 1;
       animateEnemy(mesh, snap.kind, a.act, e.anim, x, z, ground, facing, snap.hp > 0, dt);
       applyHitReact(e.react, mesh, facing, dt);
       this.shots.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
       this.guardianFx.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
       this.forestFx.update(snap.id, snap.kind, a.act, snap.hp > 0, x, z, facing, snap.x, snap.z);
+      this.gorgeFx.update(snap.id, snap.kind, a.act, snap.hp > 0, x, z, ground);
 
-      if (snap.hp <= 0 || hiddenUnderWater(snap.kind, a.act, x, z)) continue;
+      // 岩に化けている敵は、名前も HP のバーも出さない（岩にしか見えない）
+      if (snap.hp <= 0 || snap.hide === 1 || hiddenUnderWater(snap.kind, a.act, x, z)) continue;
       // 激昂した敵は、ひとまわり大きく見せ、名前に【激昂】を付ける
       if (snap.rage) mesh.scaling.scaleInPlace(RAGE_LOOK.scale);
       this.tmp.set(x, ground + barHeight(snap), z);
@@ -175,6 +186,20 @@ export class EnemyView {
     this.shots.clear();
     this.guardianFx.clear();
     this.forestFx.clear();
+    this.gorgeFx.clear();
+  }
+
+  /**
+   * 霧の主のそばの霧の濃さ（0〜1）。(x, z) は自分の位置。生きている霧の主が近いほど濃い（画面の霧を濃くするのに使う）
+   */
+  mistLevel(x: number, z: number): number {
+    let level = 0;
+    for (const { snap } of this.enemies.values()) {
+      const mist = ENEMY_DEFS[snap.kind].mist;
+      if (!mist || snap.hp <= 0) continue;
+      level = Math.max(level, bossMistLevel(Math.hypot(snap.x - x, snap.z - z), mist.radius));
+    }
+    return level;
   }
 
   private create(snap: EnemySnapshot, frame: Frame): EnemyEntry {
@@ -196,5 +221,5 @@ export class EnemyView {
 
 /** HP のバーを出す高さ（足元から、m） */
 function barHeight(snap: EnemySnapshot): number {
-  return ENEMY_BAR_HEIGHT[snap.kind];
+  return ENEMY_BAR_HEIGHT[snap.kind] + hoverOf(snap.kind);
 }

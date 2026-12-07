@@ -12,6 +12,7 @@ import { buildGiantCatfish, buildLakeFrog, buildWaterSpirit } from "./lakeEnemyM
 import { buildRuinGolem, buildRuinGuardian } from "./ruinEnemyMeshes";
 import { buildForestWolf, buildPoisonShroom, buildTreant } from "./forestEnemyMeshes";
 import { buildKingClone, buildMushroomKing } from "./rootEnemyMeshes";
+import { buildCrystalSlime, buildHarpy, buildMistEagle, buildMistLord, buildRockLizard } from "./gorgeEnemyMeshes";
 import { createScarecrowMesh } from "./scarecrowMesh";
 import { enableFlash } from "./fx/enemyHitFx";
 import { ENEMY_LOOK } from "./sceneConfig";
@@ -85,6 +86,11 @@ const BUILDERS: Record<Exclude<EnemyKind, "scarecrow">, (scene: Scene) => Mesh> 
   treant: buildTreant,
   mushroom_king: buildMushroomKing,
   king_clone: buildKingClone,
+  mist_eagle: buildMistEagle,
+  rock_lizard: buildRockLizard,
+  harpy: buildHarpy,
+  crystal_slime: buildCrystalSlime,
+  mist_lord: buildMistLord,
 };
 
 /** 敵の見た目を1体ぶん作る。足元が y=0、前が +z になる */

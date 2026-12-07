@@ -88,6 +88,8 @@ mode.prepare?.(player.position.x, player.position.z);
 
 // 自分の毒の残り時間（秒）
 let selfPoison = 0;
+// 自分の、動きが遅くなっている残り時間（秒）
+let selfSlow = 0;
 // サーバーとの接続（接続先がなければ1人で動かす）
 const net = new Network();
 net.onState = (state, selfId) => {
@@ -98,6 +100,10 @@ net.onState = (state, selfId) => {
     mode.onSelf?.({ job: self.job, level: self.level });
   }
   selfPoison = self?.poison ?? 0;
+  // ハーピーの声で動きが遅くなったら知らせる（遅くなっていなかったところから遅くなったとき）
+  const slow = self?.slowLeft ?? 0;
+  if (slow > 0 && selfSlow <= 0) notices.show("声で動きが遅くなった！");
+  selfSlow = slow;
   hud.showPoison(selfPoison);
   remotes.onState(state, selfId, now);
   enemies.onState(state.enemies, state.hits, selfId, now);
@@ -173,6 +179,7 @@ engine.runRenderLoop(() => {
   shake.update(realDt, shakeOffset);
   followCamera.setShake(shakeOffset.x, shakeOffset.y);
   runFx.update(dt, footOf(net.selfId) ?? player.position, player.mesh.rotation.y, player.speed, player.dashing, player.dodging);
+  mode.setMist?.(enemies.mistLevel(player.position.x, player.position.z));
   mode.update(dt, player.position, followCamera.camera.position);
   // 部屋にいる人数（近くにいない人も含む。名前の一覧は全員ぶん届く）
   hud.show(net.status, Math.max(1, net.names.size));

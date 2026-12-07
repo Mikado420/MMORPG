@@ -196,6 +196,11 @@ export const ENEMY_BAR_HEIGHT: Record<EnemyKind, number> = {
   treant: 5.6,
   mushroom_king: 4.6,
   king_clone: 3.4,
+  mist_eagle: 2.6,
+  rock_lizard: 1.8,
+  harpy: 2.2,
+  crystal_slime: 1.9,
+  mist_lord: 5.4,
 };
 
 /** 敵の動きの見た目（当たり判定には関係しない） */

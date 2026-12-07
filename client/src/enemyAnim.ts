@@ -1,6 +1,7 @@
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { EnemyAct, EnemyKind } from "@mmorpg/shared";
 import { animateForestEnemy, isForestEnemy } from "./forestEnemyAnim";
+import { animateGorgeEnemy, isGorgeEnemy } from "./gorgeEnemyAnim";
 import { animateLakeEnemy, isLakeEnemy } from "./lakeEnemyAnim";
 import { animateRuinEnemy, isRuinEnemy } from "./ruinEnemyAnim";
 import { COMBAT_UI, ENEMY_ANIM } from "./sceneConfig";
@@ -13,6 +14,8 @@ export interface AnimState {
   shake: number;
   /** 倒れ具合（0：立っている〜1：倒れて消えた） */
   down: number;
+  /** 岩に化けているか（岩トカゲ。見た目を岩にする） */
+  hide?: boolean;
 }
 
 /**
@@ -62,6 +65,7 @@ export function animateEnemy(
   else if (isLakeEnemy(kind)) animateLakeEnemy(mesh, kind, act, s.time, x, z);
   else if (isRuinEnemy(kind)) animateRuinEnemy(mesh, kind, act, s.time);
   else if (isForestEnemy(kind)) animateForestEnemy(mesh, kind, act, s.time);
+  else if (isGorgeEnemy(kind)) animateGorgeEnemy(mesh, kind, act, s.time, !!s.hide);
   else animateBeast(mesh, act, s.time, kind === "boar_king" ? 0.6 : 1);
 }
 
