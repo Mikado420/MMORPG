@@ -183,9 +183,9 @@ export const GORGE_CAMPS: readonly EnemyCamp[] = [
   g("mist_eagle", 25, 915, 250, 1),
   g("harpy", 26, 935, 225, 3),
   g("rock_lizard", 27, 940, 270, 1),
-  g("mist_eagle", 28, 930, 170, 1),
-  g("harpy", 28, 925, 130, 3),
-  g("rock_lizard", 29, 920, 100, 1),
+  g("mist_eagle", 28, 915, 178, 1),
+  g("harpy", 28, 925, 100, 3),
+  g("rock_lizard", 29, 920, 92, 1),
   // 霧の主（吊り橋の東の端の先の高台）
   g("mist_lord", 29, 902, 208, 1),
   // 西の崖の上（吊り橋の西の端のまわり）
