@@ -13,6 +13,7 @@ import { decorQuality } from "./decor/decorConfig";
 import type { GameMode } from "./gameMode";
 import { GatePrompt } from "./gatePrompt";
 import { createHills } from "./hills";
+import { createLandmarks } from "./landmarks";
 import { Ambience } from "./hills/ambience";
 import { createCaveEntrance } from "./hills/caveEntrance";
 import { moveToRoom } from "./net/roomUrl";
@@ -40,6 +41,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
 
   createDecor(scene, terrain);
+  createLandmarks(scene, terrain);
   createSteleMeshes(scene, terrain);
   const hills = createHills(scene, terrain, decorQuality());
   const ambience = new Ambience(scene);
