@@ -58,6 +58,12 @@ export function missingBossNames(bosses: readonly DungeonId[]): string {
     .join("・");
 }
 
+/** 結界のそばに来たときの知らせの文（通れる人・通れない人で違う） */
+export function barrierText(bosses: readonly DungeonId[]): string {
+  if (barrierOpen(bosses)) return "結界が道を開けた。聖域へ進める";
+  return `結界に阻まれた。まだ通れない（足りない中ボス：${missingBossNames(bosses)}）`;
+}
+
 /** その人の入れない場所の判定：ふつうの判定に、記録がなければ結界の円の中を足す */
 export function withBarrier(base: (x: number, z: number) => boolean, bosses: readonly DungeonId[]): (x: number, z: number) => boolean {
   if (barrierOpen(bosses)) return base;

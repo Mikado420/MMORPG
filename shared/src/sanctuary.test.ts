@@ -6,6 +6,7 @@ import {
   SANCTUARY_CENTER,
   barrierOpen,
   barrierPushOut,
+  barrierText,
   colToWorld,
   inBarrier,
   isWalkable,
@@ -66,6 +67,13 @@ describe("聖域の結界の判定", () => {
     expect(missingBossNames([])).toBe("ゴブリン族長・遺跡の番人・茸の王");
     expect(missingBossNames(["d2"])).toBe("ゴブリン族長・茸の王");
     expect(missingBossNames(all)).toBe("");
+  });
+
+  it("結界の知らせは、通れない人には足りない中ボスの名前を出す", () => {
+    expect(barrierText(["d1"])).toContain("まだ通れない");
+    expect(barrierText(["d1"])).toContain("遺跡の番人・茸の王");
+    expect(barrierText(["d1"])).not.toContain("ゴブリン族長");
+    expect(barrierText(all)).not.toContain("まだ通れない");
   });
 
   it("記録がなければ、結界の円の中には入れない（記録があれば入れる）", () => {

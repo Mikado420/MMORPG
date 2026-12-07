@@ -54,7 +54,7 @@ export const BARRIER_LOOK = {
   height: 22,
   /** 地面から壁の下端までの低さ（m。坂でも地面にもぐって見えるように） */
   sink: 8,
-  alpha: 0.24,
+  alpha: 0.34,
   shimmer: 0.09,
   shimmerSpeed: 1.6,
   tessellation: 40,

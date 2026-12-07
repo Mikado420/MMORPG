@@ -15,6 +15,7 @@ import { graphicsLevel } from "./graphics";
 import { GrassField } from "./grass/grassField";
 import { createForest } from "./forest";
 import { createGorge } from "./gorge";
+import { createSanctuary } from "./sanctuary";
 import { createRootEntrance } from "./forest/rootEntrance";
 import { decorQuality } from "./decor/decorConfig";
 import type { GameMode } from "./gameMode";
@@ -67,6 +68,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const lake = createLake(scene, terrain, decorQuality());
   const forest = createForest(scene, terrain, decorQuality());
   const gorge = createGorge(scene, terrain, decorQuality());
+  const sanctuary = createSanctuary(scene, terrain, decorQuality());
   const grass = new GrassField(scene, terrain, graphicsLevel());
   const ambience = new Ambience(scene, (x, z) => terrain.standHeight(x, z));
   const lighting = new WorldLighting(scene, graphicsLevel());
@@ -124,6 +126,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       lake.mist.update(dt, ambience.lake, player.x, player.z);
       forest.update(player.x, player.z);
       gorge.update(dt, player.x, player.z);
+      sanctuary.update(dt, player.x, player.z);
       terrain.update(camera.x, camera.z);
       grass.update(player.x, player.z);
     },
@@ -135,8 +138,10 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       npcs.craft.onFinish = (scores) => net.craftFinish(scores);
       net.onEnhanceResult = (r) => npcs.enhance.showResult(r);
       npcs.enhance.onEnhance = (slot) => net.enhance(slot);
+      sanctuary.guard.notify = (text, big) => notices.show(text, big);
       net.onSteles = (m) => {
         steles.setKnown(m.known);
+        sanctuary.guard.setBosses(m.bosses ?? []);
         if (m.learned) notices.show(`転移の石碑に触れた：${STELES[m.learned].name}`, true);
       };
       net.onWarpResult = (r) => steles.showResult(r);
