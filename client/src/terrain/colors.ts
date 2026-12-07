@@ -1,8 +1,9 @@
-import { LAKE_LEVEL, hillsWeight } from "@mmorpg/shared";
+import { LAKE_LEVEL, hillsWeight, lakeWeight, marshWeight } from "@mmorpg/shared";
 import { CITY, ROAD } from "../decor/decorConfig";
 import { cityRatio, roadDistance } from "../decor/layout";
 import { fieldAt } from "../hills/fields";
 import { CROP_COLORS, HILLS_COLORS } from "../hills/hillsConfig";
+import { LAKE_GROUND } from "../lake/lakeConfig";
 
 type Rgb = readonly [number, number, number];
 
@@ -25,6 +26,11 @@ const COBBLE = hex("#CFC9B9");
 const COBBLE_DARK = hex("#B3AD9D");
 const HILL_GRASS = hex(HILLS_COLORS.grass);
 const CROPS = CROP_COLORS.map(hex);
+const DAMP = hex(LAKE_GROUND.damp);
+const MARSH = hex(LAKE_GROUND.marsh);
+const MUD = hex(LAKE_GROUND.mud);
+/** これより東（m）には湖の区間がない（色の計算を省く） */
+const LAKE_EAST_LIMIT = -60;
 
 function mix(a: Rgb, b: Rgb, t: number): Rgb {
   const k = Math.min(1, Math.max(0, t));
@@ -47,6 +53,7 @@ export function groundColor(height: number, normalY: number, x = 0, z = 0): Rgb 
   const meadow = mix(MEADOW_DEEP, MEADOW_SUN, patch);
   c = mix(c, mix(meadow, FLOWER_TINT, 0.25 * smooth(0.6, 0.9, patch)), 1 - smooth(60, 110, height));
   c = hillsGround(c, x, z, normalY);
+  if (x < LAKE_EAST_LIMIT) c = lakeGround(c, x, z);
   c = mix(SEABED, c, smooth(-2, 0, height)); // 海の底
   c = mix(SAND, c, smooth(2, 7, height)); // 浜辺
   if (height > LAKE_LEVEL - 8 && height < LAKE_LEVEL + 2) {
@@ -80,4 +87,18 @@ function hillsGround(c: Rgb, x: number, z: number, normalY: number): Rgb {
   // 区画の縁はやわらかく、急な斜面には畑を作らない
   const edge = smooth(0, 0.06, Math.min(f.fu, 1 - f.fu, f.fv, 1 - f.fv));
   return mix(c, shade, 0.85 * edge * smooth(0.85, 0.95, normalY));
+}
+
+/**
+ * 鏡の湖：湖のまわりは湿った濃い緑にし、湿地（湖の南と岸の帯）はさらに暗い緑に、ぬかるみの色をまだらに混ぜる。
+ * 湖らしさ・湿地らしさが 0 の所では何もしない
+ */
+function lakeGround(c: Rgb, x: number, z: number): Rgb {
+  const w = lakeWeight(x, z);
+  if (w <= 0) return c;
+  c = mix(c, DAMP, 0.45 * w);
+  const m = marshWeight(x, z);
+  if (m <= 0) return c;
+  const puddle = 0.5 + 0.5 * Math.sin(x * 0.11 + Math.sin(z * 0.07) * 3) * Math.cos(z * 0.13 - x * 0.03);
+  return mix(c, mix(MARSH, MUD, 0.75 * smooth(0.5, 0.8, puddle)), 0.8 * m);
 }

@@ -1,4 +1,5 @@
-import { CITY, EAST_ROAD, ROAD } from "./decorConfig";
+import { DOCK_PATH } from "@mmorpg/shared";
+import { CITY, EAST_ROAD, ROAD, WEST_ROAD } from "./decorConfig";
 
 /** 王都の北門（x=0）から北へのびる街道の中心の x（m）。北門の所では x=0 で、北へ行くほどゆるく蛇行する */
 export function roadX(z: number): number {
@@ -27,19 +28,34 @@ function polylineDistance(x: number, z: number, pts: ReadonlyArray<readonly [num
   return best;
 }
 
-/** 東の街道を囲む四角（遠い所では折れ線の計算をしない） */
-const EAST = (() => {
-  const xs = EAST_ROAD.map((p) => p[0]);
-  const zs = EAST_ROAD.map((p) => p[1]);
-  const m = 30;
-  return { minX: Math.min(...xs) - m, maxX: Math.max(...xs) + m, minZ: Math.min(...zs) - m, maxZ: Math.max(...zs) + m };
-})();
+/** 折れ線の道と、それを囲む四角（遠い所では折れ線の計算をしない） */
+interface Path {
+  pts: ReadonlyArray<readonly [number, number]>;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
 
-/** 街道（北の街道と、東門から農村への街道）の中心線からの距離（m）。王都の中は遠い値を返す */
+function path(pts: ReadonlyArray<readonly [number, number]>): Path {
+  const xs = pts.map((p) => p[0]);
+  const zs = pts.map((p) => p[1]);
+  const m = 30;
+  return { pts, minX: Math.min(...xs) - m, maxX: Math.max(...xs) + m, minZ: Math.min(...zs) - m, maxZ: Math.max(...zs) + m };
+}
+
+/** 東門から農村への街道、北西の門から湖畔の村への街道、湖畔の村から桟橋への小道 */
+const PATHS: readonly Path[] = [path(EAST_ROAD), path(WEST_ROAD), path(DOCK_PATH)];
+
+/** 街道（北の街道と、折れ線の道）の中心線からの距離（m）。王都の中は遠い値を返す */
 export function roadDistance(x: number, z: number): number {
-  const north = northRoadDistance(x, z);
-  if (x < EAST.minX || x > EAST.maxX || z < EAST.minZ || z > EAST.maxZ || cityRatio(x, z) < 0.97) return north;
-  return Math.min(north, polylineDistance(x, z, EAST_ROAD));
+  let best = northRoadDistance(x, z);
+  if (cityRatio(x, z) < 0.97) return best;
+  for (const p of PATHS) {
+    if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
+    best = Math.min(best, polylineDistance(x, z, p.pts));
+  }
+  return best;
 }
 
 /** 王都の楕円の中での位置（0 が中心、1 が城壁の線） */

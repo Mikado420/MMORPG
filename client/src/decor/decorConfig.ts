@@ -74,6 +74,22 @@ export const EAST_ROAD: ReadonlyArray<readonly [number, number]> = [
   [700, -190],
 ];
 
+/**
+ * 北西の門から湖畔の村へ西へのびる街道の折れ線（m）。地形図の街道にそって、湖尻川は南の橋で渡る
+ */
+export const WEST_ROAD: ReadonlyArray<readonly [number, number]> = [
+  [-92, -685],
+  [-150, -652],
+  [-240, -628],
+  [-345, -612],
+  [-470, -600],
+  [-540, -584],
+  [-586, -594],
+  [-660, -540],
+  [-730, -462],
+  [-762, -446],
+];
+
 /** 飾りの色 */
 export const DECOR_COLORS = {
   wall: "#EDE9DF",

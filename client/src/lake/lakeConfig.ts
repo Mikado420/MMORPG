@@ -45,12 +45,15 @@ export const LAKE_AMBIENCE = {
 export const LAKE_GROUND = {
   damp: "#4E8048",
   marsh: "#4A6E40",
-  mud: "#6A6448",
+  mud: "#6E6040",
 } as const;
 
-/** 葦（湖岸と湿地）。count は quality=1 のときの数 */
+/** 葦（湖岸と湿地）。count は quality=1 のときの株の数。株は clump 本ずつ寄り集まって生える */
 export const REEDS = {
-  count: 900,
+  count: 1000,
+  clumpMin: 2,
+  clumpMax: 5,
+  clumpRadius: 1.6,
   color: "#7E9A4A",
   tip: "#8A6A3A",
   /** 1株の高さ（m）の範囲 */
@@ -58,15 +61,20 @@ export const REEDS = {
   maxHeight: 2.6,
 } as const;
 
-/** 朝霧（湖と湿地の上に低く漂う、うすい霧の板）。count は quality=1 のときの枚数 */
+/** 朝霧（プレイヤーのまわりに低く漂う、うすい霧の板）。count は quality=1 のときの枚数 */
 export const MIST = {
-  count: 26,
-  /** 1枚の大きさ（m）と、地面・水面からの高さ（m） */
-  size: 70,
-  height: 1.2,
+  count: 14,
+  /** 1枚の幅（m）と、高さの幅に対する割合、板の中心の地面・水面からの高さ（m） */
+  size: 46,
+  aspect: 0.24,
+  height: 6,
+  /** 板を並べる、プレイヤーを中心にした四角の1辺（m） */
+  tile: 170,
+  /** プレイヤーからこの距離（m）より近い板は消し、その倍の距離までで少しずつ濃くする */
+  nearClear: 18,
   /** 不透明さの最大と、漂う速さ（m/秒） */
-  alpha: 0.32,
-  drift: 0.8,
+  alpha: 0.5,
+  drift: 0.6,
   color: "#F4F8FA",
 } as const;
 

@@ -13,6 +13,7 @@ import { decorQuality } from "./decor/decorConfig";
 import type { GameMode } from "./gameMode";
 import { GatePrompt } from "./gatePrompt";
 import { createHills } from "./hills";
+import { createLake } from "./lake";
 import { createLandmarks } from "./landmarks";
 import { Ambience } from "./hills/ambience";
 import { createCaveEntrance } from "./hills/caveEntrance";
@@ -35,7 +36,7 @@ const ENTER_FAIL: Record<CaveEnterFailReason, string> = {
 };
 
 /**
- * 外の大陸（第1大陸）：地形・王都・草原・風車の丘と、鍛冶屋・転移の石碑・洞窟の入口の画面。
+ * 外の大陸（第1大陸）：地形・王都・草原・風車の丘・鏡の湖と、鍛冶屋・転移の石碑・洞窟の入口の画面。
  * ?lod=0.6 のように付けると、細かく描く範囲を狭くして軽くできる
  */
 export async function createWorldMode(scene: Scene): Promise<GameMode> {
@@ -47,8 +48,9 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   createLandmarks(scene, terrain);
   createSteleMeshes(scene, terrain);
   const hills = createHills(scene, terrain, decorQuality());
+  const lake = createLake(scene, terrain, decorQuality());
   const ambience = new Ambience(scene);
-  const labels = [...createTown(scene, terrain, decorQuality()), ...hills.labels, ...createCaveEntrance(scene, terrain)];
+  const labels = [...createTown(scene, terrain, decorQuality()), ...hills.labels, ...lake.labels, ...createCaveEntrance(scene, terrain)];
   const npcs = new NpcView(scene, terrain, labels, decorQuality());
   const steles = new SteleUi();
   const shop = new ShopUi();
@@ -71,6 +73,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       gate.update(online && near);
       hills.windmills.update(dt);
       ambience.update(dt, player.x, player.z);
+      lake.mist.update(dt, ambience.lake, player.x, player.z);
       terrain.update(camera.x, camera.z);
     },
     showNames: (tags, camera) => npcs.showNames(tags, camera),
