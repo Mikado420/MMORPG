@@ -1,12 +1,11 @@
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import type { NpcDef } from "@mmorpg/shared";
-import { Parts, pick } from "./parts";
+import { CharModel, type CharLook } from "../character/charModel";
+import { type Parts, pick } from "./parts";
 
 /** 町の人の服・髪の色（id から決める） */
 const CLOTHES = ["#C9683F", "#4F8F6A", "#B8A040", "#7A6AB8", "#C85A8A", "#4F86B8"];
 const HAIR = ["#4A3220", "#C8A050", "#2A2A30", "#8A4A2A", "#D8D0C0"];
-const SKIN = "#F0C8A0";
 
 function hash(s: string): number {
   let h = 7;
@@ -30,57 +29,66 @@ function palette(npc: NpcDef): { robe: string; trim: string; hair: string } {
   }
 }
 
-/** 町の人の簡易な形（胴・頭・腕）。足元が y=0、前が +z。役割ごとに道具や帽子を足して見分ける */
-export function createNpcMesh(scene: Scene, npc: NpcDef): Mesh {
+/** 長い服を着る役割（神官・錬金術師） */
+const ROBED: ReadonlySet<NpcDef["role"]> = new Set(["priest", "alchemist"]);
+
+/**
+ * 町の人。プレイヤーと同じ人の形で、服の色と役割の道具で見分ける。
+ * 描く回数を減らすため、肘・膝は曲げない形にする。道具は胴に付ける（座標は足元が原点、前が +z）
+ */
+export function createNpcModel(scene: Scene, npc: NpcDef): CharModel {
   const c = palette(npc);
   const child = npc.id === "citizen4";
-  const p = new Parts(scene);
-  const s = child ? 0.75 : 1;
-  p.cyl(c.robe, 0.8 * s, 1.2 * s, 1.5 * s, 0, 0.75 * s, 0, 10);
-  p.cyl(c.trim, 0.84 * s, 0.84 * s, 0.22, 0, 1.0 * s, 0, 10);
-  p.box(c.robe, 0.28, 0.9 * s, 0.28, -0.55 * s, 1.15 * s, 0.05, 0, -0.15);
-  p.box(c.robe, 0.28, 0.9 * s, 0.28, 0.55 * s, 1.15 * s, 0.05, 0, 0.15);
-  p.sphere(SKIN, 0.62 * s, 0, 1.78 * s, 0);
-  p.sphere(c.hair, 0.68 * s, 0, 1.86 * s, -0.04, 0.75);
-  p.box("#2A2A30", 0.08, 0.08, 0.05, -0.12 * s, 1.8 * s, 0.29 * s);
-  p.box("#2A2A30", 0.08, 0.08, 0.05, 0.12 * s, 1.8 * s, 0.29 * s);
+  const look: CharLook = {
+    cloth: c.robe,
+    trim: c.trim,
+    hair: c.hair,
+    outfit: ROBED.has(npc.role) ? "robe" : "tunic",
+    weapon: "none",
+    detailed: false,
+    extras: (p) => extras(p, npc, c),
+  };
+  return new CharModel(scene, `npc-${npc.id}`, look, child ? 0.75 : 1);
+}
+
+/** 役割ごとの道具や帽子 */
+function extras(p: Parts, npc: NpcDef, c: { robe: string; trim: string; hair: string }): void {
   if (npc.role === "smith") {
-    p.box("#3A2A22", 0.7, 0.9, 0.12, 0, 1.0, 0.45); // 前掛け
-    p.box("#6B4426", 0.1, 1.1, 0.1, 0.75, 1.0, 0.35); // ハンマーの柄
-    p.box("#3A3D44", 0.5, 0.28, 0.28, 0.75, 1.6, 0.35);
-    p.box(c.hair, 0.56, 0.4, 0.2, 0, 1.55, 0.3); // ひげ
+    p.box("#3A2A22", 0.4, 0.7, 0.06, 0, 0.95, 0.16); // 前掛け
+    p.box("#6B4426", 0.08, 0.9, 0.08, 0.5, 0.95, 0.2); // ハンマーの柄
+    p.box("#3A3D44", 0.36, 0.2, 0.2, 0.5, 1.42, 0.2);
+    p.box(c.hair, 0.34, 0.24, 0.12, 0, 1.42, 0.2); // ひげ
   } else if (npc.role === "priest") {
-    p.cyl(c.trim, 0, 0.8, 0.9, 0, 2.45, 0, 8); // 高い帽子
-    p.cyl("#FFFFFF", 0.1, 0.1, 2.6, -0.8, 1.3, 0.1, 6); // 杖
-    p.sphere("#BFE8FF", 0.3, -0.8, 2.7, 0.1);
+    p.cyl(c.trim, 0, 0.5, 0.6, 0, 2.08, 0, 8); // 高い帽子
+    p.cyl("#FFFFFF", 0.08, 0.08, 2.2, -0.5, 1.1, 0.12, 6); // 杖
+    p.sphere("#BFE8FF", 0.24, -0.5, 2.25, 0.12);
   } else if (npc.role === "merchant") {
-    p.box("#E8C85A", 0.6, 0.5, 0.35, 0, 1.0, -0.55); // 背中の荷袋
-    p.sphere("#FFD84A", 0.3, 0.3, 1.2, 0.5); // 金貨の袋
-    p.cyl("#F2E6C0", 0.5, 0.8, 0.35, 0, 2.1, 0, 10); // ターバン
+    p.box("#E8C85A", 0.5, 0.45, 0.3, 0, 1.15, -0.28); // 背中の荷袋
+    p.sphere("#FFD84A", 0.24, 0.3, 0.92, 0.2); // 金貨の袋
+    p.cyl("#F2E6C0", 0.42, 0.56, 0.26, 0, 1.86, -0.02, 10); // ターバン
   } else if (npc.role === "fisher") {
-    p.cyl("#D8C890", 1.1, 1.2, 0.1, 0, 2.08, 0, 10); // 麦わら帽子
-    p.cyl("#D8C890", 0.5, 0.6, 0.3, 0, 2.2, 0, 10);
-    p.cyl("#6B4A2A", 0.05, 0.08, 2.6, 0.75, 1.9, 0.2, 5).rotation.x = -0.4; // 釣り竿
-    p.box("#C8BC98", 0.5, 0.4, 0.3, -0.5, 0.9, 0.3); // 魚かご
+    p.cyl("#D8C890", 0.9, 0.95, 0.06, 0, 1.84, 0, 10); // 麦わら帽子
+    p.cyl("#D8C890", 0.42, 0.5, 0.2, 0, 1.94, 0, 10);
+    p.cyl("#6B4A2A", 0.04, 0.07, 2.4, 0.45, 1.6, 0.4, 5).rotation.x = -0.5; // 釣り竿
+    p.box("#C8BC98", 0.4, 0.32, 0.26, -0.4, 0.7, 0.1); // 魚かご
   } else if (npc.role === "boatman") {
-    p.cyl("#3A3A44", 0.75, 0.8, 0.35, 0, 2.15, 0, 10); // 帽子
-    p.box("#C8B890", 0.12, 0.12, 0.9, 0, 1.6, 0.35); // あごひげ
-    p.cyl("#8A6A48", 0.1, 0.12, 3.2, 0.8, 1.6, 0.1, 5); // 櫂
-    p.box("#8A6A48", 0.3, 0.7, 0.08, 0.8, 0.2, 0.1);
+    p.cyl("#3A3A44", 0.56, 0.6, 0.26, 0, 1.9, 0, 10); // 帽子
+    p.box("#C8B890", 0.1, 0.1, 0.5, 0, 1.42, 0.24); // あごひげ
+    p.cyl("#8A6A48", 0.08, 0.1, 2.9, 0.5, 1.4, 0.12, 5); // 櫂
+    p.box("#8A6A48", 0.26, 0.6, 0.06, 0.5, 0.15, 0.12);
   } else if (npc.role === "herbalist") {
-    p.cyl("#C8B080", 0.6, 0.7, 0.5, -0.6, 0.85, 0.25, 8); // 薬草のかご
-    p.sphere("#5FAE4A", 0.5, -0.6, 1.12, 0.25, 0.6);
-    p.box("#4E7A3E", 0.7, 0.18, 0.7, 0, 2.2, 0); // 頭巾
+    p.cyl("#C8B080", 0.46, 0.54, 0.38, -0.45, 0.72, 0.2, 8); // 薬草のかご
+    p.sphere("#5FAE4A", 0.4, -0.45, 0.93, 0.2, 0.6);
+    p.box("#4E7A3E", 0.56, 0.14, 0.56, 0, 1.86, -0.02); // 頭巾
   } else if (npc.role === "alchemist") {
-    p.cyl("#3A2A4A", 0, 0.9, 1.1, 0, 2.55, 0, 8); // とがり帽子
-    p.box("#E8E0D0", 0.55, 0.6, 0.12, 0, 1.0, 0.45); // 前掛け
-    p.cyl("#7AE0C8", 0.2, 0.3, 0.4, 0.62, 1.15, 0.35, 8); // 薬びん
+    p.cyl("#3A2A4A", 0, 0.62, 0.75, 0, 2.15, 0, 8); // とがり帽子
+    p.box("#E8E0D0", 0.36, 0.5, 0.06, 0, 1.0, 0.16); // 前掛け
+    p.cyl("#7AE0C8", 0.16, 0.24, 0.32, 0.42, 0.78, 0.16, 8); // 薬びん
   } else if (npc.role === "receptionist") {
-    p.box("#E8C85A", 0.22, 0.22, 0.06, 0.25, 1.4, 0.45); // 胸のバッジ
-    p.box("#F2E6C0", 0.5, 0.65, 0.05, -0.62, 1.15, 0.35); // 書類
+    p.box("#E8C85A", 0.14, 0.14, 0.05, 0.12, 1.2, 0.15); // 胸のバッジ
+    p.box("#F2E6C0", 0.36, 0.46, 0.04, -0.42, 0.85, 0.2); // 書類
   } else if (hash(npc.id) % 2 === 0) {
-    p.cyl(c.trim, 0.9, 1.1, 0.12, 0, 2.05 * s, 0, 10); // つば広の帽子
-    p.cyl(c.robe, 0.55, 0.62, 0.3, 0, 2.18 * s, 0, 10);
+    p.cyl(c.trim, 0.76, 0.86, 0.06, 0, 1.84, 0, 10); // つば広の帽子
+    p.cyl(c.robe, 0.42, 0.48, 0.22, 0, 1.94, 0, 10);
   }
-  return p.build(`npc-${npc.id}`);
 }

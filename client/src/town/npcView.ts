@@ -1,12 +1,13 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { FOREST_NPCS, LAKE_NPCS, NPCS, NPC_CONFIG, PLAZA_X, PLAZA_Z, npcSpot, pickByQuality, type NpcDef, type ShopId } from "@mmorpg/shared";
 import type { NameTags } from "../nameTags";
 import { lerpAngle } from "../playerMesh";
 import type { Terrain } from "../terrain/terrain";
 import type { TownLabel } from "./buildingMesh";
-import { createNpcMesh } from "./npcMesh";
+import { CharAnimator } from "../character/charAnim";
+import type { CharModel } from "../character/charModel";
+import { createNpcModel } from "./npcMesh";
 import { CraftUi } from "./craftUi";
 import { EnhanceUi } from "./enhanceUi";
 import { JobUi } from "./jobUi";
@@ -15,7 +16,8 @@ import { TalkUi } from "./talkUi";
 /** NPC 1人ぶんの動き（見た目だけ。サーバーでは動かさない） */
 interface Npc {
   def: NpcDef;
-  mesh: Mesh;
+  model: CharModel;
+  anim: CharAnimator;
   homeX: number;
   homeZ: number;
   x: number;
@@ -26,7 +28,6 @@ interface Npc {
   /** 止まっている残り時間（秒）。0 なら歩いている */
   pause: number;
   moving: boolean;
-  phase: number;
 }
 
 /** 話しかけると店が開く役割と、その店 */
@@ -55,12 +56,12 @@ export class NpcView {
       const { x, z } = npcSpot(def);
       const ox = def.origin?.x ?? PLAZA_X;
       const oz = def.origin?.z ?? PLAZA_Z;
-      const mesh = createNpcMesh(scene, def);
+      const model = createNpcModel(scene, def);
       // 広場・村の中心を向いて立つ（船頭は桟橋の先＝湖のほうを背に、陸を向く）
       const yaw = Math.atan2(ox - x, oz - z);
-      const npc: Npc = { def, mesh, homeX: x, homeZ: z, x, z, yaw, targetX: x, targetZ: z, pause: Math.random() * NPC_CONFIG.pauseMax, moving: false, phase: Math.random() * 6 };
-      mesh.position.set(x, terrain.standHeight(x, z), z);
-      mesh.rotation.y = npc.yaw;
+      const npc: Npc = { def, model, anim: new CharAnimator(model), homeX: x, homeZ: z, x, z, yaw, targetX: x, targetZ: z, pause: Math.random() * NPC_CONFIG.pauseMax, moving: false };
+      model.root.position.set(x, terrain.standHeight(x, z) + model.halfHeight, z);
+      model.root.rotation.y = npc.yaw;
       this.npcs.push(npc);
     }
     this.ui.onTalk = () => this.talk();
@@ -179,10 +180,10 @@ export class NpcView {
       }
     }
     n.yaw = lerpAngle(n.yaw, want, Math.min(1, dt * 8));
-    n.phase += n.moving ? dt * 9 : 0;
-    const bob = n.moving ? Math.abs(Math.sin(n.phase)) * 0.12 : 0;
-    n.mesh.position.set(n.x, this.terrain.standHeight(n.x, n.z) + bob, n.z);
-    n.mesh.rotation.y = n.yaw;
+    const root = n.model.root;
+    root.position.set(n.x, this.terrain.standHeight(n.x, n.z) + n.model.halfHeight, n.z);
+    root.rotation.y = n.yaw;
+    n.anim.update(dt, { speed: n.moving ? NPC_CONFIG.walkSpeed : 0, dashing: false, dodging: false, down: false });
   }
 
   /** 家の近くのランダムな点へ向かう（広場の外へ出すぎない） */
@@ -197,7 +198,7 @@ export class NpcView {
   showNames(nameTags: NameTags, camera: Vector3): void {
     for (const n of this.npcs) {
       if ((n.x - this.px) ** 2 + (n.z - this.pz) ** 2 > NPC_CONFIG.nameRange ** 2) continue;
-      this.foot.set(n.x, n.mesh.position.y, n.z);
+      this.foot.set(n.x, n.model.root.position.y - n.model.halfHeight, n.z);
       nameTags.show(`npc:${n.def.id}`, this.foot, n.def.name, false, camera, "npc");
     }
     for (const l of this.labels) {
