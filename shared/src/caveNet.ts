@@ -3,7 +3,7 @@ import type { RecipeId } from "./craft.js";
 import type { DungeonId } from "./dungeons.js";
 import type { InventoryEntry } from "./items.js";
 
-// 洞窟（D1 ゴブリンの洞窟・D2 湖底の遺跡）の出入りと、洞窟の中だけで届くメッセージ。
+// 洞窟（D1 ゴブリンの洞窟・D2 湖底の遺跡・D3 古樹の根の迷宮）の出入りと、洞窟の中だけで届くメッセージ。
 // 洞窟の部屋は外の部屋と別の Durable Object で、client は画面ごと読み込み直してつなぎ直す
 
 // ---- client → server ----
@@ -37,8 +37,13 @@ export interface CaveStatusMessage {
   opened: boolean;
   /** D2 だけ：仕掛け扉ごとの、開いているか（同じ番号のスイッチが踏まれたら開く） */
   doors?: boolean[];
-  /** D2 だけ：起動している床の仕掛けの位置（x, z, x, z, …）。消えたら、その場所で仕掛けが作動した */
+  /**
+   * D2・D3 だけ：起動している床の仕掛け（D3 は茸の王の胞子撒き）の位置（x, z, x, z, …）。
+   * 消えたら、その場所で仕掛けが作動した（D3 は、そこに毒の胞子の雲が残る）
+   */
   traps?: number[];
+  /** 中ボスを倒したあとだけ：自分が中ボスを倒したダンジョン（これまでの記録。聖域の結界に使う） */
+  bosses?: DungeonId[];
 }
 
 /** 宝箱を開けて手に入れたもの（開けた人にだけ届く）。recipe は覚えたレシピ（もう全部覚えていたら付かない） */

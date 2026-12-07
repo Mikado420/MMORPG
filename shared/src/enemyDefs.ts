@@ -9,12 +9,22 @@ import { CAVE_ENEMY_DEFS, type CaveEnemyKind } from "./caveEnemies.js";
 import { LAKE_ENEMY_DEFS, type LakeEnemyKind } from "./lakeEnemies.js";
 import { RUIN_ENEMY_DEFS, type RuinEnemyKind } from "./ruinEnemies.js";
 import { FOREST_ENEMY_DEFS, type ForestEnemyKind } from "./forestEnemies.js";
+import { ROOT_ENEMY_DEFS, type RootEnemyKind } from "./rootEnemies.js";
 
 /**
  * 敵の種類（風車の丘の敵は hillEnemies.ts、ゴブリンの洞窟の敵は caveEnemies.ts、鏡の湖の敵は lakeEnemies.ts、
- * 湖底の遺跡の敵は ruinEnemies.ts、古樹の森の敵は forestEnemies.ts）
+ * 湖底の遺跡の敵は ruinEnemies.ts、古樹の森の敵は forestEnemies.ts、古樹の根の迷宮の敵は rootEnemies.ts）
  */
-export type EnemyKind = "scarecrow" | "slime" | "rabbit" | HillEnemyKind | CaveEnemyKind | LakeEnemyKind | RuinEnemyKind | ForestEnemyKind;
+export type EnemyKind =
+  | "scarecrow"
+  | "slime"
+  | "rabbit"
+  | HillEnemyKind
+  | CaveEnemyKind
+  | LakeEnemyKind
+  | RuinEnemyKind
+  | ForestEnemyKind
+  | RootEnemyKind;
 
 /**
  * 敵の今の動き（見た目に使う）
@@ -122,9 +132,10 @@ export interface EnemyDef {
   weakPoint?: { mult: number; arcDeg: number };
   /**
    * 床の仕掛け（遺跡の番人）：戦っているあいだ everySec（秒）ごとに、狙える人の足元と、まわりに count か所の
-   * 床の仕掛けを起動する。delaySec（秒）後に、半径 radius（m）の中にいる人に、攻撃力の power 倍で当たる
+   * 床の仕掛けを起動する。delaySec（秒）後に、半径 radius（m）の中にいる人に、攻撃力の power 倍で当たる（0 なら当たらない）。
+   * spores があれば（茸の王の胞子撒き）、作動した場所に、同じ半径の毒の胞子の雲が spores（秒）残る
    */
-  traps?: { everySec: number; count: number; radius: number; delaySec: number; power: number };
+  traps?: { everySec: number; count: number; radius: number; delaySec: number; power: number; spores?: number };
   /**
    * 範囲の叩きつけ（樹人）：体当たりのかわりに、構えの最後に、前方 reach（m。体の表面から）の所を中心にした
    * 半径 radius（m）の円の中にいる全員に当たる。構えのあいだは向きを変えない（離れれば当たらない）。
@@ -228,6 +239,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   ...LAKE_ENEMY_DEFS,
   ...RUIN_ENEMY_DEFS,
   ...FOREST_ENEMY_DEFS,
+  ...ROOT_ENEMY_DEFS,
 };
 
 /** 体当たり・突進が当たる距離の余裕（m。敵とプレイヤーの体の半径の和に足す） */

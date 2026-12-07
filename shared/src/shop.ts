@@ -47,6 +47,7 @@ export const SELL_PRICES: Record<ItemId, number> = {
   wolf_pelt: 18,
   poison_spore: 22,
   treant_bark: 40,
+  king_spore: 140,
   herb: 6,
   glow_moss: 12,
   orchard_fruit: 5,

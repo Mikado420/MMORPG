@@ -1,4 +1,4 @@
-// ダンジョン（入った人たちだけの部屋）の一覧（C6）：D1 ゴブリンの洞窟と D2 湖底の遺跡。
+// ダンジョン（入った人たちだけの部屋）の一覧（C6・C8）：D1 ゴブリンの洞窟・D2 湖底の遺跡・D3 古樹の根の迷宮。
 // 外の大陸の入口・戻る場所と、中の地図・宝箱などをまとめる。どのダンジョンかは洞窟の番号の前に付く（D1 は付かない）
 
 import {
@@ -29,14 +29,38 @@ import type { RecipeId } from "./craft.js";
 import type { DropRule } from "./enemyDefs.js";
 import type { EnemyCamp } from "./enemySpawns.js";
 import { LAKE_FERRY_X, LAKE_FERRY_Z } from "./lake.js";
+import {
+  ROOT_BOSS_EXIT,
+  ROOT_CAMPS,
+  ROOT_CHEST,
+  ROOT_CHEST_LOOT,
+  ROOT_ENTRANCE_X,
+  ROOT_ENTRANCE_Z,
+  ROOT_EXIT,
+  ROOT_MAP,
+  ROOT_RECIPE_BOOKS,
+  ROOT_RETURN_X,
+  ROOT_RETURN_Z,
+  ROOT_START,
+} from "./rootMap.js";
 import { RUIN_BOSS_EXIT, RUIN_CAMPS, RUIN_CHEST, RUIN_CHEST_LOOT, RUIN_EXIT, RUIN_MAP, RUIN_RECIPE_BOOKS, RUIN_START } from "./ruinMap.js";
 
 /** ダンジョンの種類 */
-export type DungeonId = "d1" | "d2";
+export type DungeonId = "d1" | "d2" | "d3";
+
+/** すべてのダンジョン（決まった並び順） */
+export const DUNGEON_IDS: readonly DungeonId[] = ["d1", "d2", "d3"];
 
 export function isDungeonId(v: unknown): v is DungeonId {
-  return v === "d1" || v === "d2";
+  return typeof v === "string" && (DUNGEON_IDS as readonly string[]).includes(v);
 }
+
+/** ダンジョンごとの中ボスの名前（倒した記録の表示に使う） */
+export const DUNGEON_BOSS_NAMES: Record<DungeonId, string> = {
+  d1: "ゴブリン族長",
+  d2: "遺跡の番人",
+  d3: "茸の王",
+};
 
 /** 外の大陸の側（入口と、出口から出たときに立つ場所） */
 export interface DungeonEntrance {
@@ -71,10 +95,21 @@ export const DUNGEON_ENTRANCES: Record<DungeonId, DungeonEntrance> = {
     returnX: LAKE_FERRY_X - 1,
     returnZ: LAKE_FERRY_Z - 4,
   },
+  d3: {
+    name: "古樹の根の迷宮",
+    x: ROOT_ENTRANCE_X,
+    z: ROOT_ENTRANCE_Z,
+    enterRange: 6,
+    groupRange: 15,
+    returnX: ROOT_RETURN_X,
+    returnZ: ROOT_RETURN_Z,
+  },
 };
 
 /** 中の側（地図・立つ場所・出口・宝箱・敵） */
 export interface DungeonLayout {
+  /** どのダンジョンか（中ボスを倒した記録に使う） */
+  id: DungeonId;
   map: DungeonMap;
   /** 入ったとき・倒れて復活するときに立つ場所と、そのまわりの散らばり（m） */
   start: { x: number; z: number; radius: number };
@@ -91,6 +126,7 @@ export interface DungeonLayout {
 
 export const DUNGEON_LAYOUTS: Record<DungeonId, DungeonLayout> = {
   d1: {
+    id: "d1",
     map: CAVE_MAP,
     start: { x: CAVE_START_X, z: CAVE_START_Z, radius: CAVE_START_RADIUS },
     exit: { x: CAVE_EXIT_X, z: CAVE_EXIT_Z },
@@ -101,6 +137,7 @@ export const DUNGEON_LAYOUTS: Record<DungeonId, DungeonLayout> = {
     recipeBooks: CAVE_RECIPE_BOOKS,
   },
   d2: {
+    id: "d2",
     map: RUIN_MAP,
     start: RUIN_START,
     exit: RUIN_EXIT,
@@ -110,11 +147,23 @@ export const DUNGEON_LAYOUTS: Record<DungeonId, DungeonLayout> = {
     chestLoot: RUIN_CHEST_LOOT,
     recipeBooks: RUIN_RECIPE_BOOKS,
   },
+  d3: {
+    id: "d3",
+    map: ROOT_MAP,
+    start: ROOT_START,
+    exit: ROOT_EXIT,
+    chest: ROOT_CHEST,
+    bossExit: ROOT_BOSS_EXIT,
+    camps: ROOT_CAMPS,
+    chestLoot: ROOT_CHEST_LOOT,
+    recipeBooks: ROOT_RECIPE_BOOKS,
+  },
 };
 
-/** 洞窟の番号から、どのダンジョンの部屋か（「d2-」で始まれば D2。何も付かなければ D1） */
+/** 洞窟の番号から、どのダンジョンの部屋か（「d2-」で始まれば D2、「d3-」なら D3。何も付かなければ D1） */
 export function dungeonOfCaveId(id: string | null | undefined): DungeonId {
-  return id?.startsWith("d2-") ? "d2" : "d1";
+  const head = id?.slice(0, 3);
+  return DUNGEON_IDS.find((d) => d !== "d1" && head === `${d}-`) ?? "d1";
 }
 
 /** そのダンジョンの、新しい洞窟の番号（uuid は server が作る） */

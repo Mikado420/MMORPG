@@ -42,6 +42,7 @@ const ENTER_FAIL: Record<CaveEnterFailReason, string> = {
 const ENTERING: Record<DungeonId, string> = {
   d1: "ゴブリンの洞窟に入ります…",
   d2: "舟で湖の小島へ渡ります…",
+  d3: "古樹の根の迷宮に入ります…",
 };
 
 /**

@@ -212,6 +212,17 @@ export class Enemies {
     }
   }
 
+  /** 呼ばれた手下（茸の王の分身）を、すべて消す（倒れた扱い。経験値・ドロップ・胞子はない） */
+  dismissSummons(): void {
+    for (const e of this.list) {
+      if (!e.summoned || e.hp <= 0) continue;
+      e.hp = 0;
+      e.respawnLeft = SUMMON_REMOVE_SEC;
+      e.state = "idle";
+      e.targetId = null;
+    }
+  }
+
   /** 群れの仲間に、同じ相手を狙わせる */
   private alertPack(from: EnemySim, playerId: string): void {
     if (!from.def.pack) return;

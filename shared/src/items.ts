@@ -24,6 +24,8 @@ export type ItemId =
   | "wolf_pelt"
   | "poison_spore"
   | "treant_bark"
+  // D3 古樹の根の迷宮（C8）
+  | "king_spore"
   // 採取・採掘・釣り（C4）
   | "herb"
   | "glow_moss"
@@ -62,6 +64,8 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   wolf_pelt: "森狼の毛皮",
   poison_spore: "毒の胞子",
   treant_bark: "樹人の樹皮",
+  // D3 古樹の根の迷宮（C8）
+  king_spore: "王の胞子",
   // 採取・採掘・釣り（C4）。回復薬・解毒薬は店で買える消耗品
   herb: "薬草",
   glow_moss: "光苔",

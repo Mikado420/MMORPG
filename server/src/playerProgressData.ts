@@ -1,5 +1,7 @@
 import {
   CRAFT_IDS,
+  DUNGEON_IDS,
+  type DungeonId,
   RECIPE_DEFS,
   isRecipeKnown,
   type RecipeId,
@@ -46,6 +48,8 @@ export class ProgressData {
   protected chests: Set<string>;
   /** 場所の id → また使えるようになる時刻（ミリ秒） */
   protected cooldowns: Map<string, number>;
+  /** 中ボスを倒したダンジョン */
+  protected bosses: Set<DungeonId>;
   /** まだ保存していない変化があるか */
   dirty = false;
 
@@ -63,6 +67,12 @@ export class ProgressData {
     this.gold = save.gold;
     this.chests = new Set(save.chests);
     this.cooldowns = new Map(Object.entries(save.cooldowns));
+    this.bosses = new Set(save.bosses);
+  }
+
+  /** 中ボスを倒したダンジョン（決まった並び順） */
+  defeatedBosses(): DungeonId[] {
+    return DUNGEON_IDS.filter((d) => this.bosses.has(d));
   }
 
   /** その宝箱をもう開けたか */
@@ -162,6 +172,7 @@ export class ProgressData {
     save.steles = this.knownSteles();
     save.gold = this.gold;
     save.chests = this.openedChests();
+    save.bosses = this.defeatedBosses();
     for (const p of POIS) {
       const at = this.cooldowns.get(p.id);
       if (at !== undefined) save.cooldowns[p.id] = at;

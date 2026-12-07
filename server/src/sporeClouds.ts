@@ -1,5 +1,6 @@
 // 毒の胞子の雲（C7）：毒キノコ人が倒れた場所にしばらく残り、中にいる人を毒にする。server だけで使う。
-// client は、毒キノコ人が倒れたのを見て、同じ場所・同じ時間だけ雲を見せる
+// client は、毒キノコ人が倒れたのを見て、同じ場所・同じ時間だけ雲を見せる。
+// 茸の王の胞子撒き（C8）も、作動した床の仕掛けの場所に雲を残す（client は仕掛けが消えたのを見て出す）
 
 import { PLAYER_RADIUS, type EnemyDef } from "@mmorpg/shared";
 import type { AiPlayer } from "./enemyTypes.js";
@@ -17,7 +18,12 @@ export class SporeClouds {
 
   /** 倒れた敵が胞子を撒く敵なら、その場所に雲を出す */
   add(def: EnemyDef, x: number, z: number): void {
-    if (def.spores) this.list.push({ x, z, radius: def.spores.radius, left: def.spores.sec });
+    if (def.spores) this.addAt(x, z, def.spores.radius, def.spores.sec);
+  }
+
+  /** (x, z) に、半径 radius（m）の雲を sec（秒）出す（茸の王の胞子撒き） */
+  addAt(x: number, z: number, radius: number, sec: number): void {
+    this.list.push({ x, z, radius, left: sec });
   }
 
   /** 時間を進め、雲の中にいる（生きている）人の id を返す */

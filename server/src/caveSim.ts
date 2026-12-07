@@ -12,15 +12,16 @@ import {
   type InventoryEntry,
   type WalkableFn,
 } from "@mmorpg/shared";
+import { FloorTraps } from "./floorTraps.js";
 import type { PlayerProgress } from "./playerProgress.js";
 import type { PlayerSim } from "./playerSim.js";
 import { RoomSim, type RoomSimOptions } from "./roomSim.js";
 
 /**
- * ダンジョン（D1 ゴブリンの洞窟・D2 湖底の遺跡）の中の計算（通信には関わらない）。入った人たちだけの専用の空間。
+ * ダンジョン（D1 ゴブリンの洞窟・D2 湖底の遺跡・D3 古樹の根の迷宮）の中の計算（通信には関わらない）。入った人たちだけの専用の空間。
  * 共通の計算（移動・攻撃・敵・ドロップ）は RoomSim。ここでは、入口での出現・復活、
- * 人数に合わせた敵の強さ、中ボスを倒したあとの宝箱と帰り道、出口を受け持つ。地図や宝箱の中身は layout で決まる。
- * D2 の仕掛け扉・床の仕掛けは、受け継いだ RuinSim が受け持つ。
+ * 人数に合わせた敵の強さ、中ボスを倒したあとの宝箱と帰り道、出口、中ボスを倒した記録を受け持つ。地図や宝箱の中身は layout で決まる。
+ * D2 の仕掛け扉・床の仕掛けは、受け継いだ RuinSim が、D3 の茸の王の胞子撒き・分身は RootSim が受け持つ。
  * 倒された敵は戻ってこない。誰もいなくなったら、部屋（CaveRoom）がこの計算ごと作り直す
  */
 export class CaveSim extends RoomSim {
@@ -81,6 +82,8 @@ export class CaveSim extends RoomSim {
     super.tick(deltaMs);
     if (!this.cleared && this.enemies.all().some((e) => e.def.boss && e.hp <= 0)) {
       this.cleared = true;
+      // その場にいた全員（倒れている人も）が、中ボスを倒したことになる
+      for (const sim of this.players.values()) sim.progress.recordBoss(this.layout.id);
       this.markAllStatus();
     }
   }
@@ -93,6 +96,8 @@ export class CaveSim extends RoomSim {
     const chest = this.layout.chest;
     if (Math.hypot(sim.move.x - chest.x, sim.move.z - chest.z) > CAVE_CHEST_RANGE) return;
     this.opened.add(key);
+    // 倒したあとに入ってきた仲間も、宝箱を開ければ倒したことになる
+    sim.progress.recordBoss(this.layout.id);
     this.chestResults.push([id, this.openChest(sim.progress)]);
     this.updates.inventoryChanged(id);
     this.updates.equipmentChanged(id);
@@ -123,6 +128,19 @@ export class CaveSim extends RoomSim {
     return "far";
   }
 
+  /** 床の仕掛け（D2 の番人・D3 の茸の王が使う）を、この部屋につないで作る */
+  protected createFloorTraps(): FloorTraps {
+    return new FloorTraps({
+      enemies: () => this.enemies.all(),
+      targets: () => this.targets(),
+      walkable: (x, z) => this.walkable(x, z),
+      rng: () => this.rng(),
+      hit: (owner, id, power) => this.combat.enemyHit(owner, id, power),
+      spores: (x, z, radius, sec) => this.enemies.spores.addAt(x, z, radius, sec),
+      changed: () => this.markAllStatus(),
+    });
+  }
+
   /** 部屋の全員に、洞窟の様子を送り直す（扉が開いた・床の仕掛けが動いたなど） */
   protected markAllStatus(): void {
     for (const id of this.players.keys()) this.statusDirty.add(id);
@@ -138,7 +156,9 @@ export class CaveSim extends RoomSim {
     const list: Array<[string, CaveStatusMessage]> = [];
     for (const id of this.statusDirty) {
       const key = this.keys.get(id) ?? id;
-      list.push([id, { type: "cave", cleared: this.cleared, opened: this.opened.has(key), ...this.statusExtra() }]);
+      const msg: CaveStatusMessage = { type: "cave", cleared: this.cleared, opened: this.opened.has(key), ...this.statusExtra() };
+      if (this.cleared) msg.bosses = this.players.get(id)?.progress.defeatedBosses() ?? [];
+      list.push([id, msg]);
     }
     this.statusDirty.clear();
     return list;

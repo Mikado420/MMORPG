@@ -1,0 +1,59 @@
+import { DUNGEON_BOSS_NAMES, DUNGEON_IDS, type CaveLeaveFailReason, type DungeonId } from "@mmorpg/shared";
+
+/** 出られなかった理由の表示 */
+export const LEAVE_FAIL: Record<CaveLeaveFailReason, string> = {
+  dead: "倒れている間は出られません",
+  far: "出口から離れています",
+};
+
+/** ダンジョンの中で出す言葉 */
+export interface DungeonText {
+  todo: string;
+  chest: string;
+  done: string;
+  clearNotice: string;
+  respawn: string;
+  exit: string;
+  gate: [string, string];
+  leaving: string;
+}
+
+/** ダンジョンごとの表示の言葉 */
+export const DUNGEON_TEXT: Record<DungeonId, DungeonText> = {
+  d1: {
+    todo: "ゴブリンの洞窟：最奥のゴブリン族長を倒そう",
+    chest: "ゴブリンの洞窟：クリア！ 最奥の宝箱を開けよう",
+    done: "ゴブリンの洞窟：クリア！ 帰り道の光か出口から外へ",
+    clearNotice: "ゴブリン族長を倒した！ 最奥に宝箱が現れた",
+    respawn: "洞窟の入口の広間",
+    exit: "出口",
+    gate: ["洞窟を出る", "外に出る"],
+    leaving: "洞窟の外へ出ます…",
+  },
+  d2: {
+    todo: "湖底の遺跡：床のスイッチで扉を開け、最奥の遺跡の番人を倒そう",
+    chest: "湖底の遺跡：クリア！ 最奥の宝箱を開けよう",
+    done: "湖底の遺跡：クリア！ 帰り道の光か舟で湖畔の村へ",
+    clearNotice: "遺跡の番人を倒した！ 最奥に宝箱が現れた",
+    respawn: "小島の舟着き場",
+    exit: "舟（湖畔の村へ）",
+    gate: ["舟で湖畔の村へ戻る", "村へ戻る"],
+    leaving: "舟で湖畔の村へ戻ります…",
+  },
+  d3: {
+    todo: "古樹の根の迷宮：入り組んだ根の道を抜け、最奥の茸の王を倒そう（毒には解毒薬）",
+    chest: "古樹の根の迷宮：クリア！ 最奥の宝箱を開けよう",
+    done: "古樹の根の迷宮：クリア！ 帰り道の光か入口から外へ",
+    clearNotice: "茸の王を倒した！ 最奥に宝箱が現れた",
+    respawn: "根の迷宮の入口の間",
+    exit: "出口（古樹の根元へ）",
+    gate: ["迷宮を出る", "外に出る"],
+    leaving: "古樹の根元へ出ます…",
+  },
+};
+
+/** 中ボスを倒した記録の表示（例：「中ボスの記録 2/3：ゴブリン族長・茸の王」） */
+export function bossRecordText(bosses: readonly DungeonId[]): string {
+  const names = DUNGEON_IDS.filter((d) => bosses.includes(d)).map((d) => DUNGEON_BOSS_NAMES[d]);
+  return `中ボスの記録 ${names.length}/${DUNGEON_IDS.length}：${names.join("・")}`;
+}

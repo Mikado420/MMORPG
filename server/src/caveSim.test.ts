@@ -139,7 +139,10 @@ describe("族長を倒したあと", () => {
     expect(chest.recipe).toBe(CAVE_RECIPE_BOOKS[0]);
     expect(progress.count("chief_horn")).toBeGreaterThan(0);
     expect(progress.knownRecipes()).toContain(CAVE_RECIPE_BOOKS[0]);
-    expect(sim.takeStatusUpdates()).toContainEqual(["a", { type: "cave", cleared: true, opened: true }]);
+    expect(sim.takeStatusUpdates()).toContainEqual(["a", { type: "cave", cleared: true, opened: true, bosses: ["d1"] }]);
+    // 族長を倒した記録が残る
+    expect(progress.defeatedBosses()).toEqual(["d1"]);
+    expect(progress.toSave().bosses).toEqual(["d1"]);
     // 入り直しても、同じ人はもう開けられない
     sim.removePlayer("a");
     sim.addPlayer("a2", { x: CAVE_CHEST_X, z: CAVE_CHEST_Z - 1 }, progress, "token-a");

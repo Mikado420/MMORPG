@@ -40,3 +40,5 @@ export * from "./dungeons.js";
 export * from "./forest.js";
 export * from "./forestEnemies.js";
 export * from "./poison.js";
+export * from "./rootEnemies.js";
+export * from "./rootMap.js";

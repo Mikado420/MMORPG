@@ -15,7 +15,9 @@ export type RecipeId =
   | "horn_sword"
   | "bone_armor"
   | "guardian_staff"
-  | "stone_armor";
+  | "stone_armor"
+  | "spore_sword"
+  | "bark_armor";
 
 export interface RecipeDef {
   id: RecipeId;
@@ -79,6 +81,17 @@ export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
     id: "stone_armor", name: "古代石の鎧", craft: "smithing", result: "stone_armor",
     materials: [{ item: "ancient_stone", count: 5 }, { item: "hard_hide", count: 3 }, { item: "catfish_whisker", count: 2 }],
     rings: 4, exp: 40, minLevel: 4, starter: false,
+  },
+  // 古樹の根の迷宮（C8）。宝箱のレシピ書で覚えるまで使えない
+  spore_sword: {
+    id: "spore_sword", name: "王胞子の剣", craft: "smithing", result: "spore_sword",
+    materials: [{ item: "king_spore", count: 1 }, { item: "poison_spore", count: 3 }, { item: "iron_ore", count: 4 }],
+    rings: 5, exp: 55, minLevel: 5, starter: false,
+  },
+  bark_armor: {
+    id: "bark_armor", name: "樹皮の鎧", craft: "smithing", result: "bark_armor",
+    materials: [{ item: "treant_bark", count: 4 }, { item: "wolf_pelt", count: 3 }, { item: "herb", count: 2 }],
+    rings: 4, exp: 50, minLevel: 5, starter: false,
   },
 };
 

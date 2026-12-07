@@ -141,7 +141,9 @@ describe("鍛冶で作る（PlayerProgress）", () => {
 
 describe("レシピの型", () => {
   it("RecipeId はレシピの一覧と合っている", () => {
-    const ids: RecipeId[] = ["copper_sword", "leather_armor", "tusk_sword", "hide_armor", "horn_sword", "bone_armor", "guardian_staff", "stone_armor"];
+    const ids: RecipeId[] = [
+      "copper_sword", "leather_armor", "tusk_sword", "hide_armor", "horn_sword", "bone_armor", "guardian_staff", "stone_armor", "spore_sword", "bark_armor",
+    ];
     expect(Object.keys(RECIPE_DEFS).sort()).toEqual(ids.sort());
   });
 });

@@ -27,6 +27,7 @@ import {
   type JobChangeOutcome,
   type JobId,
   type SteleId,
+  type DungeonId,
   MAX_GOLD,
   SELL_PRICES,
   buyPrice,
@@ -46,6 +47,14 @@ export class PlayerProgress extends ProgressData {
   learnStele(id: SteleId): boolean {
     if (this.steles.has(id)) return false;
     this.steles.add(id);
+    this.dirty = true;
+    return true;
+  }
+
+  /** そのダンジョンの中ボスを倒したことを覚える。はじめてなら true */
+  recordBoss(id: DungeonId): boolean {
+    if (this.bosses.has(id)) return false;
+    this.bosses.add(id);
     this.dirty = true;
     return true;
   }

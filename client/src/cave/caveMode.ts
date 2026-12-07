@@ -8,7 +8,6 @@ import {
   closedRuinDoors,
   isRuinWalkable,
   mapWalkable,
-  type CaveLeaveFailReason,
   type DungeonId,
 } from "@mmorpg/shared";
 import { decorQuality } from "../decor/decorConfig";
@@ -19,46 +18,8 @@ import { moveToRoom } from "../net/roomUrl";
 import { RUIN_LOOK } from "../ruin/ruinConfig";
 import { createRuinProps } from "../ruin/ruinProps";
 import { CAVE_LOOK } from "./caveConfig";
+import { DUNGEON_TEXT, LEAVE_FAIL, bossRecordText } from "./dungeonText";
 import { createCaveScene } from "./caveScene";
-
-/** 出られなかった理由の表示 */
-const LEAVE_FAIL: Record<CaveLeaveFailReason, string> = {
-  dead: "倒れている間は出られません",
-  far: "出口から離れています",
-};
-
-/** ダンジョンごとの表示の言葉 */
-const TEXT: Record<DungeonId, {
-  todo: string;
-  chest: string;
-  done: string;
-  clearNotice: string;
-  respawn: string;
-  exit: string;
-  gate: [string, string];
-  leaving: string;
-}> = {
-  d1: {
-    todo: "ゴブリンの洞窟：最奥のゴブリン族長を倒そう",
-    chest: "ゴブリンの洞窟：クリア！ 最奥の宝箱を開けよう",
-    done: "ゴブリンの洞窟：クリア！ 帰り道の光か出口から外へ",
-    clearNotice: "ゴブリン族長を倒した！ 最奥に宝箱が現れた",
-    respawn: "洞窟の入口の広間",
-    exit: "出口",
-    gate: ["洞窟を出る", "外に出る"],
-    leaving: "洞窟の外へ出ます…",
-  },
-  d2: {
-    todo: "湖底の遺跡：床のスイッチで扉を開け、最奥の遺跡の番人を倒そう",
-    chest: "湖底の遺跡：クリア！ 最奥の宝箱を開けよう",
-    done: "湖底の遺跡：クリア！ 帰り道の光か舟で湖畔の村へ",
-    clearNotice: "遺跡の番人を倒した！ 最奥に宝箱が現れた",
-    respawn: "小島の舟着き場",
-    exit: "舟（湖畔の村へ）",
-    gate: ["舟で湖畔の村へ戻る", "村へ戻る"],
-    leaving: "舟で湖畔の村へ戻ります…",
-  },
-};
 
 /** 名前を出す高さ（床から、m）。NameTags は足元の位置に、頭の上の高さを足して出す */
 const label = (p: { x: number; z: number }, y: number) => new Vector3(p.x, y - COMBAT_UI.nameTagHeight, p.z);
@@ -71,7 +32,7 @@ const label = (p: { x: number; z: number }, y: number) => new Vector3(p.x, y - C
  */
 export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
   const layout = DUNGEON_LAYOUTS[dungeon];
-  const text = TEXT[dungeon];
+  const text = DUNGEON_TEXT[dungeon];
   const look = createCaveScene(scene, decorQuality(), layout, dungeon === "d2" ? RUIN_LOOK : CAVE_LOOK);
   const ruin = dungeon === "d2" ? createRuinProps(scene) : null;
   const doors = closedRuinDoors();
@@ -126,7 +87,10 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
       // この洞窟に記録が預けられていない（出たあとに読み込み直したなど）：外の大陸へ戻る
       net.onCaveDenied = () => moveToRoom(null);
       net.onCaveStatus = (s) => {
-        if (s.cleared && !cleared) notices.show(text.clearNotice, true);
+        if (s.cleared && !cleared) {
+          notices.show(text.clearNotice, true);
+          if (s.bosses) notices.show(bossRecordText(s.bosses));
+        }
         cleared = s.cleared;
         opened = s.opened;
         look.setCleared(cleared);
