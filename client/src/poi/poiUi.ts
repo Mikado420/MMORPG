@@ -30,13 +30,14 @@ const FAIL_TEXT: Record<PoiFailReason, string> = {
   early: "早すぎた！魚が逃げた。",
   nothing: "何もなさそうだ。",
   bag: "持ちきれません。",
+  sleeping: "祭壇は静まり返っている。守護獣が眠っている…",
 };
 
 const ACTION: Record<PoiDef["kind"], string> = { gather: "採取する", mine: "採掘する", fish: "釣りをする", chest: "宝箱を開ける", sight: "祈る" };
 const WORK_TEXT = { gather: "採取しています…", mine: "採掘しています…" } as const;
 
 /** 画面に出す・押せる場所（眺めるだけの見どころは出さない。休憩所は店、女神像は祈り、精霊の泉は水を飲む） */
-const isActionable = (p: PoiDef): boolean => p.kind !== "sight" || p.look === "statue" || p.look === "rest" || p.look === "spring";
+const isActionable = (p: PoiDef): boolean => p.kind !== "sight" || p.look === "statue" || p.look === "rest" || p.look === "spring" || p.look === "altar";
 
 type Phase = "idle" | "waiting" | "working" | "fishing";
 
@@ -228,7 +229,7 @@ export class PoiUi {
     this.prompt.hidden = !show;
     if (!show || !poi) return;
     const left = Math.ceil(((this.readyAt.get(poi.id) ?? 0) - now) / 1000);
-    const action = poi.look === "rest" ? "店を開く" : poi.look === "spring" ? "水を飲む" : ACTION[poi.kind];
+    const action = poi.look === "rest" ? "店を開く" : poi.look === "spring" ? "水を飲む" : poi.look === "altar" ? "祭壇に触れる" : ACTION[poi.kind];
     this.prompt.disabled = left > 0;
     const label = left > 0 ? `${poi.name}（あと${left}秒）` : `${action}：${poi.name}`;
     this.prompt.textContent = this.touch ? label : `[F] ${label}`;

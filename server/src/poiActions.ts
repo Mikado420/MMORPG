@@ -61,6 +61,8 @@ export class PoiSessions {
     if (sim.hp <= 0) return fail(poi.id, "dead");
     if (!near(sim, poi)) return fail(poi.id, "far");
     const progress = sim.progress;
+    // 聖域の祭壇：D4 で大ボスの入口になるまでは、眠っていると知らせるだけ
+    if (poi.look === "altar") return fail(poi.id, "sleeping");
     if (poi.kind === "sight" && poi.look !== "statue" && poi.look !== "spring") return fail(poi.id, "nothing");
     if (poi.kind === "chest") {
       if (!progress.markChestOpened(poi)) return fail(poi.id, "opened");

@@ -7,7 +7,7 @@ import { colToWorld, rowToWorld } from "./terrain.js";
 /** 場所の種類：見どころ・採取・採掘・釣り・宝箱 */
 export type PoiKind = "sight" | "gather" | "mine" | "fish" | "chest";
 
-/** 見どころの見た目と働き（statue は祈ると強化、rest は行商人の店、spring は水を飲むと MP が回復、ほかは眺めるだけ） */
+/** 見どころの見た目と働き（statue は祈ると強化、rest は行商人の店、spring は水を飲むと MP が回復、altar は聖域の祭壇（D4 までは「守護獣が眠っている」と出すだけ）、ほかは眺めるだけ） */
 export type SightLook =
   | "wreck"
   | "hut"
@@ -22,7 +22,8 @@ export type SightLook =
   | "lumber"
   | "hunter"
   | "cape"
-  | "spring";
+  | "spring"
+  | "altar";
 
 /** 採れるもの1種類ぶん（min〜max 個） */
 export interface PoiYield {
@@ -158,6 +159,8 @@ export const POIS: readonly PoiDef[] = [
   sight(680, 235, "狩人の小屋", "hunter"),
   sight(500, 35, "北の岬", "cape", [8, 20]),
   sight(360, 45, "精霊の泉", "spring", [-2, -29]),
+  // 守護獣の聖域の祭壇（D3）。窪地の真ん中。D4 で大ボスの入口になる
+  sight(115, 115, "聖域の祭壇", "altar"),
 ];
 
 const BY_ID = new Map(POIS.map((p) => [p.id, p]));
@@ -228,4 +231,4 @@ export function fishCaught(reactionSec: number): boolean {
 }
 
 /** 使えなかった理由 */
-export type PoiFailReason = "dead" | "far" | "unknown" | "cooldown" | "opened" | "busy" | "no_session" | "too_fast" | "expired" | "missed" | "early" | "nothing" | "bag";
+export type PoiFailReason = "dead" | "far" | "unknown" | "cooldown" | "opened" | "busy" | "no_session" | "too_fast" | "expired" | "missed" | "early" | "nothing" | "bag" | "sleeping";
