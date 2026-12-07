@@ -86,10 +86,15 @@ net.onState = (state, selfId) => {
   drops.onState(state.drops);
   feedback.onState(state, selfId);
 };
-net.onInventory = (items) => {
-  inventory.set(items);
-  mode.onInventory(items);
+// ゴールドが増えたら、増えたぶんを知らせる（入室したときの最初の届きは知らせない）
+let lastGold: number | null = null;
+net.onInventory = (items, gold) => {
+  inventory.set(items, gold);
+  mode.onInventory(items, gold);
+  if (lastGold !== null && gold > lastGold) notices.show(`+${gold - lastGold} G`);
+  lastGold = gold;
 };
+inventory.onUse = (item) => net.useItem(item);
 net.onEquipment = (view) => {
   inventory.equipment.set(view);
   mode.onEquipment(view);
@@ -105,6 +110,7 @@ net.onStatusChange = (status) => {
   inventory.setName(net.selfName, status === "online");
   mode.onStatus(status);
   if (status !== "online") {
+    lastGold = null;
     inventory.equipment.set(null);
     remotes.clear();
     magic.clear();

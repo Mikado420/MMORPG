@@ -21,6 +21,7 @@ function palette(npc: NpcDef): { robe: string; trim: string; hair: string } {
     case "receptionist": return { robe: "#2F5FB8", trim: "#F2E6C0", hair: "#7A4A2A" };
     case "smith": return { robe: "#7A5A3A", trim: "#2E2E34", hair: "#3A2A20" };
     case "priest": return { robe: "#F4F2EA", trim: "#E8C85A", hair: "#D8D0C0" };
+    case "merchant": return { robe: "#B8553A", trim: "#F2E6C0", hair: "#5A3A22" };
     default: return { robe: pick(CLOTHES, h), trim: "#F4F0E0", hair: pick(HAIR, h >> 3) };
   }
 }
@@ -48,6 +49,10 @@ export function createNpcMesh(scene: Scene, npc: NpcDef): Mesh {
     p.cyl(c.trim, 0, 0.8, 0.9, 0, 2.45, 0, 8); // 高い帽子
     p.cyl("#FFFFFF", 0.1, 0.1, 2.6, -0.8, 1.3, 0.1, 6); // 杖
     p.sphere("#BFE8FF", 0.3, -0.8, 2.7, 0.1);
+  } else if (npc.role === "merchant") {
+    p.box("#E8C85A", 0.6, 0.5, 0.35, 0, 1.0, -0.55); // 背中の荷袋
+    p.sphere("#FFD84A", 0.3, 0.3, 1.2, 0.5); // 金貨の袋
+    p.cyl("#F2E6C0", 0.5, 0.8, 0.35, 0, 2.1, 0, 10); // ターバン
   } else if (npc.role === "receptionist") {
     p.box("#E8C85A", 0.22, 0.22, 0.06, 0.25, 1.4, 0.45); // 胸のバッジ
     p.box("#F2E6C0", 0.5, 0.65, 0.05, -0.62, 1.15, 0.35); // 書類

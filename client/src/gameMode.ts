@@ -27,7 +27,7 @@ export interface GameMode {
   showNames(tags: NameTags, camera: Vector3): void;
   /** その場所だけのメッセージを受け取るようにする */
   attach(net: Network, notices: Notices): void;
-  onInventory(items: readonly InventoryEntry[]): void;
+  onInventory(items: readonly InventoryEntry[], gold: number): void;
   onEquipment(view: EquipmentView): void;
   /** 自分の職業と、今の職業のレベル（状態が届くたびに呼ぶ） */
   onSelf?(self: { job: JobId; level: number }): void;

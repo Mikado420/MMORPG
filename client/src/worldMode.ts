@@ -17,6 +17,9 @@ import { createLandmarks } from "./landmarks";
 import { Ambience } from "./hills/ambience";
 import { createCaveEntrance } from "./hills/caveEntrance";
 import { moveToRoom } from "./net/roomUrl";
+import { PoiMeshes } from "./poi/poiMeshes";
+import { PoiUi } from "./poi/poiUi";
+import { ShopUi } from "./poi/shopUi";
 import { createSteleMeshes } from "./steleMesh";
 import { SteleUi } from "./steleUi";
 import { loadHeightmap } from "./terrain/heightmap";
@@ -48,6 +51,9 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const labels = [...createTown(scene, terrain, decorQuality()), ...hills.labels, ...createCaveEntrance(scene, terrain)];
   const npcs = new NpcView(scene, terrain, labels, decorQuality());
   const steles = new SteleUi();
+  const shop = new ShopUi();
+  const poiUi = new PoiUi(new PoiMeshes(scene, terrain), shop);
+  npcs.onShop = () => shop.open("market");
   const gate = new GatePrompt("ゴブリンの洞窟に入る", "洞窟に入る");
   let online = false;
 
@@ -59,6 +65,8 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     update(dt, player, camera) {
       npcs.update(dt, player);
       steles.update(player.x, player.z);
+      poiUi.update(player.x, player.z);
+      shop.update(player.x, player.z);
       const near = Math.hypot(player.x - CAVE_ENTRANCE_X, player.z - CAVE_ENTRANCE_Z) <= CAVE_ENTER_RANGE;
       gate.update(online && near);
       hills.windmills.update(dt);
@@ -78,6 +86,16 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
         if (m.learned) notices.show(`転移の石碑に触れた：${STELES[m.learned].name}`, true);
       };
       net.onWarpResult = (r) => steles.showResult(r);
+      // 見どころ・採取・採掘・釣り・宝箱・店
+      poiUi.notify = (text, big) => notices.show(text, big);
+      poiUi.onUse = (poi) => net.poiUse(poi);
+      poiUi.onFinish = () => net.poiFinish();
+      net.onPoiStarted = (m) => poiUi.showStarted(m);
+      net.onPoiResult = (m) => poiUi.showResult(m);
+      net.onPoiState = (m) => poiUi.setState(m);
+      shop.onBuy = (item, count) => net.shopBuy(item, count);
+      shop.onSell = (item, count) => net.shopSell(item, count);
+      net.onShopResult = (m) => shop.showResult(m);
       net.onJobResult = (r) => npcs.job.showResult(r);
       npcs.job.onChange = (job) => net.changeJob(job);
       steles.onWarp = (to) => net.warp(to);
@@ -93,7 +111,8 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
         notices.show(ENTER_FAIL[r.reason] ?? "洞窟に入れませんでした");
       };
     },
-    onInventory(items) {
+    onInventory(items, gold) {
+      shop.setInventory(items, gold);
       npcs.enhance.setItems(items);
       npcs.craft.setItems(items);
     },
@@ -105,6 +124,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     },
     onStatus(status) {
       online = status === "online";
+      poiUi.setOnline(online);
       if (status === "moving") return;
       gate.setBusy(false);
       if (!online) {
@@ -112,6 +132,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
         npcs.craft.hide();
         npcs.job.hide();
         steles.setKnown(null);
+        shop.close();
       }
     },
   };

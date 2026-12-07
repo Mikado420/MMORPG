@@ -50,6 +50,11 @@ export class Parts {
     return m;
   }
 
+  /** 足した部品の数 */
+  get count(): number {
+    return this.list.length;
+  }
+
   /** まとめて1つのメッシュにする（見える状態で返す） */
   build(name: string, glow = 0): Mesh {
     const mesh = bakeTemplate(this.scene, name, this.list, glow);

@@ -1,4 +1,4 @@
-import { ITEM_NAMES, PLAYER_NAME_MAX, sanitizeName, type InventoryEntry } from "@mmorpg/shared";
+import { ITEM_NAMES, PLAYER_NAME_MAX, sanitizeName, type InventoryEntry, type ItemId } from "@mmorpg/shared";
 import { EquipmentList } from "./equipmentList";
 import { isTyping } from "./input";
 import { TransferSection } from "./transferSection";
@@ -11,6 +11,8 @@ import { TransferSection } from "./transferSection";
 export class InventoryPanel {
   /** 名前を変えたいとき呼ばれる（確かめ済みの名前が渡る） */
   onRename: (name: string) => void = () => {};
+  /** 回復薬の「使う」を押したとき呼ばれる */
+  onUse: (item: ItemId) => void = () => {};
   /** 装備の部分（着ける・外す） */
   readonly equipment = new EquipmentList();
   /** 引き継ぎコードの部分（発行・再発行） */
@@ -23,6 +25,8 @@ export class InventoryPanel {
   private input: HTMLInputElement;
   private error: HTMLDivElement;
   private items: readonly InventoryEntry[] = [];
+  private gold = 0;
+  private goldText: HTMLDivElement;
 
   constructor() {
     const btn = document.createElement("button");
@@ -45,10 +49,11 @@ export class InventoryPanel {
         <div class="bag-rename-error"></div>
       </form>
       <div class="bag-equip"></div>
-      <div class="bag-title">持ち物</div><ul class="bag-list"></ul>
+      <div class="bag-title">持ち物</div><div class="bag-gold"></div><ul class="bag-list"></ul>
       <div class="bag-transfer-slot"></div>`;
     const q = <T extends Element>(sel: string) => this.panel.querySelector<T>(sel)!;
     this.list = q<HTMLUListElement>(".bag-list");
+    this.goldText = q<HTMLDivElement>(".bag-gold");
     this.nameText = q<HTMLSpanElement>(".bag-name-text");
     this.editBtn = q<HTMLButtonElement>(".bag-name-edit");
     this.form = q<HTMLFormElement>(".bag-rename");
@@ -79,9 +84,10 @@ export class InventoryPanel {
     return !this.panel.hidden;
   }
 
-  /** server から持ち物の一覧が届いたら呼ぶ */
-  set(items: readonly InventoryEntry[]): void {
+  /** server から持ち物の一覧とゴールドが届いたら呼ぶ */
+  set(items: readonly InventoryEntry[], gold = this.gold): void {
     this.items = items;
+    this.gold = gold;
     this.render();
   }
 
@@ -131,6 +137,7 @@ export class InventoryPanel {
   }
 
   private render(): void {
+    this.goldText.textContent = `ゴールド：${this.gold.toLocaleString("ja-JP")} G`;
     this.list.replaceChildren();
     if (this.items.length === 0) {
       const li = document.createElement("li");
@@ -146,7 +153,17 @@ export class InventoryPanel {
       const num = document.createElement("span");
       num.className = "bag-count";
       num.textContent = `×${count}`;
-      li.append(name, num);
+      const right = document.createElement("span");
+      right.append(num);
+      li.append(name, right);
+      if (item === "potion") {
+        const use = document.createElement("button");
+        use.type = "button";
+        use.className = "bag-use";
+        use.textContent = "使う";
+        use.addEventListener("click", () => this.onUse(item));
+        right.append(use);
+      }
       this.list.appendChild(li);
     }
   }

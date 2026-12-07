@@ -18,10 +18,15 @@ import {
   type RecipeId,
   type EquipmentView,
   type EquipSlot,
+  type ItemId,
   type InventoryEntry,
   type JobId,
   type JobResultMessage,
   type PlayerInput,
+  type PoiResultMessage,
+  type PoiStartedMessage,
+  type PoiStateMessage,
+  type ShopResultMessage,
   type ServerMessage,
   type SteleId,
   type StelesMessage,
@@ -49,8 +54,13 @@ export class Network {
   onStatusChange: (status: NetStatus) => void = () => {};
   /** サーバーから全員の状態が届いたときに呼ばれる */
   onState: (state: WorldStateView, selfId: string) => void = () => {};
-  /** 自分の持ち物の一覧が届いたときに呼ばれる */
-  onInventory: (items: readonly InventoryEntry[]) => void = () => {};
+  /** 自分の持ち物の一覧と、持っているゴールドが届いたときに呼ばれる */
+  onInventory: (items: readonly InventoryEntry[], gold: number) => void = () => {};
+  /** 採取・採掘・釣りが始まったか、場所を使った結果、場所の記録、店の結果が届いたときに呼ばれる */
+  onPoiStarted: (msg: PoiStartedMessage) => void = () => {};
+  onPoiResult: (msg: PoiResultMessage) => void = () => {};
+  onPoiState: (msg: PoiStateMessage) => void = () => {};
+  onShopResult: (msg: ShopResultMessage) => void = () => {};
   /** 自分の装備が届いたときに呼ばれる */
   onEquipment: (view: EquipmentView) => void = () => {};
   /** 強化の結果が届いたときに呼ばれる */
@@ -117,7 +127,15 @@ export class Network {
       } else if (msg.type === "state" && this.selfId) {
         this.onState(this.cache.apply(msg), this.selfId);
       } else if (msg.type === "inventory") {
-        this.onInventory(msg.items);
+        this.onInventory(msg.items, msg.gold);
+      } else if (msg.type === "poiStarted") {
+        this.onPoiStarted(msg);
+      } else if (msg.type === "poiResult") {
+        this.onPoiResult(msg);
+      } else if (msg.type === "poi") {
+        this.onPoiState(msg);
+      } else if (msg.type === "shopResult") {
+        this.onShopResult(msg);
       } else if (msg.type === "equipment") {
         this.onEquipment(msg);
       } else if (msg.type === "enhanceResult") {
@@ -197,6 +215,28 @@ export class Network {
 
   craftFinish(scores: number[]): void {
     if (this.online) this.send({ type: "craftFinish", scores });
+  }
+
+  /** 場所（採取・採掘・釣り・宝箱・女神像）を使う・採取や釣りを終える。何が手に入るかは server が決める */
+  poiUse(poi: string): void {
+    if (this.online) this.send({ type: "poiUse", poi });
+  }
+
+  poiFinish(): void {
+    if (this.online) this.send({ type: "poiFinish" });
+  }
+
+  /** 店で買う・売る・持ち物を使う（回復薬）。やってよいかは server が決める */
+  shopBuy(item: ItemId, count: number): void {
+    if (this.online) this.send({ type: "shopBuy", item, count });
+  }
+
+  shopSell(item: ItemId, count: number): void {
+    if (this.online) this.send({ type: "shopSell", item, count });
+  }
+
+  useItem(item: ItemId): void {
+    if (this.online) this.send({ type: "useItem", item });
   }
 
   /** 転移の石碑で、別の石碑へ移動したいと伝える。移動してよいかは server が決める */

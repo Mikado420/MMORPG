@@ -1,0 +1,187 @@
+/* 見どころ・採取・釣り・宝箱・店 */
+#poi-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 126px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border: 2px solid rgba(255, 230, 150, 0.95);
+  border-radius: 20px;
+  background: rgba(70, 50, 15, 0.8);
+  color: #fff;
+  font: bold 15px system-ui, sans-serif;
+  z-index: 7;
+  cursor: pointer;
+}
+
+#poi-prompt.touch {
+  bottom: auto;
+  top: 112px;
+  padding: 10px 20px;
+}
+
+#poi-prompt:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#poi-prompt[hidden],
+#poi-work[hidden],
+#poi-fish[hidden],
+#bless-badge[hidden],
+#shop-box[hidden] {
+  display: none;
+}
+
+/* 採取・採掘の進み具合 */
+#poi-work {
+  position: fixed;
+  left: 50%;
+  top: 28%;
+  transform: translateX(-50%);
+  width: min(260px, 60vw);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(20, 30, 20, 0.85);
+  color: #fff;
+  font: bold 14px system-ui, sans-serif;
+  text-align: center;
+  z-index: 7;
+  pointer-events: none;
+}
+
+#poi-work .poi-bar {
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+#poi-work .poi-bar > div {
+  height: 100%;
+  width: 0;
+  background: #8fe08f;
+}
+
+/* 釣り：合図が出たら押す */
+#poi-fish {
+  position: fixed;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  min-width: 190px;
+  padding: 14px 22px;
+  border: 3px solid rgba(160, 225, 255, 0.95);
+  border-radius: 16px;
+  background: rgba(15, 50, 85, 0.9);
+  color: #fff;
+  font: bold 20px system-ui, sans-serif;
+  text-align: center;
+  z-index: 8;
+  touch-action: none;
+}
+
+#poi-fish.signal {
+  background: rgba(200, 60, 40, 0.95);
+  border-color: #fff;
+  animation: poi-pulse 0.25s ease-in-out infinite alternate;
+}
+
+@keyframes poi-pulse {
+  to {
+    transform: translateX(-50%) scale(1.08);
+  }
+}
+
+#bless-badge {
+  position: fixed;
+  left: 8px;
+  top: 96px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(180, 150, 40, 0.85);
+  color: #fff;
+  font: bold 13px system-ui, sans-serif;
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* 店 */
+#shop-box {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: min(520px, 80vw);
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 8px 12px 10px;
+  border: 2px solid rgba(255, 230, 150, 0.9);
+  border-radius: 10px;
+  background: rgba(40, 28, 10, 0.92);
+  color: #fff;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+#shop-box .shop-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  color: #ffe08a;
+}
+
+#shop-box .shop-note {
+  min-height: 1.4em;
+  color: #ccd;
+  font-size: 13px;
+}
+
+#shop-box .shop-cols {
+  display: flex;
+  gap: 14px;
+}
+
+#shop-box .shop-cols > div {
+  flex: 1;
+  min-width: 0;
+}
+
+#shop-box .shop-sub {
+  color: #bfe8ff;
+  font-weight: bold;
+  margin-bottom: 2px;
+}
+
+#shop-box .shop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0;
+}
+
+#shop-box .shop-row > span {
+  flex: 1;
+  min-width: 0;
+}
+
+#shop-box button {
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+  background: rgba(120, 90, 30, 0.95);
+  color: #fff;
+  font: bold 13px system-ui, sans-serif;
+}
+
+#shop-box button:disabled {
+  opacity: 0.45;
+}
+
+#shop-box button.shop-close {
+  margin-top: 8px;
+  background: rgba(70, 70, 80, 0.9);
+  font-weight: normal;
+}

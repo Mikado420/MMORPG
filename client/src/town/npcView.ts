@@ -40,6 +40,8 @@ export class NpcView {
   readonly enhance = new EnhanceUi();
   /** 同じ親方の、装備を作る（鍛冶のミニゲーム）の画面。強化の画面と切り替える */
   readonly craft = new CraftUi();
+  /** 市場の商人に話しかけたとき呼ばれる（店の画面を開く） */
+  onShop: () => void = () => {};
   /** 転職所の神官に話しかけると開く、転職の画面 */
   readonly job = new JobUi();
 
@@ -101,6 +103,8 @@ export class NpcView {
       this.job.hide();
       this.craft.hide();
       this.enhance.show();
+    } else if (n.def.role === "merchant") {
+      this.onShop();
     } else if (n.def.role === "priest") {
       this.enhanceNpc = n;
       this.enhance.hide();

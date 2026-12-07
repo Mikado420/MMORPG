@@ -153,3 +153,20 @@
     opacity: 0;
   }
 }
+
+/* ゴールド・回復薬の「使う」 */
+.bag-gold {
+  color: #ffe08a;
+  font-weight: bold;
+  margin-bottom: 2px;
+}
+
+.bag-use {
+  margin-left: 8px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 6px;
+  background: rgba(40, 110, 70, 0.9);
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+}
