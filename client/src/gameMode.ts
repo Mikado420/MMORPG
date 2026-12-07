@@ -1,5 +1,5 @@
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { EquipmentView, InventoryEntry, JobId } from "@mmorpg/shared";
+import type { EquipmentView, InventoryEntry, JobId, WorldStateView } from "@mmorpg/shared";
 import type { Ground } from "./ground";
 import type { NameTags } from "./nameTags";
 import type { Network, NetStatus } from "./net/network";
@@ -34,4 +34,6 @@ export interface GameMode {
   /** 自分の職業と、今の職業のレベル（状態が届くたびに呼ぶ） */
   onSelf?(self: { job: JobId; level: number }): void;
   onStatus(status: NetStatus): void;
+  /** 部屋の状態が届くたびに呼ぶ（守護獣の戦いの場が、守護獣の向き・縛られた人の位置に使う） */
+  onWorld?(state: WorldStateView, selfId: string): void;
 }

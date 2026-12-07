@@ -13,6 +13,7 @@ import { buildRuinGolem, buildRuinGuardian } from "./ruinEnemyMeshes";
 import { buildForestWolf, buildPoisonShroom, buildTreant } from "./forestEnemyMeshes";
 import { buildKingClone, buildMushroomKing } from "./rootEnemyMeshes";
 import { buildMossGuardian } from "./sanctuaryEnemyMeshes";
+import { buildForestGuardian, buildForestSpirit } from "./guardianEnemyMeshes";
 import { buildCrystalSlime, buildHarpy, buildMistEagle, buildMistLord, buildRockLizard } from "./gorgeEnemyMeshes";
 import { createScarecrowMesh } from "./scarecrowMesh";
 import { enableFlash } from "./fx/enemyHitFx";
@@ -93,6 +94,8 @@ const BUILDERS: Record<Exclude<EnemyKind, "scarecrow">, (scene: Scene) => Mesh> 
   crystal_slime: buildCrystalSlime,
   mist_lord: buildMistLord,
   moss_guardian: buildMossGuardian,
+  forest_guardian: buildForestGuardian,
+  forest_spirit: buildForestSpirit,
 };
 
 /** 敵の見た目を1体ぶん作る。足元が y=0、前が +z になる */

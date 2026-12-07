@@ -127,7 +127,9 @@ export class LocalPlayer {
       const tilt = Math.min(1, Math.hypot(input.forward, input.right));
       const unit = dead ? { x: 0, z: 0 } : moveDirection(input.forward, input.right, cameraAlpha);
       const dir = { x: unit.x * tilt, z: unit.z * tilt };
-      const dodge = input.consumeDodge() && !dead;
+      // 蔦に拘束されているあいだは、攻撃もスキルも使えない（スペースは振りほどくのに使う。server も同じ）
+      const held = this.cur.holdLeft > 0;
+      const dodge = input.consumeDodge() && !dead && !held;
       const cmd: PlayerInput = { seq: ++this.seq, mx: dir.x, mz: dir.z, dodge };
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
       // スキルも同じ。使えるときだけ送る（MP・待ち時間は server と同じ計算）
@@ -136,13 +138,13 @@ export class LocalPlayer {
       this.cur.autoAim = aim;
       const fromX = this.cur.x;
       const fromZ = this.cur.z;
-      if (!dead && skill !== 0 && tryStartJobSkill(this.job, this.cur, skill, this.targets(), this.walkable)) {
+      if (!dead && !held && skill !== 0 && tryStartJobSkill(this.job, this.cur, skill, this.targets(), this.walkable)) {
         cmd.skill = skill;
         this.showSkill(skill, fromX, fromZ);
         this.prev.facing = this.cur.facing;
       }
       // 攻撃できるときだけ攻撃を送る（待ち時間はサーバーと同じ計算なので、ふつうは食い違わない）
-      if (input.consumeAttack() && !dead && tryStartJobAttack(this.job, this.cur, this.targets())) {
+      if (input.consumeAttack() && !dead && !held && tryStartJobAttack(this.job, this.cur, this.targets())) {
         cmd.attack = true;
         this.showAttack();
         // 攻撃の向きはすぐ見せる（向きの補正で振り向くとき、補間でゆっくり回らないように）

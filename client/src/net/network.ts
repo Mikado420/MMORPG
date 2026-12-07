@@ -265,6 +265,11 @@ export class Network {
     if (this.online) this.send({ type: "leaveCave" });
   }
 
+  /** 蔦の拘束を振りほどく（押すたびに送る。拘束されているかは server が見る） */
+  struggle(): void {
+    if (this.online) this.send({ type: "struggle" });
+  }
+
   /** 別の部屋へつなぎ直すところ（このあと切れても「切れた」とは出さない） */
   private moving(): void {
     this.setStatus("moving");

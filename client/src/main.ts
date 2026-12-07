@@ -109,6 +109,7 @@ net.onState = (state, selfId) => {
   enemies.onState(state.enemies, state.hits, selfId, now);
   drops.onState(state.drops);
   feedback.onState(state, selfId);
+  mode.onWorld?.(state, selfId);
 };
 // ゴールドが増えたら、増えたぶんを知らせる（入室したときの最初の届きは知らせない）
 let lastGold: number | null = null;

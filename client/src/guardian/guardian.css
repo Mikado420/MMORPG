@@ -1,0 +1,35 @@
+/* 森の守護獣の戦い：蔦の拘束を振りほどくボタン（画面の真ん中）と、段階の表示 */
+#struggle-button {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 180px;
+  padding: 16px 24px;
+  border: 3px solid #8fe36a;
+  border-radius: 28px;
+  background: rgba(30, 80, 40, 0.88);
+  color: #fff;
+  font: bold 20px system-ui, sans-serif;
+  z-index: 9;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  display: none;
+}
+
+#struggle-button.show {
+  display: block;
+}
+
+#struggle-button.pressed {
+  transform: translate(-50%, -50%) scale(0.92);
+}
+
+#struggle-button .meter {
+  display: block;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 3px;
+  background: #8fe36a;
+}

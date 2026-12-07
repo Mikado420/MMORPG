@@ -6,6 +6,7 @@ import {
   ITEM_NAMES,
   RECIPE_DEFS,
   closedRuinDoors,
+  isGuardianWalkable,
   isRuinWalkable,
   mapWalkable,
   type DungeonId,
@@ -19,6 +20,8 @@ import { ROOT_LOOK } from "../root/rootConfig";
 import { createRootProps } from "../root/rootProps";
 import { RUIN_LOOK } from "../ruin/ruinConfig";
 import { createRuinProps } from "../ruin/ruinProps";
+import { GUARDIAN_LOOK } from "../guardian/guardianConfig";
+import { GuardianFight } from "../guardian/guardianFight";
 import { CAVE_LOOK } from "./caveConfig";
 import { DUNGEON_TEXT, LEAVE_FAIL, bossRecordText } from "./dungeonText";
 import { createCaveScene } from "./caveScene";
@@ -27,7 +30,7 @@ import { createCaveScene } from "./caveScene";
 const label = (p: { x: number; z: number }, y: number) => new Vector3(p.x, y - COMBAT_UI.nameTagHeight, p.z);
 
 /** ダンジョンごとの景色の色とカメラ */
-const LOOKS = { d1: CAVE_LOOK, d2: RUIN_LOOK, d3: ROOT_LOOK } as const;
+const LOOKS = { d1: CAVE_LOOK, d2: RUIN_LOOK, d3: ROOT_LOOK, d4: GUARDIAN_LOOK } as const;
 
 /**
  * ダンジョン（ゴブリンの洞窟・湖底の遺跡・古樹の根の迷宮）の中（入った人たちだけの部屋）。床は平らで、入れる場所は server と同じ式。
@@ -43,6 +46,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
   const look = createCaveScene(scene, decorQuality(), layout, look3d);
   const ruin = dungeon === "d2" ? createRuinProps(scene) : null;
   const root = dungeon === "d3" ? createRootProps(scene, decorQuality()) : null;
+  const fight = dungeon === "d4" ? new GuardianFight(scene, decorQuality()) : null;
   const doors = closedRuinDoors();
   const gate = new GatePrompt(...text.gate);
   const status = document.createElement("div");
@@ -62,7 +66,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
   return {
     ground: {
       standHeight: () => 0,
-      walkable: ruin ? (x, z) => isRuinWalkable(x, z, doors) : (x, z) => mapWalkable(layout.map, x, z),
+      walkable: ruin ? (x, z) => isRuinWalkable(x, z, doors) : fight ? isGuardianWalkable : (x, z) => mapWalkable(layout.map, x, z),
     },
     start: { x: layout.start.x, z: layout.start.z },
     respawnPlace: text.respawn,
@@ -71,6 +75,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
       look.update(dt);
       ruin?.update(dt);
       root?.update(dt);
+      fight?.update(dt, player);
       const nearExit = Math.hypot(player.x - layout.exit.x, player.z - layout.exit.z) <= CAVE_EXIT_RANGE;
       const nearBossExit = cleared && Math.hypot(player.x - layout.bossExit.x, player.z - layout.bossExit.z) <= CAVE_EXIT_RANGE;
       gate.update(online && (nearExit || nearBossExit));
@@ -83,6 +88,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
     },
     attach(net, notices) {
       gate.onUse = () => net.leaveCave();
+      fight?.attach(net, notices);
       net.onCaveLeave = (r) => {
         if (r.ok) {
           notices.show(text.leaving, true);
@@ -108,7 +114,8 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
           s.doors.forEach((o, i) => (doors[i] = o));
           ruin.setDoors(doors);
         }
-        if (s.traps) (ruin ?? root)?.setTraps(s.traps);
+        if (s.traps) (ruin ?? root ?? fight)?.setTraps(s.traps);
+        fight?.setStatus(s.guardian);
         showStatus();
       };
       net.onChest = (c) => {
@@ -117,6 +124,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
         if (c.recipe) notices.show(`レシピ書：「${RECIPE_DEFS[c.recipe].name}」を覚えた（鍛冶屋で作れる）`, true);
       };
     },
+    onWorld: (state, selfId) => fight?.onWorld(state, selfId),
     onInventory() {},
     onEquipment() {},
     onStatus(s) {

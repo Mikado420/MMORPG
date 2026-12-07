@@ -1,4 +1,4 @@
-import { DUNGEON_BOSS_NAMES, DUNGEON_IDS, type CaveLeaveFailReason, type DungeonId } from "@mmorpg/shared";
+import { DUNGEON_BOSS_NAMES, MIDBOSS_DUNGEONS, type CaveLeaveFailReason, type DungeonId } from "@mmorpg/shared";
 
 /** 出られなかった理由の表示 */
 export const LEAVE_FAIL: Record<CaveLeaveFailReason, string> = {
@@ -50,10 +50,21 @@ export const DUNGEON_TEXT: Record<DungeonId, DungeonText> = {
     gate: ["迷宮を出る", "外に出る"],
     leaving: "古樹の根元へ出ます…",
   },
+  d4: {
+    todo: "守護獣の聖域：森の守護獣を鎮めよう（角が光ったら柱の陰へ。蔦はスペース・振りほどくボタンの連打）",
+    chest: "守護獣の聖域：クリア！ 広場の奥の宝箱を開けよう",
+    done: "守護獣の聖域：クリア！ 帰り道の光か出口から祭壇へ",
+    clearNotice: "森の守護獣を鎮めた！ 広場の奥に宝箱が現れた",
+    respawn: "祭壇の間",
+    exit: "出口（聖域の祭壇へ）",
+    gate: ["祭壇へ戻る", "外に出る"],
+    leaving: "聖域の祭壇へ戻ります…",
+  },
 };
 
 /** 中ボスを倒した記録の表示（例：「中ボスの記録 2/3：ゴブリン族長・茸の王」） */
 export function bossRecordText(bosses: readonly DungeonId[]): string {
-  const names = DUNGEON_IDS.filter((d) => bosses.includes(d)).map((d) => DUNGEON_BOSS_NAMES[d]);
-  return `中ボスの記録 ${names.length}/${DUNGEON_IDS.length}：${names.join("・")}`;
+  if (bosses.includes("d4")) return "森の守護獣を倒した記録が残った。王都の港の船頭に話しかけてみよう";
+  const names = MIDBOSS_DUNGEONS.filter((d) => bosses.includes(d)).map((d) => DUNGEON_BOSS_NAMES[d]);
+  return `中ボスの記録 ${names.length}/${MIDBOSS_DUNGEONS.length}：${names.join("・")}`;
 }
