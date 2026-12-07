@@ -36,7 +36,7 @@ describe("場所の一覧（POI）", () => {
     expect(count("mine")).toBe(2);
     expect(count("fish")).toBe(3);
     expect(count("chest")).toBe(5);
-    expect(count("sight")).toBe(14);
+    expect(count("sight")).toBe(15);
     for (const p of POIS) expect(p.id).toBe(`${p.kind}_${p.col}_${p.row}`);
   });
 

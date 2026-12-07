@@ -134,6 +134,12 @@ describe("採取・採掘（人ごとに復活する）", () => {
     expect(sim.poiFinish("zzz")).toBeNull();
   });
 
+  it("聖域の祭壇に触れると、守護獣が眠っていると出る（D4 までの仮）", () => {
+    const altar = POIS.find((p) => p.look === "altar")!;
+    const { sim } = setup(new PlayerProgress(), altar);
+    expect(sim.poiUse("a", altar.id)).toMatchObject({ result: { ok: false, reason: "sleeping" } });
+  });
+
   it("眺めるだけの見どころは何も起きない。別の場所を使うと、前の続きは捨てられる", () => {
     const { sim, wait } = setup();
     const wreck = POIS.find((p) => p.look === "wreck")!;
