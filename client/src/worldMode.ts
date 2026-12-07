@@ -11,6 +11,8 @@ import {
   type DungeonId,
 } from "@mmorpg/shared";
 import { createDecor } from "./decor";
+import { graphicsLevel } from "./graphics";
+import { GrassField } from "./grass/grassField";
 import { createForest } from "./forest";
 import { createRootEntrance } from "./forest/rootEntrance";
 import { decorQuality } from "./decor/decorConfig";
@@ -62,6 +64,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const hills = createHills(scene, terrain, decorQuality());
   const lake = createLake(scene, terrain, decorQuality());
   const forest = createForest(scene, terrain, decorQuality());
+  const grass = new GrassField(scene, terrain, graphicsLevel());
   const ambience = new Ambience(scene, (x, z) => terrain.standHeight(x, z));
   const labels = [
     ...createTown(scene, terrain, decorQuality()),
@@ -93,7 +96,10 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     ground: terrain,
     start: { x: SPAWN_X, z: SPAWN_Z },
     respawnPlace: "王都",
-    prepare: (x, z) => terrain.prepare(x, z),
+    prepare: (x, z) => {
+      terrain.prepare(x, z);
+      grass.prepare(x, z);
+    },
     update(dt, player, camera) {
       npcs.update(dt, player);
       steles.update(player.x, player.z);
@@ -109,6 +115,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       lake.mist.update(dt, ambience.lake, player.x, player.z);
       forest.update(player.x, player.z);
       terrain.update(camera.x, camera.z);
+      grass.update(player.x, player.z);
     },
     showNames: (tags, camera) => npcs.showNames(tags, camera),
     attach(net, notices) {
