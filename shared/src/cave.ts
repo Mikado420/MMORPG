@@ -34,6 +34,13 @@ export const CAVE_RETURN_WINDOW_MS = 2 * 60_000;
 /** 外の部屋が、洞窟に記録を返してもらうのを待つ最大の時間（ミリ秒）。過ぎたら外の部屋の保存を使う */
 export const CAVE_EVICT_TIMEOUT_MS = 5000;
 
+/** 洞窟の中で、変わった記録を外の部屋に送って保存してもらう間隔（ミリ秒）。外より短くして、再起動で失う分を減らす */
+export const CAVE_SAVE_INTERVAL_MS = 1000;
+
+/** 洞窟から外の部屋への呼び出しが届かなかったとき、やり直す回数（最初の1回を含む）と、やり直すまでの間隔（ミリ秒） */
+export const WORLD_LINK_ATTEMPTS = 5;
+export const WORLD_LINK_RETRY_MS = 600;
+
 /** 洞窟の部屋に WebSocket でつなぐパス（例：wss://xxx.workers.dev/cave?id=洞窟の番号） */
 export const CAVE_PATH = "/cave";
 
@@ -60,3 +67,6 @@ export type CaveEnterFailReason = "dead" | "far" | "full";
 
 /** 洞窟から出られなかった理由 */
 export type CaveLeaveFailReason = "dead" | "far";
+
+/** テストのときだけ使う、部屋の更新・再起動をまねる受付のパス（server/src/testRestart.ts） */
+export const TEST_RESTART_PATH = "/test/restart";

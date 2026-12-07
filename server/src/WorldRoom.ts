@@ -94,6 +94,8 @@ export class WorldRoom extends GameRoom<WorldSim> {
     } catch (e) {
       console.error("[WorldRoom] 洞窟が記録を返せませんでした", e);
     }
+    // 洞窟がその人を知らない・答えない：洞窟が更新・再起動で作り直されたので、もう誰も入れない
+    if (!save) this.caves.close(cave);
     // 待っているあいだに洞窟が返しに来ていたら、そちらがもう保存してある
     if (this.leases.caveOf(token) !== cave) return;
     const clean = save ? migrateSave(save) : null;
@@ -170,6 +172,11 @@ export class WorldRoom extends GameRoom<WorldSim> {
     if (!token) return;
     const code = await this.transfers.issue(token);
     this.send(ws, { type: "transferCode", ok: true, code });
+  }
+
+  /** テストのときだけ：更新・再起動をまねる（メモリの中身を捨てて作り直される。接続も切れる） */
+  testRestart(): void {
+    if (this.env.TEST_HOOKS === "1") this.ctx.abort("test restart");
   }
 
   // ---- Worker の入口から呼ばれる（Durable Object の RPC） ----

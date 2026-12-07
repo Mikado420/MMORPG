@@ -1,5 +1,6 @@
-import { CAVE_PATH, TRANSFER_PATH, WORLD_ROOM_NAME, WS_PATH, isCaveId } from "@mmorpg/shared";
+import { CAVE_PATH, TEST_RESTART_PATH, TRANSFER_PATH, WORLD_ROOM_NAME, WS_PATH, isCaveId } from "@mmorpg/shared";
 import type { RoomEnv } from "./env";
+import { restartForTest } from "./testRestart";
 import { handleTransfer } from "./transferRoute";
 
 export { WorldRoom } from "./WorldRoom";
@@ -25,6 +26,7 @@ export default {
       if (!isCaveId(id)) return new Response("洞窟の番号が違います", { status: 400 });
       return env.CAVE_ROOM.get(env.CAVE_ROOM.idFromName(id)).fetch(request);
     }
+    if (url.pathname === TEST_RESTART_PATH && env.TEST_HOOKS === "1") return restartForTest(url, env);
     if (url.pathname === TRANSFER_PATH) return handleTransfer(request, env);
     return new Response("OK", { headers: { "content-type": "text/plain; charset=utf-8" } });
   },

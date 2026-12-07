@@ -58,6 +58,8 @@ export abstract class GameRoom<S extends RoomSim> extends DurableObject<RoomEnv>
   protected abstract readonly roomName: string;
   /** 同時に入れる接続の数 */
   protected abstract readonly maxClients: number;
+  /** 変わった記録をまとめて保存する間隔 */
+  protected readonly saveIntervalMs: number = SAVE_INTERVAL_MS;
 
   /** 合言葉を受け取って入室させる（洞窟では外の部屋に記録を確かめるので、非同期でもよい） */
   protected abstract hello(ws: WebSocket, id: string, rawToken: unknown): void | Promise<void>;
@@ -219,7 +221,7 @@ export abstract class GameRoom<S extends RoomSim> extends DurableObject<RoomEnv>
       const now = Date.now();
       this.sim.tick(now - this.lastTickAt);
       this.lastTickAt = now;
-      if (now - this.lastSaveAt >= SAVE_INTERVAL_MS) {
+      if (now - this.lastSaveAt >= this.saveIntervalMs) {
         this.lastSaveAt = now;
         this.saveDirty();
       }

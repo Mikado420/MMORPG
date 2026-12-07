@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import {
   CAVE_PATH,
+  TEST_RESTART_PATH,
   PLAYER_WALK_SPEED,
   SIM_DT,
   WS_PATH,
@@ -259,6 +260,13 @@ export function caveUrl(cave: string): string {
 /** Worker の、WebSocket でない受付の URL（引き継ぎの受付など） */
 export function httpUrl(path: string): string {
   return `${origin.replace(/^ws/, "http")}${path}`;
+}
+
+/** テスト用：部屋（Durable Object）を作り直させて、更新・再起動をまねる（洞窟なら番号を渡す。外の部屋は省く） */
+export async function restartRoom(cave?: string): Promise<void> {
+  const query = cave ? `room=cave&id=${cave}` : "room=world";
+  const res = await fetch(httpUrl(`${TEST_RESTART_PATH}?${query}`));
+  if (!res.ok) throw new Error("再起動をまねられませんでした");
 }
 
 /** 条件を満たすまで待つ（満たさなければ失敗） */

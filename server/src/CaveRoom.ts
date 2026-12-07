@@ -1,5 +1,6 @@
 import {
   CAVE_MAX_PLAYERS,
+  CAVE_SAVE_INTERVAL_MS,
   CLOSE_CODE_CAVE_DENIED,
   CLOSE_CODE_REPLACED,
   WORLD_ROOM_NAME,
@@ -17,6 +18,9 @@ import { WorldLink } from "./worldLink";
 /** 接続がまだ開いているか */
 const isOpen = (ws: WebSocket): boolean => ws.readyState === 1;
 
+/** 洞窟が使われはじめた印を、洞窟の保存領域に書くときのキー */
+const USED_KEY = "used";
+
 /**
  * D1 ゴブリンの洞窟の部屋（入った人たちごとに1つの Durable Object。名前は外の部屋が決めた洞窟の番号）。
  * 記録の持ち主は外の部屋（WorldRoom）で、洞窟は入っている間だけ記録を預かる（server/src/caveLeases.ts）：
@@ -30,6 +34,7 @@ export class CaveRoom extends GameRoom<CaveSim> {
   protected readonly roomName = "CaveRoom";
   /** 入れ替わりの途中で、古い接続と新しい接続が並ぶぶんの余裕をとる */
   protected readonly maxClients = CAVE_MAX_PLAYERS * 2;
+  protected override readonly saveIntervalMs = CAVE_SAVE_INTERVAL_MS;
   /** この洞窟の番号（はじめの接続の URL で知る） */
   private caveId: string | null = null;
   private link: WorldLink;
@@ -37,6 +42,11 @@ export class CaveRoom extends GameRoom<CaveSim> {
   private noRelease = new Set<string>();
   /** 出口から出る接続（返すときに「入口の前に戻る」印を付ける） */
   private exiting = new Set<string>();
+  /**
+   * この洞窟が、一度は使われたあとに作り直された（更新・再起動で、敵・宝箱・中の人が消えた）か。
+   * そうなったら、同じ番号の洞窟は二度と開かない（宝箱がもう一度開く・記録がずれる、を防ぐ）
+   */
+  private lost = false;
   /** 誰もいなくなったことの、外の部屋への知らせ（出口から出た人には、届いてから答える） */
   private closing: Promise<void> = Promise.resolve();
 
@@ -44,6 +54,14 @@ export class CaveRoom extends GameRoom<CaveSim> {
     super(ctx, env);
     this.sim = new CaveSim();
     this.link = new WorldLink(() => env.WORLD_ROOM.get(env.WORLD_ROOM.idFromName(WORLD_ROOM_NAME)));
+    ctx.blockConcurrencyWhile(async () => {
+      this.lost = (await ctx.storage.get(USED_KEY)) === true;
+    });
+  }
+
+  /** テストのときだけ：更新・再起動をまねる（メモリの中身を捨てて作り直される。接続も切れる） */
+  testRestart(): void {
+    if (this.env.TEST_HOOKS === "1") this.ctx.abort("test restart");
   }
 
   protected override checkRequest(request: Request): Response | null {
@@ -56,7 +74,7 @@ export class CaveRoom extends GameRoom<CaveSim> {
   /** 外の部屋から、この洞窟に預けられた記録を受け取って入れる。預けられていなければ断る */
   protected async hello(ws: WebSocket, id: string, rawToken: unknown): Promise<void> {
     const cave = this.caveId;
-    if (!isSaveToken(rawToken) || !cave) return this.deny(ws, id);
+    if (!isSaveToken(rawToken) || !cave || this.lost) return this.deny(ws, id);
     const token = rawToken;
     const save = await this.link.checkout(token, cave);
     if (!save) return this.deny(ws, id);
@@ -66,6 +84,8 @@ export class CaveRoom extends GameRoom<CaveSim> {
       return;
     }
     const progress = this.takeOver(ws, token) ?? new PlayerProgress(save);
+    // 使われはじめた印（作り直されたあとに、同じ洞窟へ入れないようにする）
+    void this.ctx.storage.put(USED_KEY, true);
     this.join(ws, id, token, progress);
     this.sim.setKey(id, token);
   }
@@ -153,9 +173,11 @@ export class CaveRoom extends GameRoom<CaveSim> {
       void this.link.release(token, cave, save, this.exiting.delete(id));
       return;
     }
-    void this.link.save(token, cave, save).then((ok) => {
+    void this.link.save(token, cave, save).then((result) => {
       // 外の部屋が取り戻していた（同じ合言葉で外に入った）：この洞窟からは出す
-      if (!ok) this.drop(id);
+      if (result === "denied") this.drop(id);
+      // 届かなかった：次の保存のときに、変化がなくても送り直す
+      if (result === "failed") progress.dirty = true;
     });
   }
 
