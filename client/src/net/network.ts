@@ -7,6 +7,7 @@ import {
   MAX_INPUTS_PER_MESSAGE,
   WS_PATH,
   WorldStateCache,
+  type DungeonId,
   type CaveEnterMessage,
   type CaveLeaveMessage,
   type CaveStatusMessage,
@@ -254,9 +255,9 @@ export class Network {
     if (this.online) this.send({ type: "issueTransfer" });
   }
 
-  /** 洞窟の入口で、洞窟に入りたいと伝える。入れるかは server が決める */
-  enterCave(): void {
-    if (this.online) this.send({ type: "enterCave" });
+  /** ダンジョンの入口（D2 は船頭のそば）で、入りたいと伝える。入れるかは server が決める */
+  enterCave(dungeon: DungeonId): void {
+    if (this.online) this.send(dungeon === "d1" ? { type: "enterCave" } : { type: "enterCave", dungeon });
   }
 
   /** 洞窟の出口で、外に出たいと伝える。出られるかは server が決める */

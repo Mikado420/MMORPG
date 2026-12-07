@@ -1,6 +1,6 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { JOB_DEFS, PLAYER_HEIGHT } from "@mmorpg/shared";
+import { JOB_DEFS, PLAYER_HEIGHT, dungeonOfCaveId } from "@mmorpg/shared";
 import { createCaveMode } from "./cave/caveMode";
 import { CombatOverlay } from "./combatOverlay";
 import { DropView } from "./dropView";
@@ -39,12 +39,12 @@ const scene = createEmptyScene(engine);
 const input = new InputState(canvas);
 setupTouchControls(input);
 
-// 洞窟の中（?cave=…）か、外の大陸か。場所ごとの景色・画面は mode が受け持つ
+// ダンジョンの中（?cave=…。番号でゴブリンの洞窟か湖底の遺跡かが決まる）か、外の大陸か。場所ごとの景色・画面は mode が受け持つ
 const serverUrl = resolveServerUrl();
 const caveId = caveIdFromUrl();
 // 洞窟は server の部屋なので、1人で動かすときは外の大陸に戻す
 if (caveId && !serverUrl) moveToRoom(null);
-const mode = caveId ? createCaveMode(scene) : await createWorldMode(scene);
+const mode = caveId ? createCaveMode(scene, dungeonOfCaveId(caveId)) : await createWorldMode(scene);
 const ground = mode.ground;
 
 const overlay = new CombatOverlay(scene);

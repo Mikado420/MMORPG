@@ -5,19 +5,9 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder"
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import {
-  CAVE_BOSS_EXIT_X,
-  CAVE_BOSS_EXIT_Z,
-  CAVE_CHEST_X,
-  CAVE_CHEST_Z,
-  CAVE_CORRIDORS,
-  CAVE_EXIT_X,
-  CAVE_EXIT_Z,
-  CAVE_HALLS,
-  distToSegment,
-} from "@mmorpg/shared";
+import { distToSegment, type DungeonLayout, type DungeonMap } from "@mmorpg/shared";
 import { Parts } from "../town/parts";
-import { CAVE_LOOK } from "./caveConfig";
+import type { DungeonLook } from "./caveConfig";
 
 /** 宝箱・帰り道の光を出し入れし、松明をゆらす */
 export interface CaveProps {
@@ -29,24 +19,24 @@ export interface CaveProps {
 }
 
 /** 広間の壁ぎわで、後ろが壁（通路の口でない）の向きを、多くて count 個選ぶ */
-function wallAngles(h: { x: number; z: number; r: number }, count: number, phase: number): number[] {
+function wallAngles(map: DungeonMap, h: { x: number; z: number; r: number }, count: number, phase: number): number[] {
   const list: number[] = [];
   for (let i = 0; i < 12 && list.length < count; i++) {
     const a = phase + (i * Math.PI * 2 * 5) / 12;
     const x = h.x + Math.sin(a) * (h.r + 1);
     const z = h.z + Math.cos(a) * (h.r + 1);
     const opening =
-      CAVE_CORRIDORS.some((c) => distToSegment(x, z, c.ax, c.az, c.bx, c.bz) < c.halfWidth + 1.5) ||
-      CAVE_HALLS.some((o) => o !== h && Math.hypot(x - o.x, z - o.z) < o.r + 1);
+      map.corridors.some((c) => distToSegment(x, z, c.ax, c.az, c.bx, c.bz) < c.halfWidth + 1.5) ||
+      map.halls.some((o) => o !== h && Math.hypot(x - o.x, z - o.z) < o.r + 1);
     if (!opening) list.push(a);
   }
   return list;
 }
 
 /** 光る柱（出口の外の光）。下に光の輪を置く */
-function createExitLight(scene: Scene, name: string, x: number, z: number): Mesh {
+function createExitLight(scene: Scene, name: string, x: number, z: number, color: string): Mesh {
   const mat = new StandardMaterial(`${name}Mat`, scene);
-  mat.emissiveColor = Color3.FromHexString(CAVE_LOOK.exitLight);
+  mat.emissiveColor = Color3.FromHexString(color);
   mat.diffuseColor = Color3.Black();
   mat.disableLighting = true;
   // 足し合わせて描く（暗い洞窟の中で光って見える。後ろが透けて見える）
@@ -70,27 +60,28 @@ function createExitLight(scene: Scene, name: string, x: number, z: number): Mesh
 }
 
 /**
- * 洞窟の小物：松明（火は自分で光る）、光る石、出口の光、最奥の宝箱と帰り道の光。
- * quality（?deco=）で光る石を減らせる
+ * ダンジョンの小物：松明（火は自分で光る）、光る石、出口の光、最奥の宝箱と帰り道の光。
+ * 置く場所は地図、色はダンジョンごと。quality（?deco=）で光る石を減らせる
  */
-export function createCaveProps(scene: Scene, quality: number): CaveProps {
+export function createCaveProps(scene: Scene, quality: number, layout: DungeonLayout, look: DungeonLook): CaveProps {
+  const map = layout.map;
   const posts = new Parts(scene);
   const flames = new Parts(scene);
   const crystals = new Parts(scene);
-  CAVE_HALLS.forEach((h, i) => {
-    for (const a of wallAngles(h, 3, i * 0.7)) {
+  map.halls.forEach((h, i) => {
+    for (const a of wallAngles(map, h, 3, i * 0.7)) {
       const x = h.x + Math.sin(a) * (h.r - 0.3);
       const z = h.z + Math.cos(a) * (h.r - 0.3);
-      posts.cyl(CAVE_LOOK.wood, 0.16, 0.22, 2.2, x, 1.1, z, 6);
-      flames.sphere(CAVE_LOOK.flame, 0.55, x, 2.45, z, 1.4);
+      posts.cyl(look.wood, 0.16, 0.22, 2.2, x, 1.1, z, 6);
+      flames.sphere(look.flame, 0.55, x, 2.45, z, 1.4);
     }
     const n = Math.round(3 * Math.min(1, quality));
-    for (const a of wallAngles(h, n, i * 0.7 + 0.9)) {
+    for (const a of wallAngles(map, h, n, i * 0.7 + 0.9)) {
       // 壁の岩より手前（床の端）に置く
       const x = h.x + Math.sin(a) * (h.r - 0.4);
       const z = h.z + Math.cos(a) * (h.r - 0.4);
       for (let k = 0; k < 3; k++) {
-        const c = crystals.cyl(CAVE_LOOK.crystal[(i + k) % 2]!, 0, 0.35 + k * 0.1, 1.1 + k * 0.4, x + (k - 1) * 0.35, 0.5 + k * 0.2, z, 5);
+        const c = crystals.cyl(look.crystal[(i + k) % 2]!, 0, 0.35 + k * 0.1, 1.1 + k * 0.4, x + (k - 1) * 0.35, 0.5 + k * 0.2, z, 5);
         c.rotation.z = (k - 1) * 0.35;
       }
     }
@@ -100,21 +91,21 @@ export function createCaveProps(scene: Scene, quality: number): CaveProps {
   const flameMesh = flames.build("caveTorchFlames", 0.95);
   crystals.build("caveCrystals", 0.6).freezeWorldMatrix();
 
-  createExitLight(scene, "caveExit", CAVE_EXIT_X, CAVE_EXIT_Z);
-  const bossExit = createExitLight(scene, "caveBossExit", CAVE_BOSS_EXIT_X, CAVE_BOSS_EXIT_Z);
+  createExitLight(scene, "caveExit", layout.exit.x, layout.exit.z, look.exitLight);
+  const bossExit = createExitLight(scene, "caveBossExit", layout.bossExit.x, layout.bossExit.z, look.exitLight);
   bossExit.setEnabled(false);
 
   // 宝箱（箱と、後ろの辺を軸に開くふた）
   const box = new Parts(scene);
-  box.box(CAVE_LOOK.chestWood, 1.4, 0.8, 0.9, 0, 0.4, 0);
-  for (const s of [-1, 1]) box.box(CAVE_LOOK.chestGold, 0.12, 0.84, 0.94, s * 0.5, 0.42, 0);
-  box.box(CAVE_LOOK.chestGold, 0.24, 0.3, 0.1, 0, 0.6, 0.47);
+  box.box(look.chestWood, 1.4, 0.8, 0.9, 0, 0.4, 0);
+  for (const s of [-1, 1]) box.box(look.chestGold, 0.12, 0.84, 0.94, s * 0.5, 0.42, 0);
+  box.box(look.chestGold, 0.24, 0.3, 0.1, 0, 0.6, 0.47);
   const chest = box.build("caveChest", 0.1);
-  chest.position.set(CAVE_CHEST_X, 0, CAVE_CHEST_Z);
+  chest.position.set(layout.chest.x, 0, layout.chest.z);
   chest.rotation.y = Math.PI;
   const lidParts = new Parts(scene);
-  lidParts.box(CAVE_LOOK.chestWood, 1.4, 0.35, 0.9, 0, 0.17, 0.45);
-  lidParts.box(CAVE_LOOK.chestGold, 1.44, 0.1, 0.94, 0, 0.3, 0.45);
+  lidParts.box(look.chestWood, 1.4, 0.35, 0.9, 0, 0.17, 0.45);
+  lidParts.box(look.chestGold, 1.44, 0.1, 0.94, 0, 0.3, 0.45);
   const lid = lidParts.build("caveChestLid", 0.1);
   lid.parent = chest;
   lid.position.set(0, 0.8, -0.45);

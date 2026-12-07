@@ -15,6 +15,7 @@ import { createEnemyMesh } from "./enemyMeshes";
 import { EnemyShots } from "./enemyShots";
 import { hiddenUnderWater } from "./lakeEnemyAnim";
 import { lerpAngle } from "./playerMesh";
+import { GuardianFx } from "./ruin/guardianFx";
 import { COMBAT_UI, ENEMY_BAR_HEIGHT, RAGE_LOOK } from "./sceneConfig";
 import type { Ground } from "./ground";
 
@@ -47,6 +48,8 @@ export class EnemyView {
   private enemies = new Map<string, EnemyEntry>();
   private tmp = new Vector3();
   private shots: EnemyShots;
+  /** 遺跡の番人の目・光線・背中の弱点の光 */
+  private guardianFx: GuardianFx;
 
   constructor(
     private scene: Scene,
@@ -54,6 +57,7 @@ export class EnemyView {
     private overlay: CombatOverlay,
   ) {
     this.shots = new EnemyShots(scene);
+    this.guardianFx = new GuardianFx(scene);
   }
 
   /** 向きの補正に使う、攻撃できる敵の一覧（client の予測用。server に近い、最新の位置を使う） */
@@ -88,6 +92,7 @@ export class EnemyView {
       if (!seen.has(id)) {
         e.mesh.dispose();
         this.shots.remove(id);
+        this.guardianFx.remove(id);
         this.enemies.delete(id);
       }
     }
@@ -102,7 +107,8 @@ export class EnemyView {
         continue;
       }
       e.anim.shake = COMBAT_UI.hitShakeSec;
-      this.overlay.addFloat(pos, String(hit.damage), hit.attackerId === selfId ? "mine" : "other");
+      // 弱点（番人の背中）に当たったら、そうと分かるように出す
+      this.overlay.addFloat(pos, hit.weak ? `弱点！${hit.damage}` : String(hit.damage), hit.attackerId === selfId ? "mine" : "other");
     }
   }
 
@@ -127,6 +133,7 @@ export class EnemyView {
       const ground = this.terrain.standHeight(x, z);
       animateEnemy(mesh, snap.kind, a.act, e.anim, x, z, ground, facing, snap.hp > 0, dt);
       this.shots.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
+      this.guardianFx.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
 
       if (snap.hp <= 0 || hiddenUnderWater(snap.kind, a.act, x, z)) continue;
       // 激昂した敵は、ひとまわり大きく見せ、名前に【激昂】を付ける
@@ -143,6 +150,7 @@ export class EnemyView {
     for (const e of this.enemies.values()) e.mesh.dispose();
     this.enemies.clear();
     this.shots.clear();
+    this.guardianFx.clear();
   }
 
   private create(snap: EnemySnapshot, frame: Frame): EnemyEntry {

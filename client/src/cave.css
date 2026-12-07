@@ -14,6 +14,10 @@
   cursor: pointer;
 }
 
+.gate-prompt.above-talk {
+  bottom: 190px;
+}
+
 .gate-prompt.touch {
   bottom: auto;
   top: 64px;

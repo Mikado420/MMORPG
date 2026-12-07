@@ -47,6 +47,8 @@ export class NpcView {
   onShop: (shop: ShopId) => void = () => {};
   /** 転職所の神官に話しかけると開く、転職の画面 */
   readonly job = new JobUi();
+  /** 話しかけはじめたとき呼ばれる（船頭なら、舟で渡るボタンを出す） */
+  onTalkTo: (role: NpcDef["role"]) => void = () => {};
 
   constructor(scene: Scene, private terrain: Terrain, private labels: TownLabel[], quality: number) {
     for (const def of [...pickByQuality(NPCS, quality), ...pickByQuality(LAKE_NPCS, quality)]) {
@@ -104,6 +106,7 @@ export class NpcView {
     this.talking = n;
     this.line = 0;
     this.showLine();
+    this.onTalkTo(n.def.role);
     if (n.def.role === "smith") {
       this.enhanceNpc = n;
       this.job.hide();

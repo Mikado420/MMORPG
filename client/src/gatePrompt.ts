@@ -11,10 +11,11 @@ export class GatePrompt {
   /** 押された */
   onUse: () => void = () => {};
 
-  constructor(pcText: string, touchText: string) {
+  /** aboveTalk なら、話しかけの画面に重ならないよう、PC では少し上に出す（船頭の渡し） */
+  constructor(pcText: string, touchText: string, aboveTalk = false) {
     const touch = window.matchMedia("(pointer: coarse)").matches;
     this.el = document.createElement("button");
-    this.el.className = touch ? "gate-prompt touch" : "gate-prompt";
+    this.el.className = `gate-prompt${aboveTalk ? " above-talk" : ""}${touch ? " touch" : ""}`;
     this.el.textContent = touch ? touchText : `[F] ${pcText}`;
     this.el.style.display = "none";
     document.body.appendChild(this.el);

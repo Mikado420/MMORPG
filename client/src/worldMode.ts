@@ -3,10 +3,12 @@ import {
   CAVE_ENTER_RANGE,
   CAVE_ENTRANCE_X,
   CAVE_ENTRANCE_Z,
+  DUNGEON_ENTRANCES,
   SPAWN_X,
   SPAWN_Z,
   STELES,
   type CaveEnterFailReason,
+  type DungeonId,
 } from "@mmorpg/shared";
 import { createDecor } from "./decor";
 import { decorQuality } from "./decor/decorConfig";
@@ -31,12 +33,18 @@ import { NpcView } from "./town/npcView";
 /** 洞窟に入れなかった理由の表示 */
 const ENTER_FAIL: Record<CaveEnterFailReason, string> = {
   dead: "倒れている間は入れません",
-  far: "洞窟の入口から離れています",
-  full: "洞窟がいっぱいです",
+  far: "入口から離れています",
+  full: "いっぱいで入れません",
+};
+
+/** ダンジョンに入るときの知らせ */
+const ENTERING: Record<DungeonId, string> = {
+  d1: "ゴブリンの洞窟に入ります…",
+  d2: "舟で湖の小島へ渡ります…",
 };
 
 /**
- * 外の大陸（第1大陸）：地形・王都・草原・風車の丘・鏡の湖と、鍛冶屋・転移の石碑・洞窟の入口の画面。
+ * 外の大陸（第1大陸）：地形・王都・草原・風車の丘・鏡の湖と、鍛冶屋・転移の石碑・洞窟の入口・船頭の渡しの画面。
  * ?lod=0.6 のように付けると、細かく描く範囲を狭くして軽くできる
  */
 export async function createWorldMode(scene: Scene): Promise<GameMode> {
@@ -57,6 +65,13 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const poiUi = new PoiUi(new PoiMeshes(scene, terrain), shop);
   npcs.onShop = (id) => shop.open(id);
   const gate = new GatePrompt("ゴブリンの洞窟に入る", "洞窟に入る");
+  // 船頭の渡し：船頭に話しかけると、そばにいるあいだ「小島へ渡る」が出る
+  const ferry = DUNGEON_ENTRANCES.d2;
+  const ferryGate = new GatePrompt("舟で湖の小島へ渡る", "小島へ渡る", true);
+  let ferryOffered = false;
+  npcs.onTalkTo = (role) => {
+    if (role === "boatman") ferryOffered = true;
+  };
   let online = false;
 
   return {
@@ -71,6 +86,8 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       shop.update(player.x, player.z);
       const near = Math.hypot(player.x - CAVE_ENTRANCE_X, player.z - CAVE_ENTRANCE_Z) <= CAVE_ENTER_RANGE;
       gate.update(online && near);
+      if (Math.hypot(player.x - ferry.x, player.z - ferry.z) > ferry.enterRange) ferryOffered = false;
+      ferryGate.update(online && ferryOffered);
       hills.windmills.update(dt);
       ambience.update(dt, player.x, player.z);
       lake.mist.update(dt, ambience.lake, player.x, player.z);
@@ -102,16 +119,19 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       net.onJobResult = (r) => npcs.job.showResult(r);
       npcs.job.onChange = (job) => net.changeJob(job);
       steles.onWarp = (to) => net.warp(to);
-      // 洞窟の入口：入れたら、洞窟の部屋へ画面ごと移る（記録は server が洞窟に預けてある）
-      gate.onUse = () => net.enterCave();
+      // 洞窟の入口・船頭の渡し：入れたら、その部屋へ画面ごと移る（記録は server が預けてある）
+      let entering: DungeonId = "d1";
+      gate.onUse = () => net.enterCave((entering = "d1"));
+      ferryGate.onUse = () => net.enterCave((entering = "d2"));
       net.onCaveEnter = (r) => {
         if (r.ok) {
-          notices.show("ゴブリンの洞窟に入ります…", true);
+          notices.show(ENTERING[entering], true);
           moveToRoom(r.cave);
           return;
         }
         gate.setBusy(false);
-        notices.show(ENTER_FAIL[r.reason] ?? "洞窟に入れませんでした");
+        ferryGate.setBusy(false);
+        notices.show(ENTER_FAIL[r.reason] ?? "入れませんでした");
       };
     },
     onInventory(items, gold) {
@@ -130,6 +150,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       poiUi.setOnline(online);
       if (status === "moving") return;
       gate.setBusy(false);
+      ferryGate.setBusy(false);
       if (!online) {
         npcs.enhance.hide();
         npcs.craft.hide();
