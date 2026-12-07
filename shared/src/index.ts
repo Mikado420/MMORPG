@@ -2,6 +2,7 @@ export * from "./constants.js";
 export type * from "./types.js";
 export * from "./movement.js";
 export * from "./net.js";
+export * from "./gearNet.js";
 export * from "./caveNet.js";
 export * from "./transfer.js";
 export * from "./netState.js";

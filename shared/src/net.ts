@@ -1,12 +1,25 @@
 // client と server のやりとりで使う名前と形（WebSocket で JSON を送る）
 
 import type { EnemyAct, EnemyKind } from "./enemyDefs.js";
-import type { CraftFinishOutcome, CraftStartOutcome, RecipeId } from "./craft.js";
 import type { CaveDeniedMessage, CaveEnterMessage, CaveLeaveMessage, CaveStatusMessage, ChestMessage, EnterCaveMessage, LeaveCaveMessage } from "./caveNet.js";
+import type {
+  ChangeJobMessage,
+  CraftFinishMessage,
+  CraftResultMessage,
+  CraftStartMessage,
+  CraftStartedMessage,
+  EnhanceMessage,
+  EnhanceResultMessage,
+  EquipMessage,
+  EquipmentMessage,
+  JobResultMessage,
+  StelesMessage,
+  UnequipMessage,
+  WarpMessage,
+  WarpResultMessage,
+} from "./gearNet.js";
 import type { InventoryEntry, ItemId } from "./items.js";
-import type { JobChangeOutcome } from "./jobs.js";
-import type { EquipSave, EquipSlot, JobId, LevelSave } from "./save.js";
-import type { SteleId, WarpFailReason } from "./steles.js";
+import type { JobId } from "./save.js";
 import type { IssueTransferMessage, TransferCodeMessage } from "./transfer.js";
 
 /** WebSocket で接続するパス（例：wss://xxx.workers.dev/ws） */
@@ -133,50 +146,6 @@ export interface RenameMessage {
   name: string;
 }
 
-/** 袋の index 番目の装備を着ける */
-export interface EquipMessage {
-  type: "equip";
-  index: number;
-}
-
-/** 着けている装備を外す */
-export interface UnequipMessage {
-  type: "unequip";
-  slot: EquipSlot;
-}
-
-/** 着けている装備を強化する（鍛冶屋の親方の近くでだけ受け付ける） */
-export interface EnhanceMessage {
-  type: "enhance";
-  slot: EquipSlot;
-}
-
-/** 鍛冶を始める（鍛冶屋の親方の近くでだけ受け付ける）。素材は終わるまで減らない */
-export interface CraftStartMessage {
-  type: "craftStart";
-  recipe: RecipeId;
-  /** まとめて作る数 */
-  count: number;
-}
-
-/** ミニゲームの成績を送って、作り終える（リング1回ごとの点数。server が品質を決める） */
-export interface CraftFinishMessage {
-  type: "craftFinish";
-  scores: number[];
-}
-
-/** 転職所の神官の近くで、職業を変える（変えてよいか・装備の入れ替えは server が決める） */
-export interface ChangeJobMessage {
-  type: "changeJob";
-  job: JobId;
-}
-
-/** 転移の石碑で、触れたことのある別の石碑へ移動する（石碑の近くでだけ受け付ける） */
-export interface WarpMessage {
-  type: "warp";
-  to: SteleId;
-}
-
 export type ClientMessage =
   | EnterCaveMessage
   | LeaveCaveMessage
@@ -243,55 +212,6 @@ export interface InventoryMessage {
   type: "inventory";
   items: InventoryEntry[];
 }
-
-/** 自分の装備（着けているものと、袋の中身）。自分にだけ届く。入室したときと、変わったときに届く */
-export interface EquipmentView {
-  equipment: Record<EquipSlot, EquipSave | null>;
-  gear: EquipSave[];
-  /** 強化に続けて失敗した回数 */
-  enhanceFails: number;
-  /** 今の職業と、職業ごとのレベル・経験値（今の職業のぶんは、戦うと増えるので状態のメッセージの値を使う） */
-  job: JobId;
-  jobs: Record<JobId, LevelSave>;
-  /** 鍛冶（生産）のレベルと経験値 */
-  smithing: LevelSave;
-  /** 使えるレシピ */
-  recipes: RecipeId[];
-}
-
-export interface EquipmentMessage extends EquipmentView {
-  type: "equipment";
-}
-
-/** 強化できなかった理由 */
-export type EnhanceFailReason = "no_equip" | "max" | "no_material" | "far";
-
-/** 強化の結果（強化を頼んだ人にだけ届く） */
-export type EnhanceOutcome =
-  | { ok: true; success: boolean; rate: number; plus: number }
-  | { ok: false; reason: EnhanceFailReason };
-
-export type EnhanceResultMessage = { type: "enhanceResult"; slot: EquipSlot } & EnhanceOutcome;
-
-/** 鍛冶を始められたか（始めた人にだけ届く。ok ならミニゲームを始める） */
-export type CraftStartedMessage = { type: "craftStarted" } & CraftStartOutcome;
-
-/** 鍛冶の結果（作った人にだけ届く） */
-export type CraftResultMessage = { type: "craftResult" } & CraftFinishOutcome;
-
-/** 転職の結果（頼んだ人にだけ届く。転職できたら、装備は装備のメッセージで変わる） */
-export type JobResultMessage = { type: "jobResult" } & JobChangeOutcome;
-
-/** 触れたことのある転移の石碑（自分にだけ届く。入室したときと、新しく触れたときに届く） */
-export interface StelesMessage {
-  type: "steles";
-  known: SteleId[];
-  /** 今回新しく触れた石碑（入室したときは付かない） */
-  learned?: SteleId;
-}
-
-/** 石碑での移動の結果（頼んだ人にだけ届く。移動できたら、位置は状態のメッセージで変わる） */
-export type WarpResultMessage = { type: "warpResult" } & ({ ok: true; to: SteleId } | { ok: false; reason: WarpFailReason });
 
 export type ServerMessage =
   | TransferCodeMessage
