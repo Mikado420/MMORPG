@@ -7,6 +7,7 @@ import {
   rowToWorld,
 } from "@mmorpg/shared";
 import { groundColor } from "./colors";
+import { groundPattern } from "./patterns";
 
 /**
  * 地形の1区画（chunk）の頂点データを作る。
@@ -20,12 +21,14 @@ export function buildChunkData(
   cells: number,
   step: number,
   skirt: number,
-): VertexData {
+): { vd: VertexData; pattern: Float32Array } {
   const n = cells / step + 1; // 1辺の頂点の数
   const total = n * n + 4 * n; // 地面＋4辺のスカート
   const positions = new Float32Array(total * 3);
   const normals = new Float32Array(total * 3);
   const colors = new Float32Array(total * 4);
+  // 模様の割合（土・石畳・岩。4つめは使わない）
+  const pattern = new Float32Array(total * 4);
   const indices: number[] = [];
 
   // 頂点は (i, j)：i は東向き、j は北向き（行は北が小さいので反転する）
@@ -50,6 +53,10 @@ export function buildChunkData(
     colors[idx * 4 + 1] = g * v;
     colors[idx * 4 + 2] = b * v;
     colors[idx * 4 + 3] = 1;
+    const [dirt, cobble, rock] = groundPattern(h, ny, colToWorld(col), rowToWorld(row));
+    pattern[idx * 4] = dirt;
+    pattern[idx * 4 + 1] = cobble;
+    pattern[idx * 4 + 2] = rock;
   };
 
   const colAt = (i: number) => Math.min(HEIGHTMAP_SIZE - 1, col0 + i * step);
@@ -97,7 +104,7 @@ export function buildChunkData(
   vd.normals = normals;
   vd.colors = colors;
   vd.indices = indices;
-  return vd;
+  return { vd, pattern };
 }
 
 /** マスの番号から 0〜1 の疑似乱数（同じマスなら同じ値） */

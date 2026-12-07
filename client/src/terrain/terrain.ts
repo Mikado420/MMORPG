@@ -6,6 +6,8 @@ import { HEIGHTMAP_CELL_M, HEIGHTMAP_SIZE, bridgeDeckHeight, colToWorld, isWalka
 import type { Ground } from "../ground";
 import { TERRAIN } from "../sceneConfig";
 import { buildChunkData } from "./chunkMesh";
+import { graphicsLevel } from "../graphics";
+import { PATTERN_KIND, attachGroundDetail } from "./groundDetail";
 import { createRivers } from "./riverMesh";
 import { createWater } from "./water";
 
@@ -39,6 +41,7 @@ export class Terrain implements Ground {
     this.material = new StandardMaterial("terrainMat", scene);
     this.material.specularColor = Color3.Black();
     this.material.backFaceCulling = false;
+    attachGroundDetail(this.material, scene, graphicsLevel());
 
     const cells = TERRAIN.chunkCells;
     for (let row0 = 0; row0 < HEIGHTMAP_SIZE; row0 += cells) {
@@ -110,10 +113,11 @@ export class Terrain implements Ground {
 
   private build(chunk: Chunk, lod: number): void {
     const step = TERRAIN.lodSteps[lod]!;
-    const vd = buildChunkData(this.heights, chunk.col0, chunk.row0, TERRAIN.chunkCells, step, step * TERRAIN.skirtPerStep);
+    const { vd, pattern } = buildChunkData(this.heights, chunk.col0, chunk.row0, TERRAIN.chunkCells, step, step * TERRAIN.skirtPerStep);
     this.release(chunk);
     const mesh = new Mesh(`terrain-${chunk.col0}-${chunk.row0}`, this.scene);
     vd.applyToMesh(mesh);
+    mesh.setVerticesData(PATTERN_KIND, pattern, false, 4);
     mesh.material = this.material;
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();
