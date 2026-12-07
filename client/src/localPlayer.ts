@@ -73,6 +73,14 @@ export class LocalPlayer {
     return isDashing(this.cur) && this.cur.speed > PLAYER_WALK_SPEED;
   }
 
+  /** 今の速さ（m/秒）と、回避中か（走る飾りに使う） */
+  get speed(): number {
+    return this.cur.speed;
+  }
+  get dodging(): boolean {
+    return this.cur.dodgeTimeLeft > 0;
+  }
+
   get thrustCooldownLeft(): number {
     return this.cur.thrustCooldownLeft;
   }

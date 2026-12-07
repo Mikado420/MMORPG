@@ -13,6 +13,7 @@ import { buildRuinGolem, buildRuinGuardian } from "./ruinEnemyMeshes";
 import { buildForestWolf, buildPoisonShroom, buildTreant } from "./forestEnemyMeshes";
 import { buildKingClone, buildMushroomKing } from "./rootEnemyMeshes";
 import { createScarecrowMesh } from "./scarecrowMesh";
+import { enableFlash } from "./fx/enemyHitFx";
 import { ENEMY_LOOK } from "./sceneConfig";
 
 /** 種類ごとの元の形（scene ごとに1回だけ作る） */
@@ -97,6 +98,7 @@ export function createEnemyMesh(scene: Scene, kind: EnemyKind, name: string): Ab
   let template = perScene.get(kind);
   if (!template) {
     template = BUILDERS[kind](scene);
+    enableFlash(template);
     perScene.set(kind, template);
   }
   const mesh = template.createInstance(name);

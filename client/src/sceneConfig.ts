@@ -112,6 +112,10 @@ export const COMBAT_UI = {
   damageNumberRise: 40,
   /** ダメージの数字を出す高さ（足元から、m） */
   damageNumberHeight: 2.0,
+  /** ダメージの数字が横へ飛ぶ量（px）／出た直後に跳ね上がる量（px）／強い攻撃のときの大きさの倍率 */
+  damageNumberDrift: 28,
+  damageNumberPop: 14,
+  damageBigScale: 1.45,
   /** プレイヤーの頭の上に出す名前の高さ（足元から、m） */
   nameTagHeight: 2.25,
   /** これより遠いプレイヤーの名前は出さない（m） */

@@ -23,6 +23,9 @@ interface FloatText {
   el: HTMLDivElement;
   pos: Vector3;
   age: number;
+  /** 画面上の横の動き（px。はじけるように左右へ飛ぶ）と、大きさの倍率 */
+  drift: number;
+  size: number;
 }
 
 /**
@@ -94,14 +97,16 @@ export class CombatOverlay {
   }
 
   /** 浮かぶ文字（ダメージの数字など）を出す。kind で色を変える */
-  addFloat(pos: Vector3, text: string, kind: FloatKind): void {
+  addFloat(pos: Vector3, text: string, kind: FloatKind, big = false): void {
     const el = document.createElement("div");
     el.className = `damage-number ${kind}`;
     el.textContent = text;
     this.root.appendChild(el);
     // 数字が重ならないよう、少し左右にずらす
     const jitter = new Vector3((Math.random() - 0.5) * 0.6, 0, (Math.random() - 0.5) * 0.6);
-    this.numbers.push({ el, pos: pos.add(jitter), age: 0 });
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const size = big ? COMBAT_UI.damageBigScale : 1;
+    this.numbers.push({ el, pos: pos.add(jitter), age: 0, drift: side * COMBAT_UI.damageNumberDrift * (0.5 + Math.random() * 0.5), size });
   }
 
   /** フレームの最後に呼ぶ（数字を動かし、使われなくなったバーを消す） */
@@ -124,12 +129,14 @@ export class CombatOverlay {
         n.el.style.display = "none";
         return true;
       }
-      // はじめは大きく、上へ動きながら消えていく
-      const rise = COMBAT_UI.damageNumberRise * Math.sqrt(t);
-      const scale = t < 0.15 ? 1.4 - (t / 0.15) * 0.4 : 1;
+      // はじけるように大きく出て（一瞬ふくらみすぎてから落ち着く）、横へ飛びながら上がり、消えていく
+      const rise = COMBAT_UI.damageNumberRise * Math.sqrt(t) - COMBAT_UI.damageNumberPop * Math.sin(Math.min(1, t / 0.3) * Math.PI);
+      const sideX = n.drift * Math.sqrt(Math.min(1, t / 0.5));
+      const pop = t < 0.1 ? 0.6 + (t / 0.1) * 0.9 : t < 0.25 ? 1.5 - ((t - 0.1) / 0.15) * 0.5 : 1;
+      const scale = pop * n.size;
       n.el.style.display = "";
       n.el.style.opacity = String(t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4);
-      n.el.style.transform = `translate(${p.x}px, ${p.y - rise}px) translate(-50%, -50%) scale(${scale})`;
+      n.el.style.transform = `translate(${p.x + sideX}px, ${p.y - rise}px) translate(-50%, -50%) scale(${scale})`;
       return true;
     });
   }

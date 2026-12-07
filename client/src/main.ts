@@ -7,6 +7,10 @@ import { DropView } from "./dropView";
 import { EnemyView } from "./enemyView";
 import { Feedback } from "./feedback";
 import { FollowCamera } from "./followCamera";
+import { HIT_FX } from "./fx/fxConfig";
+import { CameraShake, HitStop } from "./fx/hitStop";
+import { RunFx } from "./fx/runFx";
+import { graphicsLevel } from "./graphics";
 import { Hud } from "./hud";
 import { InputState } from "./input";
 import { InventoryPanel } from "./inventoryPanel";
@@ -68,6 +72,16 @@ const footOf = (id: string): Vector3 | null => {
   if (id !== net.selfId) return remotes.footOf(id);
   const p = player.position;
   return new Vector3(p.x, p.y - PLAYER_HEIGHT / 2, p.z);
+};
+enemies.attackerFoot = footOf;
+// 動きの手応え：ヒットストップ、カメラの揺れ、走る飾り（土ぼこり・風の線・回避の残像）
+const hitStop = new HitStop();
+const shake = new CameraShake();
+const shakeOffset = { x: 0, y: 0 };
+const runFx = new RunFx(scene, graphicsLevel());
+enemies.onMyHit = (heavy) => {
+  hitStop.trigger(heavy ? HIT_FX.stopHeavySec : HIT_FX.stopSec);
+  shake.add(heavy ? HIT_FX.shakeHeavyAmp : HIT_FX.shakeAmp, heavy ? HIT_FX.shakeHeavySec : HIT_FX.shakeSec);
 };
 const feedback = new Feedback(overlay, notices, footOf);
 mode.prepare?.(player.position.x, player.position.z);
@@ -147,13 +161,18 @@ const sendInput = net.sendInput.bind(net);
 
 engine.runRenderLoop(() => {
   // 一時停止などで大きく飛ばないよう、1フレームの経過時間に上限をつける
-  const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
+  const realDt = Math.min(engine.getDeltaTime() / 1000, 0.1);
+  // ヒットストップ中は、自分の動きと敵の動きだけ止める
+  const dt = hitStop.scale(realDt);
   player.update(dt, input, followCamera.alpha, net.online ? sendInput : null);
   const now = performance.now();
-  remotes.update(now, dt);
-  drops.update(dt);
+  remotes.update(now, realDt);
+  drops.update(realDt);
   magic.update(dt);
   followCamera.update(dt, input, player.position, player.dashing);
+  shake.update(realDt, shakeOffset);
+  followCamera.setShake(shakeOffset.x, shakeOffset.y);
+  runFx.update(dt, footOf(net.selfId) ?? player.position, player.mesh.rotation.y, player.speed, player.dashing, player.dodging);
   mode.update(dt, player.position, followCamera.camera.position);
   // 部屋にいる人数（近くにいない人も含む。名前の一覧は全員ぶん届く）
   hud.show(net.status, Math.max(1, net.names.size));
@@ -166,7 +185,7 @@ engine.runRenderLoop(() => {
   // 描いたあとのカメラで、HP のバーとダメージの数字の位置を合わせる
   overlay.begin();
   enemies.update(now, dt, followCamera.camera.position);
-  overlay.end(dt);
+  overlay.end(realDt);
   // 頭の上の名前（自分とほかの人）
   nameTags.begin();
   for (const [id, name] of net.names) {

@@ -38,6 +38,11 @@ export class FollowCamera {
     this.camera.fov = CAMERA.fov;
   }
 
+  /** 画面の揺れ（m）。強い攻撃のとき、見た目だけずらす（追いかける位置には影響しない） */
+  setShake(x: number, y: number): void {
+    this.camera.targetScreenOffset.set(x, y);
+  }
+
   get alpha(): number {
     return this.camera.alpha;
   }

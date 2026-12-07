@@ -17,6 +17,8 @@ import { hiddenUnderWater } from "./lakeEnemyAnim";
 import { lerpAngle } from "./playerMesh";
 import { ForestFx } from "./forest/forestFx";
 import { GuardianFx } from "./ruin/guardianFx";
+import { applyHitReact, newHitReact, startHitReact, type HitReact } from "./fx/enemyHitFx";
+import { HIT_FX } from "./fx/fxConfig";
 import { COMBAT_UI, ENEMY_BAR_HEIGHT, RAGE_LOOK } from "./sceneConfig";
 import type { Ground } from "./ground";
 
@@ -38,6 +40,8 @@ interface EnemyEntry {
   anim: AnimState;
   /** 頭の上に出す名前（例：草原スライム Lv2） */
   label: string;
+  /** 攻撃を受けた反応（白く光る・のけぞる） */
+  react: HitReact;
 }
 
 /**
@@ -53,6 +57,10 @@ export class EnemyView {
   private guardianFx: GuardianFx;
   /** 樹人の叩きつけの予告と、毒キノコ人の胞子の雲 */
   private forestFx: ForestFx;
+  /** プレイヤーの今の足元の位置（のけぞる向きを決める）。main が設定する */
+  attackerFoot: (id: string) => Vector3 | null = () => null;
+  /** 自分の攻撃が敵に当たった（強い攻撃なら heavy）。ヒットストップとカメラの揺れに使う */
+  onMyHit: ((heavy: boolean) => void) | null = null;
 
   constructor(
     private scene: Scene,
@@ -112,8 +120,15 @@ export class EnemyView {
         continue;
       }
       e.anim.shake = COMBAT_UI.hitShakeSec;
+      // 攻撃してきた側から押されて、白く光る。見つからなければ、向いている側から押されたことにする
+      const from = this.attackerFoot(hit.attackerId);
+      const dirX = from ? pos.x - from.x : -Math.sin(e.snap.facing);
+      const dirZ = from ? pos.z - from.z : -Math.cos(e.snap.facing);
+      startHitReact(e.react, dirX, dirZ);
+      const heavy = !!hit.weak || hit.damage >= HIT_FX.heavyDamage;
+      if (hit.attackerId === selfId) this.onMyHit?.(heavy);
       // 弱点（番人の背中）に当たったら、そうと分かるように出す
-      this.overlay.addFloat(pos, hit.weak ? `弱点！${hit.damage}` : String(hit.damage), hit.attackerId === selfId ? "mine" : "other");
+      this.overlay.addFloat(pos, hit.weak ? `弱点！${hit.damage}` : String(hit.damage), hit.attackerId === selfId ? "mine" : "other", heavy);
     }
   }
 
@@ -138,6 +153,7 @@ export class EnemyView {
       }
       const ground = this.terrain.standHeight(x, z);
       animateEnemy(mesh, snap.kind, a.act, e.anim, x, z, ground, facing, snap.hp > 0, dt);
+      applyHitReact(e.react, mesh, facing, dt);
       this.shots.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
       this.guardianFx.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
       this.forestFx.update(snap.id, snap.kind, a.act, snap.hp > 0, x, z, facing, snap.x, snap.z);
@@ -168,7 +184,7 @@ export class EnemyView {
     const label = snap.kind === "scarecrow" ? name : `${def.boss ? "【ボス】" : ""}${name} Lv${snap.level}`;
     // 倒れている敵は、倒れた姿から始める
     const down = snap.hp > 0 ? 0 : 1;
-    return { snap, mesh, buf: [frame], anim: { time: Math.random() * 10, shake: 0, down }, label };
+    return { snap, mesh, buf: [frame], anim: { time: Math.random() * 10, shake: 0, down }, label, react: newHitReact() };
   }
 
   /** 今見えている足元の位置 */
