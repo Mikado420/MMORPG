@@ -5,6 +5,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { forestDepth, forestWeight, hillsWeight, lakeWeight } from "@mmorpg/shared";
 import { DEEP_FOREST_AMBIENCE, FOREST_AMBIENCE } from "../forest/forestConfig";
 import { LAKE_AMBIENCE } from "../lake/lakeConfig";
+import { SKY } from "../lighting/lightConfig";
 import { SCENE } from "../sceneConfig";
 import { HILLS_AMBIENCE } from "./hillsConfig";
 
@@ -14,6 +15,8 @@ const BLEND_SHARPNESS = 1.5;
 /** 区間1つぶんの空・霧・光 */
 interface Look {
   fog: Color3;
+  /** 空の上の色 */
+  skyTop: Color3;
   ground: Color3;
   sun: Color3;
   fogStart: number;
@@ -25,6 +28,7 @@ interface Look {
 
 interface LookConfig {
   fogColor: string;
+  skyTop?: string;
   skyLightGround: string;
   sunColor: string;
   fogStart: number;
@@ -36,6 +40,7 @@ interface LookConfig {
 function look(c: LookConfig): Look {
   return {
     fog: Color3.FromHexString(c.fogColor),
+    skyTop: Color3.FromHexString(c.skyTop ?? SKY.top),
     ground: Color3.FromHexString(c.skyLightGround),
     sun: Color3.FromHexString(c.sunColor),
     fogStart: c.fogStart,
@@ -85,6 +90,17 @@ export class Ambience {
     return Math.max(0, this.weights[1]!);
   }
 
+  /** 今の空の上の色・地平線（霧）の色・太陽の色（空の描画に使う） */
+  get skyTop(): Color3 {
+    return this.cur.skyTop;
+  }
+  get horizon(): Color3 {
+    return this.cur.fog;
+  }
+  get sunColor(): Color3 {
+    return this.cur.sun;
+  }
+
   /** 毎フレーム呼ぶ（x, z はプレイヤーの位置） */
   update(dt: number, x: number, z: number): void {
     let changed = false;
@@ -101,6 +117,7 @@ export class Ambience {
     const c = this.cur;
     const m = this.meadow;
     c.fog.copyFrom(m.fog);
+    c.skyTop.copyFrom(m.skyTop);
     c.ground.copyFrom(m.ground);
     c.sun.copyFrom(m.sun);
     c.fogStart = m.fogStart;
@@ -112,6 +129,7 @@ export class Ambience {
       if (w <= 0) return;
       const l = zone.look;
       Color3.LerpToRef(c.fog, l.fog, w, c.fog);
+      Color3.LerpToRef(c.skyTop, l.skyTop, w, c.skyTop);
       Color3.LerpToRef(c.ground, l.ground, w, c.ground);
       Color3.LerpToRef(c.sun, l.sun, w, c.sun);
       c.fogStart += (l.fogStart - c.fogStart) * w;

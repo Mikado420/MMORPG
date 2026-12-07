@@ -22,6 +22,7 @@ import { createHills } from "./hills";
 import { createLake } from "./lake";
 import { createLandmarks } from "./landmarks";
 import { Ambience } from "./hills/ambience";
+import { WorldLighting } from "./lighting/worldLighting";
 import { createCaveEntrance } from "./hills/caveEntrance";
 import { moveToRoom } from "./net/roomUrl";
 import { PoiMeshes } from "./poi/poiMeshes";
@@ -66,6 +67,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const forest = createForest(scene, terrain, decorQuality());
   const grass = new GrassField(scene, terrain, graphicsLevel());
   const ambience = new Ambience(scene, (x, z) => terrain.standHeight(x, z));
+  const lighting = new WorldLighting(scene, graphicsLevel());
   const labels = [
     ...createTown(scene, terrain, decorQuality()),
     ...hills.labels,
@@ -112,6 +114,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       ferryGate.update(online && ferryOffered);
       hills.windmills.update(dt);
       ambience.update(dt, player.x, player.z);
+      lighting.update(dt, player.x, terrain.standHeight(player.x, player.z), player.z, ambience);
       lake.mist.update(dt, ambience.lake, player.x, player.z);
       forest.update(player.x, player.z);
       terrain.update(camera.x, camera.z);
