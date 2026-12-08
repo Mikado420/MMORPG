@@ -197,8 +197,8 @@ export function legacyJobSkills(job: JobId, level: number): JobSkillSave {
   return out;
 }
 
-/** テスト用：今ある技（動きのあるアクティブ）をすべてスキルレベル1で覚え、枠にセットした形（解放レベル・前提・ポイントは見ない） */
-export function implementedSkillsForTest(job: JobId): JobSkillSave {
+/** 今ある技（動きのあるアクティブ）をすべてスキルレベル1で覚え、枠にセットした形（解放レベル・前提・ポイントは見ない。テストと、server につながっていない1人のときに使う） */
+export function allImplementedSkills(job: JobId): JobSkillSave {
   const out = emptyJobSkills();
   for (const node of SKILL_TREES[job]) {
     if (node.kind !== "active" || node.impl === undefined) continue;

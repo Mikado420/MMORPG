@@ -46,6 +46,9 @@
   position: absolute;
   inset: auto 0 6px 0;
   text-align: center;
+  font-size: 11px;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
 }
 
 .skill-cover {

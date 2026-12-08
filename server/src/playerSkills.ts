@@ -3,7 +3,7 @@ import {
   copyJobSkills,
   emptyJobSkills,
   JOB_IDS,
-  implementedSkillsForTest,
+  allImplementedSkills,
   raiseSkill,
   setSkillSlot,
   skillPointsSpent,
@@ -60,7 +60,7 @@ export class SkillProgress extends ProgressData {
 
   /** テスト用：すべての職業で、今ある技をスキルレベル1で覚えて枠にセットする（レベルとポイントは見ない） */
   learnLegacySkillsForTest(): void {
-    for (const j of JOB_IDS) this.skills[j] = implementedSkillsForTest(j);
+    for (const j of JOB_IDS) this.skills[j] = allImplementedSkills(j);
     this.dirty = true;
   }
 
