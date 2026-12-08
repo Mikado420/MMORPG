@@ -12,13 +12,15 @@ export interface Placement {
   sx: number;
   sy: number;
   sz: number;
+  /** 前へ傾ける角度（ラジアン。なければ 0。+z の端が下がる向きが正） */
+  pitch?: number;
 }
 
 /**
  * 元の形を、たくさんの場所に1回の描画でまとめて置く（スマホの軽さのため）。
- * 置いたあとは動かないので、行列は固定する
+ * 置いたあとは動かないので、行列は固定する（updatable なら、あとから1つずつ書き換えられる）
  */
-export function placeAll(template: Mesh, list: readonly Placement[]): void {
+export function placeAll(template: Mesh, list: readonly Placement[], updatable = false): void {
   if (list.length === 0) {
     template.dispose();
     return;
@@ -26,10 +28,10 @@ export function placeAll(template: Mesh, list: readonly Placement[]): void {
   const buf = new Float32Array(list.length * 16);
   const m = new Matrix();
   list.forEach((p, i) => {
-    Matrix.ComposeToRef(new Vector3(p.sx, p.sy, p.sz), Quaternion.RotationYawPitchRoll(p.yaw, 0, 0), new Vector3(p.x, p.y, p.z), m);
+    Matrix.ComposeToRef(new Vector3(p.sx, p.sy, p.sz), Quaternion.RotationYawPitchRoll(p.yaw, p.pitch ?? 0, 0), new Vector3(p.x, p.y, p.z), m);
     m.copyToArray(buf, i * 16);
   });
-  template.thinInstanceSetBuffer("matrix", buf, 16, true);
+  template.thinInstanceSetBuffer("matrix", buf, 16, !updatable);
   template.isVisible = true;
   template.alwaysSelectAsActiveMesh = false;
   template.thinInstanceRefreshBoundingInfo(true);

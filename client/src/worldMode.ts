@@ -42,6 +42,7 @@ import { Terrain } from "./terrain/terrain";
 import { createTown } from "./town/buildingMesh";
 import { createHarbor } from "./town/harbor";
 import { createHouses } from "./town/houseMeshes";
+import { createCapitalDecor } from "./decor/capitalDecorMesh";
 import { NpcView } from "./town/npcView";
 
 /** 洞窟に入れなかった理由の表示 */
@@ -71,6 +72,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
 
   createDecor(scene, terrain);
   createHouses(scene, terrain, graphicsLevel());
+  const occluders = createCapitalDecor(scene, terrain, graphicsLevel());
   const landmarkNight = createLandmarks(scene, terrain);
   createSteleMeshes(scene, terrain);
   const hills = createHills(scene, terrain, decorQuality());
@@ -131,6 +133,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     },
     update(dt, player, camera) {
       npcs.update(dt, player);
+      occluders.update(player.x, player.y, player.z, camera.x, camera.y, camera.z);
       steles.update(player.x, player.z);
       poiUi.update(player.x, player.z);
       shop.update(player.x, player.z);

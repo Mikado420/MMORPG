@@ -71,10 +71,19 @@ function flowerTemplate(scene: Scene): Mesh {
 }
 
 /** 家の中で local (lx, ly, lz) にある点を、世界の置き場所にする（向きは家と同じ） */
-function at(h: HouseDef, ground: number, lx: number, ly: number, lz: number, sx = 1, sy = 1, sz = 1): Placement {
+export function at(h: HouseDef, ground: number, lx: number, ly: number, lz: number, sx = 1, sy = 1, sz = 1): Placement {
   const c = Math.cos(h.yaw);
   const s = Math.sin(h.yaw);
   return { x: h.x + lx * c + lz * s, y: ground + ly, z: h.z - lx * s + lz * c, yaw: h.yaw, sx, sy, sz };
+}
+
+/** 家の4隅の地面の高さ：いちばん高い所（top）と低い所（low） */
+export function houseGround(h: HouseDef, terrain: Terrain): { top: number; low: number } {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => {
+    const p = at(h, 0, (a! * h.w) / 2, 0, (b! * h.d) / 2);
+    return terrain.standHeight(p.x, p.z);
+  });
+  return { top: Math.max(...corners), low: Math.min(...corners) };
 }
 
 /** 王都の家をすべて置く。画質が低いほど窓や飾りを減らす（家そのものは当たり判定があるので減らさない） */
@@ -89,12 +98,7 @@ export function createHouses(scene: Scene, terrain: Terrain, level: GraphicsLeve
   const flowers: Placement[] = [];
   for (const h of HOUSES) {
     // 4隅の高さ：いちばん高い所を床にし、いちばん低い所まで土台の石垣を伸ばす（斜面に段々に建つ）
-    const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => {
-      const p = at(h, 0, (a! * h.w) / 2, 0, (b! * h.d) / 2);
-      return terrain.standHeight(p.x, p.z);
-    });
-    const top = Math.max(...corners);
-    const low = Math.min(...corners);
+    const { top, low } = houseGround(h, terrain);
     const baseH = top - low + L.foundationFoot + 0.4;
     bases.push(at(h, top, 0, 0.4 - baseH, 0, h.w + 0.5, baseH, h.d + 0.5));
     const floor = top + 0.4;
