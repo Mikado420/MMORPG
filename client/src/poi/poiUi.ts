@@ -5,6 +5,8 @@ import {
   ITEM_NAMES,
   POIS,
   POI_USE_RANGE,
+  RING_ORDER,
+  RING_TABLET_TEXT,
   nearestPoi,
   type PoiDef,
   type PoiFailReason,
@@ -34,12 +36,13 @@ const FAIL_TEXT: Record<PoiFailReason, string> = {
   locked: "宝箱は見えない。どこかに入口があるはずだ…",
 };
 
+const RING_ORDER_LENGTH = RING_ORDER.length;
 const ACTION: Record<PoiDef["kind"], string> = { gather: "採取する", mine: "採掘する", fish: "釣りをする", chest: "宝箱を開ける", sight: "祈る" };
 const WORK_TEXT = { gather: "採取しています…", mine: "採掘しています…" } as const;
 
 /** 画面に出す・押せる場所（眺めるだけの見どころは出さない。休憩所は店、女神像は祈り、精霊の泉は水を飲む） */
 // 聖域の祭壇は、守護獣の戦いの場の入口（worldMode の「祭壇に触れる」）で扱う
-const isActionable = (p: PoiDef): boolean => p.kind !== "sight" || p.look === "statue" || p.look === "rest" || p.look === "spring";
+const isActionable = (p: PoiDef): boolean => p.kind !== "sight" || p.look === "statue" || p.look === "rest" || p.look === "spring" || p.look === "pillar" || p.look === "tablet";
 
 type Phase = "idle" | "waiting" | "working" | "fishing";
 
@@ -74,6 +77,8 @@ export class PoiUi {
   private readyAt = new Map<string, number>();
   private shownReady = new Map<string, boolean>();
   private blessUntil = 0;
+  /** 古い石の環を解いたか（地下の宝箱が見えて、開けられる） */
+  private ringSolved = false;
 
   constructor(
     private meshes: PoiMeshes,
@@ -114,6 +119,8 @@ export class PoiUi {
       this.opened.clear();
       this.readyAt.clear();
       this.blessUntil = 0;
+      this.ringSolved = false;
+      this.meshes.setRing(false);
       for (const p of POIS) {
         this.meshes.setOpened(p.id, false);
         this.meshes.setReady(p.id, true);
@@ -137,6 +144,8 @@ export class PoiUi {
       }
     }
     this.blessUntil = msg.bless > 0 ? now + msg.bless * 1000 : 0;
+    this.ringSolved = msg.ring;
+    this.meshes.setRing(msg.ring);
   }
 
   /** 採取・採掘・釣りが始まった（始まらなかった） */
@@ -176,6 +185,12 @@ export class PoiUi {
     }
     const parts = msg.items.map((i) => `${ITEM_NAMES[i.item]} ×${i.count}`);
     if (msg.gold > 0) parts.push(`${msg.gold} G`);
+    if (msg.ring) {
+      if (msg.ring.state === "progress") this.notify(`石柱が青白く光った（${msg.ring.count}/${RING_ORDER_LENGTH}）`, true);
+      else if (msg.ring.state === "wrong") this.notify("石柱の光が消えた… 順番が違ったようだ。最初から", true);
+      else this.notify("ゴゴゴ…… 環の真ん中の蓋がずれ、地下への階段が現れた！", true);
+      return;
+    }
     if (msg.kind === "sight" && msg.mp !== undefined) this.notify("精霊の泉の水を飲んだ：MP が回復した", true);
     else if (msg.kind === "sight") this.notify("女神の加護：攻撃力アップ、受けるダメージ減", true);
     else if (msg.kind === "chest") this.notify(`宝箱：${parts.join("、") || "空だった"}`, true);
@@ -214,6 +229,11 @@ export class PoiUi {
       this.shop.open("rest");
       return;
     }
+    // 石碑は読むだけ（server は関係しない）
+    if (poi.look === "tablet") {
+      this.notify(RING_TABLET_TEXT, true);
+      return;
+    }
     this.active = poi;
     this.phase = "waiting";
     this.onUse(poi.id);
@@ -228,11 +248,11 @@ export class PoiUi {
 
   private updatePrompt(now: number): void {
     const poi = this.here;
-    const show = !!poi && this.phase === "idle" && !(poi.kind === "chest" && this.opened.has(poi.id));
+    const show = !!poi && this.phase === "idle" && !(poi.kind === "chest" && (this.opened.has(poi.id) || (poi.lock === "ring" && !this.ringSolved)));
     this.prompt.hidden = !show;
     if (!show || !poi) return;
     const left = Math.ceil(((this.readyAt.get(poi.id) ?? 0) - now) / 1000);
-    const action = poi.look === "rest" ? "店を開く" : poi.look === "spring" ? "水を飲む" : poi.look === "altar" ? "祭壇に触れる" : ACTION[poi.kind];
+    const action = poi.look === "rest" ? "店を開く" : poi.look === "spring" ? "水を飲む" : poi.look === "altar" ? "祭壇に触れる" : poi.look === "pillar" ? "石柱に触れる" : poi.look === "tablet" ? "石碑を読む" : ACTION[poi.kind];
     this.prompt.disabled = left > 0;
     const label = left > 0 ? `${poi.name}（あと${left}秒）` : `${action}：${poi.name}`;
     this.prompt.textContent = this.touch ? label : `[F] ${label}`;

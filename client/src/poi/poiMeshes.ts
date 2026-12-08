@@ -5,6 +5,7 @@ import { POIS, type ItemId, type PoiDef, type SightLook } from "@mmorpg/shared";
 import type { Terrain } from "../terrain/terrain";
 import { buildForestSight } from "../forest/forestSights";
 import { buildSanctuarySight } from "../sanctuary/sanctuarySights";
+import { RingVault, buildPlainsSight } from "./plainsSights";
 import { FAIRY_RING_LOOK } from "../lake/lakeConfig";
 import { Parts } from "../town/parts";
 
@@ -22,6 +23,7 @@ const ITEM_COLOR: Partial<Record<ItemId, string>> = {
 function buildSight(look: SightLook, p: Parts, glow: Parts): void {
   if (buildForestSight(look, p, glow)) return;
   if (buildSanctuarySight(look, p, glow)) return;
+  if (buildPlainsSight(look, p, glow)) return;
   switch (look) {
     case "wreck":
       p.box("#5A4030", 9, 2.2, 3.2, 0, 1.4, 0, 0.5, 0.25);
@@ -186,6 +188,9 @@ function buildGlow(poi: PoiDef, glow: Parts): void {
 export class PoiMeshes {
   private resources = new Map<string, Mesh[]>();
   private lids = new Map<string, Mesh>();
+  /** 石の環を解くまで見えない宝箱（地下の小部屋）の、宝箱の体とふた */
+  private locked: Mesh[] = [];
+  private vault: RingVault | null = null;
 
   constructor(scene: Scene, terrain: Terrain) {
     for (const poi of POIS) {
@@ -201,7 +206,8 @@ export class PoiMeshes {
       if (poi.kind === "sight") buildSight(poi.look!, fixed, glow);
       else buildFixed(poi, fixed);
       buildGlow(poi, glow);
-      if (fixed.count > 0) place(fixed.build(`poi-${poi.id}`));
+      const body = fixed.count > 0 ? place(fixed.build(`poi-${poi.id}`)) : null;
+      if (poi.look === "ring") this.vault = new RingVault(scene, poi.x, y, poi.z);
       if (glow.count > 0) place(glow.build(`poi-glow-${poi.id}`, 0.7));
       if (poi.kind === "gather" || poi.kind === "mine") {
         const res = new Parts(scene);
@@ -217,8 +223,15 @@ export class PoiMeshes {
         m.position.set(poi.x, y + 1.05, poi.z);
         m.isPickable = false;
         this.lids.set(poi.id, m);
+        if (poi.lock && body) this.locked.push(body, m);
       }
     }
+  }
+
+  /** 石の環を解いたか。解くまでは、環の真ん中は蓋が閉じていて、地下の宝箱は見えない */
+  setRing(solved: boolean): void {
+    this.vault?.setOpen(solved);
+    for (const m of this.locked) m.setEnabled(solved);
   }
 
   /** 採れる状態か（採ったあとの待ち時間のあいだは false）。採れないあいだは、採れるものを隠す */

@@ -2,7 +2,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { HEIGHTMAP_CELL_M, HEIGHTMAP_SIZE, bridgeDeckHeight, colToWorld, inBarrier, inCapitalObstacle, isWalkable, rowToWorld, standHeight, suspensionDeckHeight } from "@mmorpg/shared";
+import { HEIGHTMAP_CELL_M, HEIGHTMAP_SIZE, bridgeDeckHeight, colToWorld, inBarrier, inCapitalObstacle, isWalkable, rowToWorld, standHeight, suspensionDeckHeight, towerDeckHeight } from "@mmorpg/shared";
 import type { Ground } from "../ground";
 import { CAMERA, TERRAIN } from "../sceneConfig";
 import { buildChunkData } from "./chunkMesh";
@@ -60,10 +60,10 @@ export class Terrain implements Ground {
     createRivers(scene, heights);
   }
 
-  /** キャラが立つ高さ（足元、m）。橋（吊り橋も）の上では橋の板の高さ */
+  /** キャラが立つ高さ（足元、m）。橋（吊り橋も）の上では橋の板の高さ、見張り塔の坂・頂上では坂の高さ */
   standHeight(x: number, z: number): number {
     const ground = standHeight(this.heights, x, z);
-    const deck = bridgeDeckHeight(this.heights, x, z) ?? suspensionDeckHeight(this.heights, x, z);
+    const deck = bridgeDeckHeight(this.heights, x, z) ?? suspensionDeckHeight(this.heights, x, z) ?? towerDeckHeight(this.heights, x, z);
     return deck === null ? ground : Math.max(ground, deck);
   }
 

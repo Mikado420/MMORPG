@@ -38,6 +38,11 @@ export function inTowerCore(x: number, z: number): boolean {
   return Math.hypot(x - TOWER.x, z - TOWER.z) < TOWER_CORE_RADIUS;
 }
 
+/** 坂の登り口から phi（ラジアン）進んだ所の、地面からの高さ（m）。足場の手前で頂上の高さになり、足場の角度のあいだは平ら（段差を作らない） */
+export function towerRampRise(phi: number): number {
+  return TOWER_HEIGHT * Math.max(0, Math.min(1, phi / RISE_SWEEP));
+}
+
 /** 坂か頂上の足場の上なら、足元の高さ（m）。そうでなければ null（client が、立つ高さに使う） */
 export function towerDeckHeight(data: Float32Array, x: number, z: number): number | null {
   const dx = x - TOWER.x;
@@ -49,9 +54,7 @@ export function towerDeckHeight(data: Float32Array, x: number, z: number): numbe
   if (r < TOWER_RAMP_INNER || r > TOWER_RAMP_OUTER) return null;
   const turn = Math.PI * 2;
   const phi = (((Math.atan2(dz, dx) - TOWER_RAMP_START) % turn) + turn) % turn;
-  if (phi > TOWER_RAMP_SWEEP) return null;
-  // 足場の手前で頂上の高さになり、足場の角度のあいだは平ら（段差を作らない）
-  return base + TOWER_HEIGHT * Math.min(1, phi / RISE_SWEEP);
+  return phi > TOWER_RAMP_SWEEP ? null : base + towerRampRise(phi);
 }
 
 // ---- 古い石の環 ----
