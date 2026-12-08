@@ -1,8 +1,10 @@
 // 職業ごとの攻撃・スキルの切り替え（client の予測と server で同じものを使う）。
-// 剣士は shared/skills.ts と combat.ts、魔道士は shared/mage.ts
+// 剣士は shared/skills.ts と combat.ts、魔道士は shared/mage.ts、聖職者は shared/cleric.ts
 
 import { tryStartAttack, type CombatTarget } from "./combat.js";
 import { ARROW_COOLDOWN, ATTACK_COOLDOWN, MAGIC_BOLT_COOLDOWN } from "./constants.js";
+import { CLERIC_SKILL_DEFS, tryStartClericAttack, tryStartClericSkill } from "./cleric.js";
+import { SONIC_COOLDOWN } from "./clericConstants.js";
 import { HUNTER_SKILL_DEFS, tryStartHunterAttack, tryStartHunterSkill } from "./hunter.js";
 import { isMeleeJob, MELEE_ATTACK_DEFS, MELEE_SKILL_DEFS, tryStartMeleeAttack, tryStartMeleeSkill } from "./melee.js";
 import { tryStartMageAttack, tryStartMageSkill, MAGE_SKILL_DEFS } from "./mage.js";
@@ -27,6 +29,7 @@ export function skillInfo(job: JobId, skill: SkillId): SkillInfo {
     return { name: d.name, mpCost: d.mpCost, cooldown: d.cooldown };
   }
   if (job === "hunter") return HUNTER_SKILL_DEFS[skill];
+  if (job === "cleric") return CLERIC_SKILL_DEFS[skill];
   if (job === "mage") return { name: MAGE_SKILL_NAMES[skill], ...MAGE_SKILL_DEFS[skill] };
   const def = SKILL_DEFS[skill];
   return { name: SWORDSMAN_SKILL_NAMES[skill], mpCost: def.mpCost, cooldown: def.cooldown };
@@ -36,6 +39,7 @@ export function skillInfo(job: JobId, skill: SkillId): SkillInfo {
 export function attackCooldown(job: JobId): number {
   if (isMeleeJob(job)) return MELEE_ATTACK_DEFS[job].cooldown;
   if (job === "hunter") return ARROW_COOLDOWN;
+  if (job === "cleric") return SONIC_COOLDOWN;
   return job === "mage" ? MAGIC_BOLT_COOLDOWN : ATTACK_COOLDOWN;
 }
 
@@ -43,6 +47,7 @@ export function attackCooldown(job: JobId): number {
 export function tryStartJobAttack(job: JobId, state: MoveState, targets: Iterable<CombatTarget>): boolean {
   if (isMeleeJob(job)) return tryStartMeleeAttack(job, state, targets);
   if (job === "hunter") return tryStartHunterAttack(state, targets);
+  if (job === "cleric") return tryStartClericAttack(state, targets);
   return job === "mage" ? tryStartMageAttack(state, targets) : tryStartAttack(state, targets);
 }
 
@@ -56,5 +61,6 @@ export function tryStartJobSkill(
 ): boolean {
   if (isMeleeJob(job)) return tryStartMeleeSkill(job, state, skill, targets, walkable);
   if (job === "hunter") return tryStartHunterSkill(state, skill, targets, walkable);
+  if (job === "cleric") return tryStartClericSkill(state, skill);
   return job === "mage" ? tryStartMageSkill(state, skill, targets, walkable) : tryStartSkill(state, skill, targets, walkable);
 }

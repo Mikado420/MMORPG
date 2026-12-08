@@ -29,11 +29,12 @@ import {
   PLAYER_RADIUS,
   WORLD_HALF_SIZE,
 } from "./constants.js";
+import { SONIC_POWER, SONIC_RADIUS, SONIC_RANGE, SONIC_SPEED } from "./clericConstants.js";
 import type { Element } from "./combat.js";
 import type { MoveState, WalkableFn } from "./movement.js";
 
 /** 飛んでいく魔法の種類 */
-export type ShotKind = "bolt" | "fireball" | "arrow" | "rapid" | "backstep";
+export type ShotKind = "bolt" | "fireball" | "arrow" | "rapid" | "backstep" | "sonic";
 
 /** 魔法の弾1種類ぶんの決まり */
 export interface ShotDef {
@@ -54,6 +55,8 @@ export const SHOT_DEFS: Record<ShotKind, ShotDef> = {
   bolt: { power: MAGIC_BOLT_POWER, element: "none", speed: MAGIC_BOLT_SPEED, range: MAGIC_BOLT_RANGE, radius: MAGIC_BOLT_RADIUS, blast: 0, magic: true },
   arrow: { power: ARROW_POWER, element: "none", speed: ARROW_SPEED, range: ARROW_RANGE, radius: ARROW_RADIUS, blast: 0, magic: false },
   rapid: { power: RAPID_POWER, element: "none", speed: ARROW_SPEED, range: ARROW_RANGE, radius: ARROW_RADIUS, blast: 0, magic: false },
+  // 聖職者の音撃（無属性。魔法ではない音の弾）
+  sonic: { power: SONIC_POWER, element: "none", speed: SONIC_SPEED, range: SONIC_RANGE, radius: SONIC_RADIUS, blast: 0, magic: false },
   backstep: { power: BACKSTEP_POWER, element: "none", speed: ARROW_SPEED, range: ARROW_RANGE, radius: ARROW_RADIUS, blast: 0, magic: false },
   fireball: {
     power: FIREBALL_POWER,

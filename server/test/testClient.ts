@@ -263,6 +263,12 @@ export class TestClient {
     this.sendRaw({ type: "input", inputs: [{ seq, mx, mz, dodge: false, attack: true }] });
   }
 
+  /** 1回だけスキルを使う（1 か 2） */
+  skill(skill: 1 | 2): void {
+    const seq = this.see(this.id)!.lastSeq + 1;
+    this.sendRaw({ type: "input", inputs: [{ seq, mx: 0, mz: 0, dodge: false, skill }] });
+  }
+
   async close(): Promise<void> {
     this.ws.close();
     await waitFor(() => this.closed);

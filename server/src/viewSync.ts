@@ -40,6 +40,7 @@ export function publicView(p: PlayerSnapshot): PlayerPatch {
     skillCount: p.skillCount,
     lastSkill: p.lastSkill,
     poison: p.poison ?? 0,
+    march: p.march ?? 0,
   };
 }
 

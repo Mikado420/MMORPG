@@ -14,6 +14,8 @@ export * from "./combat.js";
 export * from "./skills.js";
 export * from "./mage.js";
 export * from "./hunter.js";
+export * from "./clericConstants.js";
+export * from "./cleric.js";
 export * from "./melee.js";
 export * from "./jobs.js";
 export * from "./jobSkills.js";

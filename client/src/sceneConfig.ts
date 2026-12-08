@@ -134,6 +134,8 @@ export const MAGIC_FX = {
   arrow: { color: "#F2E2B0", size: 0.22, height: 1.2, stretch: 8 },
   rapid: { color: "#F2E2B0", size: 0.22, height: 1.2, stretch: 8 },
   backstep: { color: "#BFE8A0", size: 0.22, height: 1.2, stretch: 8 },
+  /** 聖職者の音撃（淡い金色の音の弾） */
+  sonic: { color: "#FFE58A", size: 0.5, height: 1.1, glow: "#FFF6C8" },
   /** 弾が当たった・飛びきったときの光が出ている時間（秒） */
   burstSec: 0.35,
   /** 瞬間移動の光の柱が出ている時間（秒）・太さ・高さ（m） */

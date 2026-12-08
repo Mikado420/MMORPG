@@ -15,6 +15,7 @@ import {
   SWORDSMAN_MAX_MP,
   WORLD_HALF_SIZE,
 } from "./constants.js";
+import { CLERIC_PLAY_SPEED_MULT } from "./clericConstants.js";
 
 /** 地面の上の向き（x：東、z：北。y は使わない） */
 export interface Vec2 {
@@ -69,6 +70,8 @@ export interface MoveState {
   slowLeft: number;
   /** 蔦に拘束されている残り時間（秒。森の守護獣）。0 なら動ける。拘束中は歩く・回避・攻撃・スキルができない。減らすのは server */
   holdLeft: number;
+  /** 聖職者の演奏の残り時間（秒）。0 なら演奏していない。演奏中、歩く・ダッシュの速さは CLERIC_PLAY_SPEED_MULT 倍 */
+  playLeft: number;
 }
 
 /** 移動の計算1回ぶんの入力 */
@@ -103,6 +106,7 @@ export function createMoveState(x = 0, z = 0, mp = SWORDSMAN_MAX_MP): MoveState 
     autoAim: true,
     slowLeft: 0,
     holdLeft: 0,
+    playLeft: 0,
   };
 }
 
@@ -117,7 +121,12 @@ export function cancelDash(state: Pick<MoveState, "dashTime">): void {
 }
 
 export function copyMoveState(
-  from: Omit<MoveState, "autoAim" | "slowLeft" | "holdLeft"> & { autoAim?: boolean; slowLeft?: number; holdLeft?: number },
+  from: Omit<MoveState, "autoAim" | "slowLeft" | "holdLeft" | "playLeft"> & {
+    autoAim?: boolean;
+    slowLeft?: number;
+    holdLeft?: number;
+    playLeft?: number;
+  },
   to: MoveState,
 ): void {
   to.x = from.x;
@@ -136,6 +145,7 @@ export function copyMoveState(
   if (from.autoAim !== undefined) to.autoAim = from.autoAim;
   to.slowLeft = from.slowLeft ?? 0;
   to.holdLeft = from.holdLeft ?? 0;
+  to.playLeft = from.playLeft ?? 0;
 }
 
 /**
@@ -171,6 +181,7 @@ export function stepMovement(state: MoveState, input: MoveInput, dt: number, wal
   state.slashCooldownLeft = Math.max(0, state.slashCooldownLeft - dt);
   state.thrustCooldownLeft = Math.max(0, state.thrustCooldownLeft - dt);
   state.slowLeft = Math.max(0, state.slowLeft - dt);
+  state.playLeft = Math.max(0, state.playLeft - dt);
   // 蔦に拘束されているあいだは、その場から動けない（回避もできない）。残り時間は server が減らす（client は届いた値を使う）
   if (state.holdLeft > 0) {
     state.speed = 0;
@@ -227,7 +238,8 @@ function stepWalk(state: MoveState, input: MoveInput, dt: number, walkable?: Wal
   }
   const dashing = isDashing(state);
   // 声で動きが遅くなっているあいだは、歩きもダッシュも遅い（加速はふつうなので、今の速さが目標より速ければ速やかに落ちる）
-  const slow = state.slowLeft > 0 ? SLOW_SPEED_MULT : 1;
+  // 聖職者の演奏中も、ゆっくり動ける
+  const slow = (state.slowLeft > 0 ? SLOW_SPEED_MULT : 1) * (state.playLeft > 0 ? CLERIC_PLAY_SPEED_MULT : 1);
   const target = (dashing ? PLAYER_DASH_SPEED : PLAYER_WALK_SPEED * tilt) * slow;
   const ramp = PLAYER_WALK_SPEED / MOVE_RAMP_TIME;
   const rate = target > state.speed && dashing ? DASH_ACCEL : ramp;

@@ -2,6 +2,7 @@ import {
   BLESS_ATTACK_MULT,
   BLESS_DAMAGE_TAKEN_MULT,
   enemyGold,
+  MARCH_ATTACK_MULT,
   MELEE_ATTACK_DEFS,
   MELEE_SKILL_DEFS,
   SHOT_DEFS,
@@ -28,6 +29,7 @@ import {
   type SkillId,
   type WalkableFn,
 } from "@mmorpg/shared";
+import { playSupport } from "./clericSupport.js";
 import type { Drops } from "./drops.js";
 import type { Enemies, EnemySim } from "./enemies.js";
 import { actOf } from "./enemyAi.js";
@@ -145,6 +147,11 @@ export class PlayerCombat {
       if (skill === 1) this.launch(id, sim, "fireball");
       return;
     }
+    if (job === "cleric") {
+      // 演奏：自分と周りの人を回復する・攻撃力を上げる
+      playSupport(id, sim, skill, this.players, this.hits);
+      return;
+    }
     if (job === "hunter") {
       if (skill === 1) {
         // 速射：1本目はすぐ、残りは tickSlash が間をあけて撃つ
@@ -169,8 +176,8 @@ export class PlayerCombat {
     const job = sim.progress.job;
     if (!tryStartJobAttack(job, sim.move, this.enemies.alive())) return;
     sim.attackCount++;
-    if (job === "mage" || job === "hunter") {
-      this.launch(id, sim, job === "mage" ? "bolt" : "arrow");
+    if (job === "mage" || job === "hunter" || job === "cleric") {
+      this.launch(id, sim, job === "mage" ? "bolt" : job === "hunter" ? "arrow" : "sonic");
       return;
     }
     if (isMeleeJob(job)) {
@@ -264,7 +271,7 @@ export class PlayerCombat {
    * 弱点（遺跡の番人の背中）が出ているときに背中側から当てると、ダメージが増える
    */
   private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element = "none", magic = false): void {
-    const bless = sim.blessLeft > 0 ? BLESS_ATTACK_MULT : 1;
+    const bless = (sim.blessLeft > 0 ? BLESS_ATTACK_MULT : 1) * (sim.marchLeft > 0 ? MARCH_ATTACK_MULT : 1);
     const weak = isWeakPointHit(enemy.def, actOf(enemy), enemy.facing, enemy.x, enemy.z, sim.move.x, sim.move.z);
     let damage = calcDamage(sim.stats.attack * power * bless, element, enemy.stats);
     // 魔晶スライム：魔法は跳ね返す（敵にはダメージなし）。物理には弱い

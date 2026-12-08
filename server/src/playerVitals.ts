@@ -41,6 +41,7 @@ export function respawn(sim: PlayerSim, x: number, z: number): void {
   sim.slashHitsLeft = 0;
   sim.poisonLeft = 0;
   sim.poisonTimer = 0;
+  sim.marchLeft = 0;
 }
 
 /** 生きているときの1回ぶんの計算。戦っていないあいだだけ、HP と MP が回復する（毒のあいだは HP は回復しない） */

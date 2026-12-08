@@ -90,6 +90,7 @@ export abstract class RoomSim extends RoomSimBase {
     }
     for (const [id, sim] of this.players) {
       if (sim.blessLeft > 0) sim.blessLeft = Math.max(0, sim.blessLeft - dt);
+      if (sim.marchLeft > 0) sim.marchLeft = Math.max(0, sim.marchLeft - dt);
       if (sim.hp <= 0) {
         // 倒れている間は入力を受け付けず、復活の時間が来たら出現位置で立ち上がる
         if (sim.queue.length > 0) sim.lastSeq = sim.queue[sim.queue.length - 1]!.seq;
