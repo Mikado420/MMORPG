@@ -31,6 +31,7 @@ import { createLandmarks } from "./landmarks";
 import { Ambience } from "./hills/ambience";
 import { WorldLighting } from "./lighting/worldLighting";
 import { createCaveEntrance } from "./hills/caveEntrance";
+import { createPlainsCaveEntrance } from "./poi/plainsCaveEntrance";
 import { moveToRoom } from "./net/roomUrl";
 import { PoiMeshes } from "./poi/poiMeshes";
 import { PoiUi } from "./poi/poiUi";
@@ -95,6 +96,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     ...forest.labels,
     ...gorge.labels,
     ...createCaveEntrance(scene, terrain),
+    ...createPlainsCaveEntrance(scene, terrain),
     ...createRootEntrance(scene, terrain),
   ];
   createHarbor(scene, terrain);
@@ -119,6 +121,9 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   // 聖域の祭壇：触れると、守護獣の戦いの場（入った人たちだけの空間）へ
   const altar = DUNGEON_ENTRANCES.d4;
   const altarGate = new GatePrompt("守護獣の祭壇に触れる", "祭壇に触れる");
+  // 草原の小さな洞穴の入口
+  const plains = DUNGEON_ENTRANCES.d5;
+  const plainsGate = new GatePrompt("洞穴に入る", "洞穴に入る");
   // 王都の港の船頭：守護獣を倒した記録があると、第2大陸への航路の話をする
   let bosses: readonly DungeonId[] = [];
   npcs.linesFor = (def) =>
@@ -155,6 +160,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       if (Math.hypot(player.x - ferry.x, player.z - ferry.z) > ferry.enterRange) ferryOffered = false;
       ferryGate.update(online && ferryOffered);
       altarGate.update(online && Math.hypot(player.x - altar.x, player.z - altar.z) <= altar.enterRange);
+      plainsGate.update(online && Math.hypot(player.x - plains.x, player.z - plains.z) <= plains.enterRange);
       hills.windmills.update(dt);
       dayBadge.update();
       const night = nightAmount();
@@ -224,13 +230,14 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       ferryGate.onUse = () => net.enterCave((entering = "d2"));
       rootGate.onUse = () => net.enterCave((entering = "d3"));
       altarGate.onUse = () => net.enterCave((entering = "d4"));
+      plainsGate.onUse = () => net.enterCave((entering = "d5"));
       net.onCaveEnter = (r) => {
         if (r.ok) {
           notices.show(ENTERING[entering], true);
           moveToRoom(r.cave);
           return;
         }
-        for (const g of [gate, ferryGate, rootGate, altarGate]) g.setBusy(false);
+        for (const g of [gate, ferryGate, rootGate, altarGate, plainsGate]) g.setBusy(false);
         notices.show(ENTER_FAIL[r.reason] ?? "入れませんでした");
       };
     },
@@ -254,7 +261,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       poiUi.setOnline(online);
       if (!online) shards.reset();
       if (status === "moving") return;
-      for (const g of [gate, ferryGate, rootGate, altarGate]) g.setBusy(false);
+      for (const g of [gate, ferryGate, rootGate, altarGate, plainsGate]) g.setBusy(false);
       if (!online) {
         npcs.enhance.hide();
         npcs.craft.hide();
