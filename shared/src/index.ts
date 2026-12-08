@@ -13,6 +13,7 @@ export * from "./walkable.js";
 export * from "./combat.js";
 export * from "./skills.js";
 export * from "./mage.js";
+export * from "./melee.js";
 export * from "./jobs.js";
 export * from "./jobSkills.js";
 export * from "./items.js";

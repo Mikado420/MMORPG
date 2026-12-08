@@ -2,6 +2,8 @@ import {
   BLESS_ATTACK_MULT,
   BLESS_DAMAGE_TAKEN_MULT,
   enemyGold,
+  MELEE_ATTACK_DEFS,
+  MELEE_SKILL_DEFS,
   SHOT_DEFS,
   SKILL_DEFS,
   SLASH_HITS,
@@ -11,11 +13,13 @@ import {
   enemyExp,
   inBlast,
   isInAttackFan,
+  isMeleeJob,
   isWeakPointHit,
   launchShot,
   tryStartJobAttack,
   tryStartJobSkill,
   type Element,
+  type FanDef,
   type HitEvent,
   type ShotKind,
   type ShotState,
@@ -84,7 +88,34 @@ export class PlayerCombat {
     if (sim.slashTimer > 0) return;
     sim.slashHitsLeft--;
     sim.slashTimer += SLASH_HIT_INTERVAL;
+    if (isMeleeJob(sim.progress.job)) {
+      const job = sim.progress.job;
+      this.fanHit(id, sim, sim.slashAttack ? MELEE_ATTACK_DEFS[job] : MELEE_SKILL_DEFS[job][sim.lastSkill].fan);
+      return;
+    }
     this.skillHit(id, sim, 1);
+  }
+
+  /** 剣闘士・盗賊の攻撃：扇形に1回斬る。残りの回数があれば、時間が来たら tickSlash が斬る */
+  private meleeStart(id: string, sim: PlayerSim, def: FanDef, attack: boolean): void {
+    this.fanHit(id, sim, def);
+    sim.slashAttack = attack;
+    sim.slashHitsLeft = def.hits - 1;
+    sim.slashTimer = def.hitInterval;
+  }
+
+  private fanHit(id: string, sim: PlayerSim, def: FanDef): void {
+    const { x, z, facing } = sim.move;
+    for (const enemy of [...this.enemies.alive()]) {
+      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power);
+    }
+  }
+
+  /** 跳躍斬り：着地点の周りの敵すべてに当てる */
+  private leapHit(id: string, sim: PlayerSim, power: number, radius: number): void {
+    for (const enemy of inBlast(sim.move.x, sim.move.z, radius, [...this.enemies.alive()])) {
+      if (enemy.hp > 0) this.hitEnemy(id, sim, enemy, power);
+    }
   }
 
   /**
@@ -96,10 +127,17 @@ export class PlayerCombat {
     if (!tryStartJobSkill(job, sim.move, skill, this.enemies.alive(), this.walkable)) return;
     sim.skillCount++;
     sim.lastSkill = skill;
+    if (isMeleeJob(job)) {
+      const def = MELEE_SKILL_DEFS[job][skill];
+      if (def.kind === "fan") this.meleeStart(id, sim, def.fan, false);
+      else if (def.kind === "leap") this.leapHit(id, sim, def.fan.power, def.radius);
+      return;
+    }
     if (job === "mage") {
       if (skill === 1) this.launch(id, sim, "fireball");
       return;
     }
+    sim.slashAttack = false;
     this.skillHit(id, sim, skill);
     if (skill === 1) {
       sim.slashHitsLeft = SLASH_HITS - 1;
@@ -114,6 +152,10 @@ export class PlayerCombat {
     sim.attackCount++;
     if (job === "mage") {
       this.launch(id, sim, "bolt");
+      return;
+    }
+    if (isMeleeJob(job)) {
+      this.meleeStart(id, sim, MELEE_ATTACK_DEFS[job], true);
       return;
     }
     const { x, z, facing } = sim.move;

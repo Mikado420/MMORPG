@@ -343,3 +343,44 @@ export const PLAYER_NAME_PREFIX = "冒険者";
 /** 装備の品質（★）の最大と、強化の段階の最大（B4・B5 で使う。仮の値） */
 export const EQUIP_MAX_QUALITY = 5;
 export const EQUIP_MAX_PLUS = 10;
+
+// --- 剣闘士（大剣）と盗賊（双剣）の攻撃・スキル（仮の値。当たりとダメージは server が決める） ---
+
+/** 剣闘士の通常攻撃：遅く重い横振り（待ち時間・攻撃力の倍率・届く距離 m・扇形の広さ 度） */
+export const GLADIATOR_ATTACK_COOLDOWN = 1;
+export const GLADIATOR_ATTACK_POWER = 2.2;
+export const GLADIATOR_ATTACK_RANGE = 3;
+export const GLADIATOR_ATTACK_ARC_DEG = 150;
+/** 薙ぎ払い：前方の広い範囲を大きく薙ぐ */
+export const SWEEP_MP_COST = 6;
+export const SWEEP_COOLDOWN = 4;
+export const SWEEP_POWER = 1.5;
+export const SWEEP_RANGE = 4;
+export const SWEEP_ARC_DEG = 200;
+/** 跳躍斬り：前へ跳び（壁の手前で止まる）、着地点の周り LEAP_RADIUS（m）に当てる */
+export const LEAP_MP_COST = 8;
+export const LEAP_COOLDOWN = 6;
+export const LEAP_POWER = 1.6;
+export const LEAP_DISTANCE = 6;
+export const LEAP_RADIUS = 3.5;
+
+/** 盗賊の通常攻撃：速い2連撃（1撃ごとの攻撃力の倍率。2撃目までの時間 秒） */
+export const THIEF_ATTACK_COOLDOWN = 0.45;
+export const THIEF_ATTACK_POWER = 0.5;
+export const THIEF_ATTACK_HITS = 2;
+export const THIEF_ATTACK_HIT_INTERVAL = 0.12;
+export const THIEF_ATTACK_RANGE = 2.5;
+export const THIEF_ATTACK_ARC_DEG = 120;
+/** 連斬：短い間に3回斬る */
+export const FLURRY_MP_COST = 5;
+export const FLURRY_COOLDOWN = 3;
+export const FLURRY_POWER = 0.7;
+export const FLURRY_HITS = 3;
+export const FLURRY_HIT_INTERVAL = 0.12;
+export const FLURRY_RANGE = 2.8;
+export const FLURRY_ARC_DEG = 120;
+/** 回り込み：近くの敵の背後（敵の体の外から GAP m）へ移る。探す距離 RANGE（m） */
+export const FLANK_MP_COST = 4;
+export const FLANK_COOLDOWN = 4;
+export const FLANK_RANGE = 8;
+export const FLANK_GAP = 0.8;

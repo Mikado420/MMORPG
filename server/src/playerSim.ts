@@ -43,6 +43,8 @@ export interface PlayerSim {
   /** 斬り払いの、まだ斬っていない回数と、次に斬るまでの残り時間（秒） */
   slashHitsLeft: number;
   slashTimer: number;
+  /** 残りの斬りが、通常攻撃のもの（剣闘士・盗賊）なら true。スキルのものなら false */
+  slashAttack: boolean;
   /** 女神像の祈りの強化の残り時間（秒）。0 なら強化なし（保存しない） */
   blessLeft: number;
   /** 毒の残り時間（秒）と、次に HP が減るまでの時間（秒）。0 なら毒ではない（保存しない） */
@@ -76,6 +78,7 @@ export function createPlayerSim(x: number, z: number, progress = new PlayerProgr
     lastSkill: 1,
     slashHitsLeft: 0,
     slashTimer: 0,
+    slashAttack: false,
     blessLeft: 0,
     poisonLeft: 0,
     poisonTimer: 0,

@@ -3,6 +3,7 @@
 
 import { tryStartAttack, type CombatTarget } from "./combat.js";
 import { ATTACK_COOLDOWN, MAGIC_BOLT_COOLDOWN } from "./constants.js";
+import { isMeleeJob, MELEE_ATTACK_DEFS, MELEE_SKILL_DEFS, tryStartMeleeAttack, tryStartMeleeSkill } from "./melee.js";
 import { tryStartMageAttack, tryStartMageSkill, MAGE_SKILL_DEFS } from "./mage.js";
 import type { MoveState, WalkableFn } from "./movement.js";
 import type { JobId } from "./save.js";
@@ -20,6 +21,10 @@ const MAGE_SKILL_NAMES: Record<SkillId, string> = { 1: "火球", 2: "瞬間移�
 
 /** その職業の、スキルの名前・MP の消費・待ち時間 */
 export function skillInfo(job: JobId, skill: SkillId): SkillInfo {
+  if (isMeleeJob(job)) {
+    const d = MELEE_SKILL_DEFS[job][skill];
+    return { name: d.name, mpCost: d.mpCost, cooldown: d.cooldown };
+  }
   if (job === "mage") return { name: MAGE_SKILL_NAMES[skill], ...MAGE_SKILL_DEFS[skill] };
   const def = SKILL_DEFS[skill];
   return { name: SWORDSMAN_SKILL_NAMES[skill], mpCost: def.mpCost, cooldown: def.cooldown };
@@ -27,11 +32,13 @@ export function skillInfo(job: JobId, skill: SkillId): SkillInfo {
 
 /** 通常攻撃の待ち時間（秒） */
 export function attackCooldown(job: JobId): number {
+  if (isMeleeJob(job)) return MELEE_ATTACK_DEFS[job].cooldown;
   return job === "mage" ? MAGIC_BOLT_COOLDOWN : ATTACK_COOLDOWN;
 }
 
 /** 通常攻撃を始められるなら始める（始められたら true） */
 export function tryStartJobAttack(job: JobId, state: MoveState, targets: Iterable<CombatTarget>): boolean {
+  if (isMeleeJob(job)) return tryStartMeleeAttack(job, state, targets);
   return job === "mage" ? tryStartMageAttack(state, targets) : tryStartAttack(state, targets);
 }
 
@@ -43,5 +50,6 @@ export function tryStartJobSkill(
   targets: Iterable<CombatTarget>,
   walkable?: WalkableFn,
 ): boolean {
+  if (isMeleeJob(job)) return tryStartMeleeSkill(job, state, skill, targets, walkable);
   return job === "mage" ? tryStartMageSkill(state, skill, targets, walkable) : tryStartSkill(state, skill, targets, walkable);
 }
