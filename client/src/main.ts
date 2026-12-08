@@ -150,13 +150,17 @@ skillTree.onUp = (id) => net.skillUp(id);
 skillTree.onSlot = (slot, id) => net.skillSlot(slot, id);
 net.onSkillResult = (r) => skillTree.showResult(r);
 inventory.equipment.onUnequip = (slot) => net.unequip(slot);
-net.onNames = () => inventory.setName(net.selfName, net.online);
+net.onNames = () => {
+  inventory.setName(net.selfName, net.online);
+  hud.setName(net.selfName);
+};
 inventory.onRename = (name) => net.rename(name);
 inventory.transfer.onIssue = () => net.issueTransfer();
 net.onTransferCode = (msg) => inventory.transfer.set(msg);
 mode.attach(net, notices);
 net.onStatusChange = (status) => {
   inventory.setName(net.selfName, status === "online");
+  hud.setName(net.selfName);
   mode.onStatus(status);
   if (status !== "online") {
     lastGold = null;

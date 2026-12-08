@@ -12,7 +12,9 @@ export class Hud {
   private mpText: HTMLDivElement;
   private mpLabel = "";
   private expFill: HTMLDivElement;
-  private expText: HTMLDivElement;
+  private expEl: HTMLDivElement;
+  private nameEl: HTMLElement;
+  private jobEl: HTMLElement;
   private expLabel = "";
   private deathEl: HTMLDivElement;
   private deathLabel = "";
@@ -27,27 +29,25 @@ export class Hud {
     this.el.id = "net-status";
     document.body.appendChild(this.el);
 
-    const hp = document.createElement("div");
-    hp.id = "self-hp";
-    hp.innerHTML = `<div id="self-hp-fill"></div><div id="self-hp-text"></div>`;
-    document.body.appendChild(hp);
-    this.hpEl = hp;
-    this.hpFill = hp.querySelector<HTMLDivElement>("#self-hp-fill")!;
-    this.hpText = hp.querySelector<HTMLDivElement>("#self-hp-text")!;
-
-    const mp = document.createElement("div");
-    mp.id = "self-mp";
-    mp.innerHTML = `<div id="self-mp-fill"></div><div id="self-mp-text"></div>`;
-    document.body.appendChild(mp);
-    this.mpFill = mp.querySelector<HTMLDivElement>("#self-mp-fill")!;
-    this.mpText = mp.querySelector<HTMLDivElement>("#self-mp-text")!;
-
-    const exp = document.createElement("div");
-    exp.id = "self-exp";
-    exp.innerHTML = `<div id="self-exp-fill"></div><div id="self-exp-text"></div>`;
-    document.body.appendChild(exp);
-    this.expFill = exp.querySelector<HTMLDivElement>("#self-exp-fill")!;
-    this.expText = exp.querySelector<HTMLDivElement>("#self-exp-text")!;
+    const card = document.createElement("div");
+    card.id = "hud-card";
+    card.className = "ui-panel";
+    card.innerHTML =
+      `<div class="hud-head"><span class="hud-name ui-title"></span><span class="hud-job"></span></div>` +
+      `<div class="hud-row"><i class="hud-gem hp"></i>${bar("hp")}</div>` +
+      `<div class="hud-row"><i class="hud-gem mp"></i>${bar("mp")}</div>` +
+      `<div id="self-exp" class="ui-bar"><div id="self-exp-fill" class="ui-bar-fill"></div></div>`;
+    document.body.appendChild(card);
+    const q = <T extends HTMLElement>(sel: string): T => card.querySelector<T>(sel)!;
+    this.nameEl = q(".hud-name");
+    this.jobEl = q(".hud-job");
+    this.hpEl = q("#self-hp");
+    this.hpFill = q("#self-hp-fill");
+    this.hpText = q("#self-hp-text");
+    this.mpFill = q("#self-mp-fill");
+    this.mpText = q("#self-mp-text");
+    this.expEl = q("#self-exp");
+    this.expFill = q("#self-exp-fill");
 
     this.deathEl = document.createElement("div");
     this.deathEl.id = "death-screen";
@@ -56,11 +56,13 @@ export class Hud {
 
     this.poisonEl = document.createElement("div");
     this.poisonEl.id = "poison-badge";
+    this.poisonEl.className = "ui-chip";
     this.poisonEl.hidden = true;
     document.body.appendChild(this.poisonEl);
 
     this.marchEl = document.createElement("div");
     this.marchEl.id = "march-badge";
+    this.marchEl.className = "ui-chip";
     this.marchEl.hidden = true;
     document.body.appendChild(this.marchEl);
   }
@@ -102,7 +104,7 @@ export class Hud {
 
   /** 自分の HP のバー */
   showHp(hp: number, maxHp: number): void {
-    const text = `HP ${hp} / ${maxHp}`;
+    const text = `${hp} / ${maxHp}`;
     if (text === this.hpLabel) return;
     this.hpLabel = text;
     this.hpText.textContent = text;
@@ -112,20 +114,27 @@ export class Hud {
   /** 自分の MP のバー */
   showMp(mp: number, maxMp: number): void {
     const now = Math.floor(mp);
-    const text = `MP ${now} / ${maxMp}`;
+    const text = `${now} / ${maxMp}`;
     if (text === this.mpLabel) return;
     this.mpLabel = text;
     this.mpText.textContent = text;
     this.mpFill.style.width = `${(100 * Math.max(0, mp)) / maxMp}%`;
   }
 
+  /** 自分の名前（空ならオフライン） */
+  setName(name: string): void {
+    this.nameEl.textContent = name || "冒険者";
+  }
+
   /** 自分の職業と、そのレベルと経験値のバー */
   showLevel(jobName: string, level: number, exp: number): void {
     const need = expToNext(level);
-    const text = level >= MAX_LEVEL ? `${jobName} Lv ${level}（最大）` : `${jobName} Lv ${level}　EXP ${exp} / ${need}`;
-    if (text === this.expLabel) return;
-    this.expLabel = text;
-    this.expText.textContent = text;
+    const text = level >= MAX_LEVEL ? `${jobName} ・ Lv ${level}（最大）` : `${jobName} ・ Lv ${level}`;
+    const key = `${text}/${exp}`;
+    if (key === this.expLabel) return;
+    this.expLabel = key;
+    this.jobEl.textContent = text;
+    this.expEl.title = level >= MAX_LEVEL ? "" : `EXP ${exp} / ${need}`;
     this.expFill.style.width = need > 0 ? `${(100 * exp) / need}%` : "100%";
   }
 
@@ -134,6 +143,10 @@ export class Hud {
     this.text = text;
     this.el.textContent = text;
   }
+}
+
+function bar(kind: "hp" | "mp"): string {
+  return `<div id="self-${kind}" class="ui-bar"><div id="self-${kind}-fill" class="ui-bar-fill"></div><div id="self-${kind}-text" class="ui-bar-text"></div></div>`;
 }
 
 function label(status: NetStatus, playerCount: number): string {

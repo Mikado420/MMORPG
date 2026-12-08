@@ -18,7 +18,7 @@
   color: #fff;
   overflow: hidden;
   touch-action: none;
-  font: bold 12px system-ui, sans-serif;
+  font: bold 12px var(--ui-font);
 }
 
 .skill-btn.empty {
@@ -119,34 +119,6 @@
   line-height: 58px;
 }
 
-/* 自分のレベルと経験値 */
-#self-exp {
-  position: fixed;
-  top: 78px;
-  left: 8px;
-  width: 180px;
-  height: 14px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-  pointer-events: none;
-}
-
-#self-exp-fill {
-  height: 100%;
-  width: 0;
-  background: linear-gradient(#f3d56b, #c99a22);
-}
-
-#self-exp-text {
-  position: absolute;
-  inset: 0;
-  color: #fff;
-  font: bold 11px/14px system-ui, sans-serif;
-  text-align: center;
-  text-shadow: 0 0 2px #000;
-}
-
 /* 敵の名前（HP のバーの上） */
 .enemy-name {
   position: absolute;
@@ -155,7 +127,7 @@
   margin-bottom: 2px;
   transform: translateX(-50%);
   color: #fff;
-  font: bold 11px system-ui, sans-serif;
+  font: bold 11px var(--ui-font);
   text-shadow: 0 0 2px #000, 0 0 2px #000;
   white-space: nowrap;
 }

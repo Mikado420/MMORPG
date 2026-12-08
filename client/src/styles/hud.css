@@ -1,0 +1,130 @@
+/* 画面の左上：名前・職業・レベル、HP・MP・経験値のバー、接続の表示 */
+#hud-card {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  width: 224px;
+  padding: 6px 10px 7px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hud-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+  white-space: nowrap;
+}
+
+.hud-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--ui-fs-l);
+}
+
+.hud-job {
+  color: var(--ui-text-gold);
+  font-size: var(--ui-fs-m);
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+}
+
+.hud-gem {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transform: rotate(45deg) scale(0.78);
+  border: 1px solid var(--ui-gold-1);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+}
+
+.hud-gem.hp {
+  background: linear-gradient(135deg, var(--ui-hp-1), var(--ui-hp-2));
+}
+
+.hud-gem.mp {
+  background: linear-gradient(135deg, var(--ui-mp-1), var(--ui-mp-2));
+}
+
+#self-hp,
+#self-mp {
+  flex: 1;
+  height: 16px;
+}
+
+#self-hp-fill {
+  width: 100%;
+  background: linear-gradient(var(--ui-hp-1), var(--ui-hp-2));
+}
+
+#self-hp.poisoned #self-hp-fill {
+  background: linear-gradient(#b07ae8, #7a3ab8);
+}
+
+#self-mp-fill {
+  width: 100%;
+  background: linear-gradient(var(--ui-mp-1), var(--ui-mp-2));
+}
+
+#self-exp {
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 3px;
+}
+
+#self-exp-fill {
+  width: 0;
+  background: linear-gradient(var(--ui-exp-1), var(--ui-exp-2));
+}
+
+/* 接続の表示（枠の下に小さく） */
+#net-status {
+  position: fixed;
+  top: 104px;
+  left: 10px;
+  z-index: 5;
+  color: var(--ui-text);
+  font: 11px/1.3 var(--ui-font);
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 毒・祝福・行進曲の印（接続の表示の下に並べる） */
+#bless-badge {
+  top: 124px;
+  color: var(--ui-text-gold);
+}
+
+#poison-badge,
+#march-badge {
+  position: fixed;
+  left: 8px;
+  z-index: 6;
+  pointer-events: none;
+}
+
+#poison-badge {
+  top: 150px;
+  color: #dcb8ff;
+}
+
+#march-badge {
+  top: 176px;
+  color: #ffc880;
+}
+
+#poison-badge[hidden],
+#march-badge[hidden] {
+  display: none;
+}
