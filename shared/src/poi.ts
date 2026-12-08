@@ -23,7 +23,8 @@ export type SightLook =
   | "hunter"
   | "cape"
   | "spring"
-  | "altar";
+  | "altar"
+  | "grave";
 
 /** 採れるもの1種類ぶん（min〜max 個） */
 export interface PoiYield {
@@ -161,6 +162,8 @@ export const POIS: readonly PoiDef[] = [
   sight(360, 45, "精霊の泉", "spring", [-2, -29]),
   // 守護獣の聖域の祭壇（D3）。窪地の真ん中。D4 で大ボスの入口になる
   sight(115, 115, "聖域の祭壇", "altar"),
+  // 古い墓所（E6）。森の北の外れ。夜は骸骨兵が出る
+  sight(700, 130, "古い墓所", "grave"),
 ];
 
 const BY_ID = new Map(POIS.map((p) => [p.id, p]));
