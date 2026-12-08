@@ -1,72 +1,135 @@
-/* スキルのボタン：PC は画面の右下に並べる（真ん中に置くとキャラに重なって見えにくいため） */
+/* スキルのボタン：丸いメダル型。PC は画面の右下に並べる（真ん中に置くとキャラに重なって見えにくいため） */
 #skill-bar {
   position: fixed;
   right: 16px;
   bottom: 16px;
   display: flex;
-  gap: 8px;
+  gap: 10px;
   z-index: 5;
 }
 
 .skill-btn {
   position: relative;
-  width: 72px;
-  height: 56px;
-  border: 2px solid rgba(255, 255, 255, 0.7);
-  border-radius: 10px;
-  background: rgba(20, 40, 70, 0.55);
-  color: #fff;
-  overflow: hidden;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 3px solid var(--ui-gold-2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, var(--ui-leather-1), var(--ui-leather-3));
+  box-shadow: inset 0 0 0 2px var(--ui-leather-3), 0 0 0 1px var(--ui-gold-3), 0 2px 4px rgba(0, 0, 0, 0.6);
+  color: var(--ui-text);
   touch-action: none;
-  font: bold 12px var(--ui-font);
+  font: bold var(--ui-fs-s) var(--ui-font);
 }
 
-.skill-btn.empty {
-  border-style: dashed;
-  border-color: rgba(255, 255, 255, 0.35);
-  background: rgba(0, 0, 0, 0.25);
-  color: rgba(255, 255, 255, 0.5);
-  font-weight: normal;
-}
-
-.skill-btn.lacking {
-  border-color: rgba(120, 160, 255, 0.5);
-  color: #99a;
-}
-
-.skill-key {
+.skill-icon {
   position: absolute;
-  top: 2px;
-  left: 6px;
-  font-size: 11px;
-  opacity: 0.8;
+  inset: 11px;
 }
 
-.skill-name {
-  position: absolute;
-  inset: auto 0 6px 0;
-  text-align: center;
-  font-size: 11px;
-  letter-spacing: -0.5px;
-  white-space: nowrap;
+.skill-icon svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 2px rgba(255, 240, 200, 0.5));
 }
 
+/* 待ち時間：暗い扇形が時計回りに減る（--lit は明るい側の角度） */
 .skill-cover {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 0;
-  background: rgba(0, 0, 0, 0.6);
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(transparent var(--lit, 360deg), rgba(0, 0, 0, 0.7) 0);
 }
 
 .skill-time {
   position: absolute;
   inset: 0;
-  font-size: 20px;
-  line-height: 56px;
+  font-size: var(--ui-fs-l);
+  line-height: 58px;
   text-align: center;
-  text-shadow: 0 0 3px #000;
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+
+/* 使うのに要る MP（足りないときは赤） */
+.skill-mp {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 10px;
+  line-height: 1;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+  color: var(--ui-text-gold);
+}
+
+.skill-btn.lacking {
+  filter: brightness(0.55);
+}
+
+.skill-btn.lacking .skill-mp {
+  color: var(--ui-text-bad);
+  font-weight: bold;
+}
+
+/* 番号：金のひし形 */
+.skill-key {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 18px;
+  height: 18px;
+  background: var(--ui-diamond) center / 100% 100% no-repeat;
+  color: var(--ui-ink);
+  font-size: 10px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* 長押しで出す名前 */
+.skill-name {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border: 1px solid var(--ui-gold-2);
+  border-radius: var(--ui-radius);
+  background: var(--ui-leather-2);
+  color: var(--ui-text);
+  letter-spacing: var(--ui-spacing);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.skill-btn.show-name .skill-name {
+  display: block;
+}
+
+/* 空き枠：薄い「＋」 */
+.skill-plus {
+  display: none;
+  position: absolute;
+  inset: 0;
+  font-size: 26px;
+  line-height: 58px;
+  text-align: center;
+}
+
+.skill-btn.empty {
+  border-color: var(--ui-gold-3);
+  background: rgba(30, 18, 10, 0.4);
+  box-shadow: none;
+  color: var(--ui-text-dim);
+  opacity: 0.6;
+}
+
+.skill-btn.empty .skill-plus {
+  display: block;
+}
+
+.skill-btn.empty .skill-key,
+.skill-btn.empty .skill-mp {
+  display: none;
 }
 
 /* スマホ：攻撃ボタン（右下）のまわりに置く */
@@ -80,7 +143,19 @@
   position: fixed;
   width: 58px;
   height: 58px;
-  border-radius: 50%;
+}
+
+#skill-bar.touch .skill-icon {
+  inset: 9px;
+}
+
+#skill-bar.touch .skill-time {
+  line-height: 52px;
+  font-size: var(--ui-fs-m);
+}
+
+#skill-bar.touch .skill-plus {
+  line-height: 52px;
 }
 
 /* 攻撃ボタンの中心から同じ距離の弧の上に、左（回避ボタンの上）から上へ並べる */
@@ -104,19 +179,9 @@
   bottom: 164px;
 }
 
+/* スマホには番号がいらない */
 #skill-bar.touch .skill-key {
   display: none;
-}
-
-#skill-bar.touch .skill-name {
-  inset: auto 0 20px 0;
-  font-size: 9px;
-  letter-spacing: -0.5px;
-  white-space: nowrap;
-}
-
-#skill-bar.touch .skill-time {
-  line-height: 58px;
 }
 
 /* 敵の名前（HP のバーの上） */

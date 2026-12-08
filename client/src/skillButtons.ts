@@ -8,15 +8,25 @@ import {
   type JobId,
   type JobSkillSave,
   type SkillId,
+  type SlotSkill,
 } from "@mmorpg/shared";
 import type { InputState } from "./input";
+import { skillIconHtml } from "./menu/skillIcons";
 
 interface Cell {
   btn: HTMLElement;
+  icon: HTMLElement;
+  mp: HTMLElement;
   name: HTMLElement;
   cover: HTMLElement;
   time: HTMLElement;
   text: string;
+}
+
+const SKILL_NAME_HOLD_MS = 400;
+
+function slotMpCost(job: JobId, slot: SlotSkill): number {
+  return slot.impl ? skillInfo(job, slot.impl).mpCost : EXT_SKILL_DEFS[slot.ext].mpCost;
 }
 
 /**
@@ -32,6 +42,9 @@ export class SkillButtons {
   private exts: (ExtSkillId | null)[] = [];
   private input: InputState;
   private job: JobId = "swordsman";
+  /** 空き枠の「＋」を押したとき（スキルのメニューを開く） */
+  onEmptyTap: () => void = () => {};
+  private nameTimer = 0;
 
   constructor(input: InputState) {
     this.input = input;
@@ -41,18 +54,31 @@ export class SkillButtons {
     for (let i = 0; i < SKILL_SLOT_COUNT; i++) {
       const btn = document.createElement("button");
       btn.className = `skill-btn skill-${i + 1}`;
-      btn.innerHTML = `<span class="skill-key">${i + 1}</span><span class="skill-name"></span><span class="skill-cover"></span><span class="skill-time"></span>`;
+      btn.innerHTML = `<span class="skill-icon"></span><span class="skill-plus">＋</span><span class="skill-cover"></span><span class="skill-time"></span><span class="skill-mp"></span><span class="skill-key">${i + 1}</span><span class="skill-name"></span>`;
       btn.addEventListener("pointerdown", (e) => {
         e.preventDefault();
+        if (btn.classList.contains("empty")) {
+          this.onEmptyTap();
+          return;
+        }
         input.pressSkill(i + 1);
+        // 長押しで名前を出す
+        window.clearTimeout(this.nameTimer);
+        this.nameTimer = window.setTimeout(() => btn.classList.add("show-name"), SKILL_NAME_HOLD_MS);
       });
-      const release = (): void => input.releaseSkill(i + 1);
+      const release = (): void => {
+        window.clearTimeout(this.nameTimer);
+        btn.classList.remove("show-name");
+        input.releaseSkill(i + 1);
+      };
       btn.addEventListener("pointerup", release);
       btn.addEventListener("pointercancel", release);
       btn.addEventListener("pointerleave", release);
       root.appendChild(btn);
       this.cells.push({
         btn,
+        icon: btn.querySelector<HTMLElement>(".skill-icon")!,
+        mp: btn.querySelector<HTMLElement>(".skill-mp")!,
         name: btn.querySelector<HTMLElement>(".skill-name")!,
         cover: btn.querySelector<HTMLElement>(".skill-cover")!,
         time: btn.querySelector<HTMLElement>(".skill-time")!,
@@ -76,7 +102,10 @@ export class SkillButtons {
         const impl = slot?.impl ?? null;
         this.exts[i] = slot?.ext ?? null;
         if (slot?.ext && EXT_SKILL_DEFS[slot.ext].charge) this.input.chargeSlots.add(i + 1);
-        cell.name.textContent = id ? (skillNode(job, id)?.name ?? "") : "空き";
+        const node = id ? skillNode(job, id) : undefined;
+        cell.name.textContent = node?.name ?? "";
+        cell.icon.innerHTML = node && slot ? skillIconHtml(node) : "";
+        cell.mp.textContent = slot ? String(slotMpCost(job, slot)) : "";
         cell.btn.classList.toggle("empty", !slot);
         cell.text = "";
         return impl;
@@ -93,10 +122,10 @@ export class SkillButtons {
 
   private clear(cell: Cell): void {
     cell.btn.classList.remove("lacking");
-    if (cell.text === "" && cell.cover.style.height === "0px") return;
+    if (cell.text === "" && !cell.cover.style.getPropertyValue("--lit")) return;
     cell.text = "";
     cell.time.textContent = "";
-    cell.cover.style.height = "0px";
+    cell.cover.style.removeProperty("--lit");
   }
 
   private show(cell: Cell, def: { mpCost: number; cooldown: number }, left: number, mp: number, slot = 0): void {
@@ -105,7 +134,9 @@ export class SkillButtons {
     const stage = slot > 0 && this.input.chargingSlot === slot ? this.input.chargeStage() : -1;
     cell.btn.classList.toggle("charging", stage >= 0);
     const text = stage >= 0 ? "溜" + "●".repeat(stage + 1) : left > 0 ? left.toFixed(1) : "";
-    cell.cover.style.height = left > 0 ? `${(100 * left) / def.cooldown}%` : "0px";
+    // 暗い扇形が、時計回りに減っていく
+    if (left > 0) cell.cover.style.setProperty("--lit", `${360 * (1 - left / def.cooldown)}deg`);
+    else cell.cover.style.removeProperty("--lit");
     if (text === cell.text) return;
     cell.text = text;
     cell.time.textContent = text;

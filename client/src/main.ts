@@ -80,6 +80,7 @@ for (const [id, text] of [["map", "大きな地図はこのあと追加されま
   menu.page(id).classList.add("soon-page");
   menu.page(id).innerHTML = `<p class="menu-hint">${text}</p>`;
 }
+skillButtons.onEmptyTap = () => menu.show("skill");
 skillTree.onPoints = (left) => menu.setBadge(left > 0);
 menu.onTab = (id) => {
   if (id === "skill") skillTree.reset();
