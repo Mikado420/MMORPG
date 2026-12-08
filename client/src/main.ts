@@ -13,7 +13,10 @@ import { RunFx } from "./fx/runFx";
 import { graphicsLevel } from "./graphics";
 import { Hud } from "./hud";
 import { InputState } from "./input";
+import { EquipmentList } from "./equipmentList";
 import { InventoryPanel } from "./inventoryPanel";
+import { MenuPanel } from "./menu/menuPanel";
+import { SettingsPage } from "./menu/settingsPage";
 import { LocalPlayer } from "./localPlayer";
 import { MagicFx } from "./magicFx";
 import { Network } from "./net/network";
@@ -66,8 +69,21 @@ const followCamera = new FollowCamera(scene, player.position, mode.camera, mode.
 const hud = new Hud();
 hud.respawnPlace = mode.respawnPlace;
 const skillButtons = new SkillButtons(input);
-const skillTree = new SkillTreePanel();
-const inventory = new InventoryPanel();
+const menu = new MenuPanel();
+const skillTree = new SkillTreePanel(menu.page("skill"));
+const inventory = new InventoryPanel(menu.page("bag"));
+const equipment = new EquipmentList();
+const settings = new SettingsPage(menu.page("settings"));
+menu.page("equip").classList.add("equip-page");
+menu.page("equip").appendChild(equipment.el);
+for (const [id, text] of [["map", "大きな地図はこのあと追加されます"], ["log", "冒険の記録はこのあと追加されます"]] as const) {
+  menu.page(id).classList.add("soon-page");
+  menu.page(id).innerHTML = `<p class="menu-hint">${text}</p>`;
+}
+skillTree.onPoints = (left) => menu.setBadge(left > 0);
+menu.onTab = (id) => {
+  if (id === "skill") skillTree.reset();
+};
 const nameTags = new NameTags(overlay);
 const notices = new Notices();
 // プレイヤーの足元の位置（受けたダメージや、レベルアップの表示に使う）
@@ -142,30 +158,30 @@ inventory.onUse = (item) => {
 net.onEquipment = (view) => {
   buffBadge.set(view.buff);
   player.skills = view.skills;
-  inventory.equipment.set(view);
+  equipment.set(view);
   mode.onEquipment(view);
 };
-inventory.equipment.onEquip = (i) => net.equip(i);
+equipment.onEquip = (i) => net.equip(i);
 skillTree.onUp = (id) => net.skillUp(id);
 skillTree.onSlot = (slot, id) => net.skillSlot(slot, id);
 net.onSkillResult = (r) => skillTree.showResult(r);
-inventory.equipment.onUnequip = (slot) => net.unequip(slot);
+equipment.onUnequip = (slot) => net.unequip(slot);
 net.onNames = () => {
-  inventory.setName(net.selfName, net.online);
+  settings.setName(net.selfName, net.online);
   hud.setName(net.selfName);
 };
-inventory.onRename = (name) => net.rename(name);
-inventory.transfer.onIssue = () => net.issueTransfer();
-net.onTransferCode = (msg) => inventory.transfer.set(msg);
+settings.onRename = (name) => net.rename(name);
+settings.transfer.onIssue = () => net.issueTransfer();
+net.onTransferCode = (msg) => settings.transfer.set(msg);
 mode.attach(net, notices);
 net.onStatusChange = (status) => {
-  inventory.setName(net.selfName, status === "online");
+  settings.setName(net.selfName, status === "online");
   hud.setName(net.selfName);
   mode.onStatus(status);
   if (status !== "online") {
     lastGold = null;
     player.skills = null;
-    inventory.equipment.set(null);
+    equipment.set(null);
     remotes.clear();
     magic.clear();
     enemies.clear();
@@ -210,7 +226,7 @@ engine.runRenderLoop(() => {
   hud.showDeath(player.respawnLeft);
   hud.showMp(player.mp, player.maxMp);
   hud.showLevel(JOB_DEFS[player.job].name, player.level, player.exp);
-  inventory.equipment.setLevel(player.level);
+  equipment.setLevel(player.level);
   skillButtons.update(player.job, player.activeSkills(), player.slashCooldownLeft, player.thrustCooldownLeft, player.mp, (id) => player.treeCooldownLeft(id));
   skillTree.set(player.job, player.level, player.skills);
   scene.render();

@@ -1,0 +1,310 @@
+/* メニュー：「メニュー」ボタンと、タブで分けた1つの画面（羊皮紙のページ）。
+   .ui-panel button の革のボタンより優先させるため、#menu から始めて書く */
+#menu-btn {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  min-height: 40px;
+  padding: 6px 14px;
+  font-weight: bold;
+  touch-action: none;
+}
+
+#menu-btn.has-points {
+  border-color: var(--ui-gold-1);
+  box-shadow: inset 0 0 0 1px var(--ui-gold-3), 0 0 8px var(--ui-gold-2);
+}
+
+#menu {
+  position: fixed;
+  inset: 6px 8px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px 8px;
+  font-size: var(--ui-fs-m);
+  line-height: 1.4;
+}
+
+#menu[hidden] {
+  display: none;
+}
+
+.menu-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex: none;
+}
+
+#menu .menu-tabs .ui-tab {
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1px solid var(--ui-gold-3);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--ui-leather-3);
+  box-shadow: none;
+  color: var(--ui-text-dim);
+  letter-spacing: var(--ui-spacing);
+}
+
+#menu .menu-tabs .ui-tab.on {
+  border-color: var(--ui-gold-2);
+  background: linear-gradient(var(--ui-parchment-1), var(--ui-parchment-2));
+  color: var(--ui-ink);
+  font-weight: bold;
+}
+
+#menu .menu-close {
+  min-height: 40px;
+  margin-left: auto;
+  margin-bottom: 2px;
+}
+
+.menu-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+}
+
+.menu-page {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  gap: 12px;
+  padding: 10px 12px;
+  overflow: hidden;
+}
+
+.menu-page[hidden] {
+  display: none;
+}
+
+.menu-hint {
+  margin: 4px 0;
+  color: #7a6246;
+}
+
+.menu-sec-title {
+  margin: 8px 0 4px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--ui-gold-3);
+  font-weight: bold;
+  letter-spacing: 0.12em;
+}
+
+.menu-sec-title:first-child {
+  margin-top: 0;
+}
+
+/* 右側の説明 */
+.menu-detail {
+  flex: 0 0 44%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--ui-gold-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.menu-detail p {
+  margin: 0;
+}
+
+.menu-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.menu-detail-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+  box-sizing: border-box;
+  border: 2px solid var(--ui-gold-2);
+  border-radius: 50%;
+  background: var(--ui-parchment-1);
+}
+
+.menu-detail-icon svg,
+.bag-cell svg,
+.st-medal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.menu-detail-name {
+  font-size: var(--ui-fs-l);
+  font-weight: bold;
+  letter-spacing: var(--ui-spacing);
+}
+
+.menu-detail-sub {
+  color: #7a6246;
+  font-size: var(--ui-fs-s);
+}
+
+#menu button.menu-main-btn {
+  min-height: 44px;
+  margin-top: auto;
+  font-size: var(--ui-fs-l);
+}
+
+/* 持ち物の格子 */
+.bag-left {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bag-gold {
+  flex: none;
+  margin-bottom: 6px;
+  color: #7a4a10;
+  font-weight: bold;
+}
+
+.bag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  gap: 6px;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+#menu button.bag-cell {
+  position: relative;
+  min-height: 50px;
+  aspect-ratio: 1;
+  padding: 7px;
+  border-radius: 6px;
+  background: linear-gradient(var(--ui-parchment-1), var(--ui-parchment-2));
+  box-shadow: inset 0 0 0 1px var(--ui-gold-3);
+}
+
+#menu button.bag-cell.on {
+  border-color: #b5532a;
+  box-shadow: 0 0 6px #d2431e;
+}
+
+.bag-count {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  color: var(--ui-ink);
+  font: bold 12px var(--ui-font);
+  text-shadow: 0 0 2px var(--ui-parchment-1), 0 0 2px var(--ui-parchment-1);
+}
+
+/* 装備 */
+.equip-page {
+  display: block;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.equip-stats {
+  margin-bottom: 4px;
+  color: #7a4a10;
+  font-weight: bold;
+}
+
+.equip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  border-bottom: 1px dotted var(--ui-gold-3);
+}
+
+#menu .equip-row button {
+  min-width: 64px;
+  min-height: 36px;
+}
+
+/* 設定 */
+.settings-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.settings-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: bold;
+}
+
+.settings-rename input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--ui-gold-3);
+  border-radius: 4px;
+  background: #fff8e4;
+  color: var(--ui-ink);
+  /* 16px 未満だと、スマホ（iOS）が入力のたびに画面を拡大してしまう */
+  font: 16px var(--ui-font);
+}
+
+.settings-buttons,
+.settings-quality {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.settings-error {
+  color: #a8231c;
+  font-size: var(--ui-fs-s);
+}
+
+.settings-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.settings-check input {
+  width: 22px;
+  height: 22px;
+}
+
+#menu .settings-page button {
+  min-height: 40px;
+}
+
+#menu .settings-quality button {
+  flex: 1;
+}
+
+#menu .settings-quality button.on {
+  border-color: var(--ui-gold-1);
+  color: var(--ui-text-gold);
+  filter: brightness(1.4);
+}
+
+/* 地図・記録（H4・H7 で中身を入れる） */
+.soon-page {
+  align-items: center;
+  justify-content: center;
+}

@@ -108,24 +108,6 @@
   }
 }
 
-/* 装備（持ち物の画面の中） */
-.bag-equip {
-  pointer-events: auto;
-}
-
-.equip-stats {
-  color: #ffe9a8;
-  font-size: 13px;
-}
-
-.equip-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-}
-
 .equip-row button,
 #enhance-box button,
 #job-box button {

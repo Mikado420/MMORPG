@@ -13,7 +13,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: #ffe9a8;
+  color: #7a4a10;
   font: bold 16px ui-monospace, monospace;
   letter-spacing: 0.06em;
   user-select: text;
@@ -21,27 +21,22 @@
 }
 
 .transfer-note {
-  max-width: 240px;
-  color: #ccc;
+  
+  color: #6a5336;
   font-size: 12px;
   line-height: 1.4;
 }
 
-.bag-transfer button {
+#menu .bag-transfer button {
+  min-height: 40px;
   margin-top: 4px;
-  padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 6px;
-  background: rgba(90, 70, 40, 0.9);
-  color: #fff;
-  font: 13px var(--ui-font);
 }
 
-.bag-transfer button:disabled {
+#menu .bag-transfer button:disabled {
   opacity: 0.5;
 }
 
-.transfer-code button {
+#menu .transfer-code button {
   margin-top: 0;
   font-size: 12px;
   letter-spacing: 0;

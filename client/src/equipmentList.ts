@@ -38,12 +38,14 @@ export class EquipmentList {
     this.view = view;
     this.el.replaceChildren();
     if (!view) {
-      this.el.hidden = true;
+      const hint = document.createElement("p");
+      hint.className = "menu-hint";
+      hint.textContent = "サーバーにつながると、装備を確かめて付け替えられます";
+      this.el.appendChild(hint);
       return;
     }
-    this.el.hidden = false;
     const title = document.createElement("div");
-    title.className = "bag-title";
+    title.className = "menu-sec-title";
     title.textContent = "装備";
     this.el.appendChild(title);
 
@@ -59,7 +61,7 @@ export class EquipmentList {
     }
     if (view.gear.length === 0) return;
     const bag = document.createElement("div");
-    bag.className = "bag-title";
+    bag.className = "menu-sec-title";
     bag.textContent = "装備の袋";
     this.el.appendChild(bag);
     view.gear.forEach((g, i) => {

@@ -19,7 +19,7 @@ export class TransferSection {
   constructor() {
     this.el.className = "bag-transfer";
     this.el.innerHTML = `
-      <div class="bag-title">引き継ぎコード</div>
+      <div class="menu-sec-title">引き継ぎコード</div>
       <div class="transfer-code" hidden><span></span><button type="button" class="transfer-copy">コピー</button></div>
       <div class="transfer-note"></div>
       <button type="button" class="transfer-issue">発行する</button>`;

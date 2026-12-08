@@ -3,5 +3,6 @@
 @import "./styles/base.css"; /* 基本（画面全体・HUD の土台） */
 @import "./styles/hud.css"; /* 画面の左上 */
 @import "./styles/skills.css"; /* スキルのボタン・レベル・敵の名前 */
-@import "./styles/inventory.css"; /* 持ち物・お知らせ */
+@import "./styles/inventory.css"; /* お知らせ */
+@import "./styles/menu.css"; /* メニュー（タブ・持ち物・装備・設定） */
 @import "./styles/world.css"; /* 倒れた画面・名前表示・NPC・装備・鍛冶 */
