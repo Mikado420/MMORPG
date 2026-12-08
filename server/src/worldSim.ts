@@ -42,7 +42,6 @@ function isEquipSlot(v: unknown): v is EquipSlot {
 export class WorldSim extends RoomSim {
   private crafts: CraftSessions;
   private pois: PoiSessions;
-  private now: () => number;
   /** 結界が閉じている人の判定（人ごとに作らず使い回す） */
   private closedWalkable: WalkableFn;
 
@@ -50,7 +49,6 @@ export class WorldSim extends RoomSim {
   constructor(heights: Float32Array, options: WorldSimOptions = {}) {
     super((x, z) => isWalkable(heights, x, z), options, undefined);
     this.closedWalkable = withBarrier(this.walkable, []);
-    this.now = options.now ?? Date.now;
     this.crafts = new CraftSessions(this.now);
     this.pois = new PoiSessions(this.now, this.rng);
   }

@@ -1,13 +1,14 @@
 // 敵1体ぶんの情報と、敵の動きの計算に使うものの形。server だけで使う
 
-import type { CombatStats, CombatTarget, EnemyDef, EnemyKind, WalkableFn } from "@mmorpg/shared";
+import type { CombatStats, CombatTarget, EnemyDef, EnemyKind, ItemId, WalkableFn } from "@mmorpg/shared";
 
 /**
  * 敵の考えている状態
  * - idle：止まっている　- wander：出現位置のまわりをうろつく　- chase：プレイヤーを追う
  * - windup：攻撃の構え　- dash：体当たり・突進　- recover：攻撃のあとのすき　- return：出現位置へ戻る
+ * - flee：盗んだ素材を持って逃げる（いたずら妖精）
  */
-export type AiState = "idle" | "wander" | "chase" | "windup" | "dash" | "recover" | "return";
+export type AiState = "idle" | "wander" | "chase" | "windup" | "dash" | "recover" | "return" | "flee";
 
 /** server だけが持つ敵1体ぶんの情報 */
 export interface EnemySim extends CombatTarget {
@@ -61,6 +62,18 @@ export interface EnemySim extends CombatTarget {
   summoned: boolean;
   /** HP が 0 になってから戻ってくるまでの残り時間（秒）。生きている間は 0 */
   respawnLeft: number;
+  /** 夜の敵が今いないか（昼のあいだ・出る前。いない敵は見えず、攻撃も当たらない） */
+  gone: boolean;
+  /** 一度起き上がったか（骸骨兵） */
+  risen: boolean;
+  /** 倒れてから起き上がるまでの残り時間（秒。起き上がらないなら 0） */
+  riseLeft: number;
+  /** 盗んで持っている素材と、盗まれた人の id（いたずら妖精。逃げ切ったら失う・倒したら持ち主に返る） */
+  carry: { item: ItemId; victimId: string } | null;
+  /** 範囲攻撃に当たって、姿が見えている残り時間（秒。いたずら妖精） */
+  revealLeft: number;
+  /** 姿を消しているか（いたずら妖精。単体の攻撃が当たらない） */
+  cloaked: boolean;
   /** 今の命のあいだにダメージを与えたプレイヤー（倒したときに経験値を配る） */
   attackers: Set<string>;
 }

@@ -49,7 +49,15 @@ export type ItemId =
   | "fish_small"
   | "fish_big"
   | "potion"
-  | "antidote";
+  | "antidote"
+  // 夜の敵（E6）
+  | "old_gold_coin"
+  | "ghost_cloth"
+  | "old_straw"
+  | "cursed_cloth"
+  | "fairy_dust"
+  | "old_bone"
+  | "rusty_sword";
 
 /** アイテムの名前（持ち物の一覧や、拾ったときの表示に使う） */
 export const ITEM_NAMES: Record<ItemId, string> = {
@@ -104,6 +112,14 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   potion: "回復薬",
   // 森の村の薬草の店で買える。毒を治す（C7）
   antidote: "解毒薬",
+  // 夜の敵（E6）
+  old_gold_coin: "古い金貨",
+  ghost_cloth: "亡霊の布",
+  old_straw: "古い麦わら",
+  cursed_cloth: "呪いの布",
+  fairy_dust: "妖精の粉",
+  old_bone: "古い骨",
+  rusty_sword: "錆びた剣",
 };
 
 /** アイテムの種類の一覧（持ち物の並び順にも使う） */

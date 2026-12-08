@@ -17,6 +17,7 @@ import { stepPull } from "./enemyLakeAi.js";
 import { startBeam, stepBeam } from "./enemyRuinAi.js";
 import { startSlam, stepSlam } from "./enemyForestAi.js";
 import { disguise, lookForAmbush, reveal, startScreech } from "./enemyGorgeAi.js";
+import { stepFlee } from "./enemyNightAi.js";
 import { moveToward } from "./enemyMove.js";
 import type { AiContext, AiPlayer, EnemySim } from "./enemyTypes.js";
 
@@ -30,6 +31,7 @@ export function actOf(e: EnemySim): EnemyAct {
     case "wander":
     case "chase":
     case "return":
+    case "flee":
       return "move";
     default:
       return e.state;
@@ -45,7 +47,7 @@ export function startIdle(e: EnemySim, rng: () => number): void {
 
 /** プレイヤーを狙う（止まっているか、うろついているときだけ。戻っている途中は狙わない） */
 export function engage(e: EnemySim, playerId: string): boolean {
-  if (e.hp <= 0 || e.def.aggroRange <= 0) return false;
+  if (e.hp <= 0 || e.gone || e.def.aggroRange <= 0) return false;
   // 岩に化けている敵は、気づかれたら正体を現す
   if (e.hidden) {
     reveal(e, playerId);
@@ -117,6 +119,9 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
         e.state = "chase";
         e.pullId = null;
       }
+      return;
+    case "flee":
+      stepFlee(e, dt, ctx);
       return;
     case "return":
       if (moveToward(e, e.homeX, e.homeZ, d.chaseSpeed * ENEMY_RETURN_SPEED_MULT * dt, 0, ctx.walkable) || e.timer <= 0) {
@@ -223,13 +228,19 @@ function dash(e: EnemySim, dt: number, ctx: AiContext): void {
     if (hit) ctx.hitPlayer(e, hit);
     stop = !!hit;
   }
-  if (stop || blocked || e.dashLeft <= 1e-6) {
+  // 当たったときに別の状態（盗んで逃げる）へ移っていたら、そのままにする
+  if (e.state === "dash" && (stop || blocked || e.dashLeft <= 1e-6)) {
     e.state = "recover";
     e.timer = d.recoverSec;
   }
 }
 
 function startWander(e: EnemySim, ctx: AiContext): void {
+  // 動かない敵（動くカカシ）はうろつかない
+  if (e.def.walkSpeed <= 0) {
+    startIdle(e, ctx.rng);
+    return;
+  }
   const a = ctx.rng() * Math.PI * 2;
   const r = Math.sqrt(ctx.rng()) * e.def.wanderRadius;
   const gx = e.homeX + Math.sin(a) * r;

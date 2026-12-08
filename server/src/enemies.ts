@@ -4,6 +4,8 @@ import {
   expandCamps,
   isSubmerged,
   roundNet,
+  isLightAttack,
+  type Element,
   type EnemySnapshot,
   type EnemySpawn,
   type WalkableFn,
@@ -12,6 +14,7 @@ import { actOf, engage, startIdle, stepEnemy, type AiContext, type AiPlayer, typ
 import { enrage, summonSpots } from "./enemyCaveAi.js";
 import { disguise } from "./enemyGorgeAi.js";
 import { swimWalkable } from "./enemyLakeAi.js";
+import { isPeaceful } from "./enemyNightAi.js";
 import { SporeClouds } from "./sporeClouds.js";
 
 export type { EnemySim } from "./enemyAi.js";
@@ -23,6 +26,8 @@ const SUMMON_REMOVE_SEC = 3;
 function createEnemy(s: EnemySpawn, rng: () => number, summoned = false): EnemySim {
   const def = ENEMY_DEFS[s.kind];
   const stats = enemyStats(s.kind, s.level);
+  // 夜の敵は、夜になるまでいない
+  const gone = !!def.nightOnly;
   const e: EnemySim = {
     id: s.id,
     kind: s.kind,
@@ -39,7 +44,7 @@ function createEnemy(s: EnemySpawn, rng: () => number, summoned = false): EnemyS
     radius: def.radius,
     facing: s.facing,
     stats,
-    hp: stats.maxHp,
+    hp: gone ? 0 : stats.maxHp,
     state: "idle",
     timer: 0,
     targetId: null,
@@ -59,6 +64,12 @@ function createEnemy(s: EnemySpawn, rng: () => number, summoned = false): EnemyS
     enraged: false,
     summoned,
     respawnLeft: 0,
+    gone,
+    risen: false,
+    riseLeft: 0,
+    carry: null,
+    revealLeft: 0,
+    cloaked: false,
     attackers: new Set(),
   };
   startIdle(e, rng);
@@ -98,9 +109,22 @@ export class Enemies {
     });
   }
 
-  /** 攻撃を受けられる（生きていて、水の中に潜っていない）敵 */
-  *alive(): Iterable<EnemySim> {
-    for (const e of this.list) if (e.hp > 0 && !isSubmerged(e.def, actOf(e), e.x, e.z)) yield e;
+  /** 夜か（夜の敵が出る時間。RoomSim が決まった間隔で知らせる） */
+  private night = false;
+
+  setNight(night: boolean): void {
+    this.night = night;
+  }
+
+  /**
+   * 攻撃を受けられる（いて、生きていて、水の中に潜っていない）敵。姿を消している敵（いたずら妖精）は、
+   * 範囲攻撃（area）のときだけ含める
+   */
+  *alive(area = false): Iterable<EnemySim> {
+    for (const e of this.list) {
+      if (e.gone || e.hp <= 0 || (e.cloaked && !area) || isSubmerged(e.def, actOf(e), e.x, e.z)) continue;
+      yield e;
+    }
   }
 
   /** すべての敵（倒れているものも） */
@@ -131,11 +155,19 @@ export class Enemies {
    * プレイヤーの攻撃でダメージを与える。倒したら true（e.attackers に経験値を配る相手が残っている）。
    * 倒れなければ、攻撃した相手を狙う（群れなら仲間も）。激昂する敵は、HP が減ると激昂して手下を呼ぶ
    */
-  damage(enemy: EnemySim, amount: number, attackerId: string): boolean {
+  damage(enemy: EnemySim, amount: number, attackerId: string, element: Element = "none"): boolean {
     if (enemy.hp <= 0) return false;
     enemy.hp = Math.max(0, enemy.hp - amount);
     enemy.attackers.add(attackerId);
     if (enemy.hp === 0) {
+      // 骸骨兵：光属性以外でとどめを刺されると、あとで一度だけ起き上がる（倒した扱いにはしない）
+      const rise = enemy.def.rise;
+      if (rise && !enemy.risen && !isLightAttack(element)) {
+        enemy.riseLeft = rise.sec;
+        enemy.state = "idle";
+        enemy.targetId = null;
+        return false;
+      }
       this.spores.add(enemy.def, enemy.x, enemy.z);
       enemy.respawnLeft = this.respawn ? enemy.def.respawnSec : SUMMON_REMOVE_SEC;
       enemy.state = "idle";
@@ -181,22 +213,93 @@ export class Enemies {
     // 泳ぐ敵（湖の大ナマズ）は、湖の水の中も動ける
     const swimCtx: AiContext = { ...ctx, walkable: swimWalkable(walkable) };
     for (const e of [...this.list]) {
+      if (e.def.nightOnly && this.nightStep(e, dt)) continue;
       if (e.hp > 0) {
         stepEnemy(e, dt, e.def.swims ? swimCtx : ctx);
+        if (e.def.cloak) this.updateCloak(e, dt);
+        if (e.state === "flee" && e.timer <= 0) this.escape(e);
         continue;
       }
       if (!this.respawn && !e.summoned) continue;
       e.respawnLeft -= dt;
       if (e.respawnLeft > 0) continue;
       if (e.summoned) this.list.splice(this.list.indexOf(e), 1);
+      else if (e.def.nightOnly && !this.night) this.vanish(e);
       else this.revive(e);
     }
     this.separate(walkable);
   }
 
+  /**
+   * 夜の敵の出入り（夜になると出て、朝になると消える）。ここで済ませたら true（ふつうの計算はしない）。
+   * 朝になっても、戦っている途中の敵（追っている・構えている・逃げている）は、倒されるか離れるまで残る
+   */
+  private nightStep(e: EnemySim, dt: number): boolean {
+    if (e.gone) {
+      if (this.night) {
+        this.revive(e);
+        e.gone = false;
+      }
+      return true;
+    }
+    if (e.hp > 0) {
+      if (this.night || !isPeaceful(e)) return false;
+      this.vanish(e);
+      return true;
+    }
+    // 骸骨兵の起き上がり（朝になっていたら、起き上がらずに消える）
+    if (e.riseLeft > 0) {
+      e.riseLeft -= dt;
+      if (e.riseLeft > 0) return true;
+      e.riseLeft = 0;
+      e.risen = true;
+      if (!this.night) {
+        this.vanish(e);
+        return true;
+      }
+      e.hp = Math.max(1, Math.round(e.stats.maxHp * e.def.rise!.hpRatio));
+      startIdle(e, this.rng);
+      return true;
+    }
+    return false;
+  }
+
+  /** 夜の敵を消す（朝になった・戻る時間が朝だった） */
+  private vanish(e: EnemySim): void {
+    e.gone = true;
+    e.hp = 0;
+    e.respawnLeft = 0;
+    e.riseLeft = 0;
+    e.carry = null;
+    e.cloaked = false;
+    e.attackers.clear();
+    startIdle(e, this.rng);
+  }
+
+  /** 姿を消す敵の、見えているかどうか。近づくとき・うろつくときは消え、攻撃のとき・逃げるとき・範囲攻撃を受けたあとは見える */
+  private updateCloak(e: EnemySim, dt: number): void {
+    e.revealLeft = Math.max(0, e.revealLeft - dt);
+    e.cloaked = e.revealLeft <= 0 && !e.carry && (e.state === "idle" || e.state === "wander" || e.state === "chase" || e.state === "return");
+  }
+
+  /** 盗んだ素材を持って逃げ切った：素材は返らない。いなくなって、しばらくして戻る */
+  private escape(e: EnemySim): void {
+    e.carry = null;
+    e.hp = 0;
+    e.respawnLeft = e.def.respawnSec;
+    e.state = "idle";
+    e.targetId = null;
+    e.attackers.clear();
+  }
+
   /** 同じ場所に、HP を満たして戻す */
   private revive(e: EnemySim): void {
     e.respawnLeft = 0;
+    e.risen = false;
+    e.riseLeft = 0;
+    e.carry = null;
+    e.revealLeft = 0;
+    e.cloaked = false;
     e.x = e.homeX;
     e.z = e.homeZ;
     e.facing = e.homeFacing;
@@ -246,10 +349,10 @@ export class Enemies {
   private separate(walkable: WalkableFn): void {
     for (let i = 0; i < this.list.length; i++) {
       const a = this.list[i]!;
-      if (a.hp <= 0) continue;
+      if (a.hp <= 0 || a.gone) continue;
       for (let j = i + 1; j < this.list.length; j++) {
         const b = this.list[j]!;
-        if (b.hp <= 0) continue;
+        if (b.hp <= 0 || b.gone) continue;
         const dx = b.x - a.x;
         const dz = b.z - a.z;
         const dist = Math.hypot(dx, dz);
@@ -268,7 +371,7 @@ export class Enemies {
   }
 
   snapshot(): EnemySnapshot[] {
-    return this.list.map((e) => {
+    return this.list.filter((e) => !e.gone).map((e) => {
       const snap: EnemySnapshot = {
         id: e.id,
         kind: e.kind,
@@ -282,6 +385,7 @@ export class Enemies {
       };
       if (e.baseDef.enrage) snap.rage = e.enraged ? 1 : 0;
       if (e.baseDef.ambush) snap.hide = e.hidden ? 1 : 0;
+      if (e.baseDef.cloak) snap.hide = e.cloaked ? 1 : 0;
       return snap;
     });
   }

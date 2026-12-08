@@ -43,6 +43,8 @@ export abstract class RoomSimBase {
   /** 本人・全員に送り直すものの印 */
   protected updates = new PlayerUpdates(this.players);
   protected rng: () => number;
+  /** 今の時刻（ミリ秒。昼と夜・鍛冶のミニゲームの時間に使う） */
+  protected now: () => number;
   /** 計算した回数 */
   tickCount = 0;
 
@@ -58,9 +60,10 @@ export abstract class RoomSimBase {
   ) {
     const rng = options.rng ?? Math.random;
     this.rng = rng;
+    this.now = options.now ?? Date.now;
     this.enemies = new Enemies(options.spawns ?? defaultSpawns, rng, respawnEnemies);
     this.drops = new Drops(this.walkable, rng);
-    this.combat = new PlayerCombat(this.enemies, this.drops, this.walkable, this.players, (id) => this.updates.inventoryChanged(id));
+    this.combat = new PlayerCombat(this.enemies, this.drops, this.walkable, this.players, (id) => this.updates.inventoryChanged(id), rng);
   }
 
   /** 入室・復活するときに立つ場所 */

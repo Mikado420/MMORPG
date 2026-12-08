@@ -13,6 +13,7 @@ import { ROOT_ENEMY_DEFS, type RootEnemyKind } from "./rootEnemies.js";
 import { GORGE_ENEMY_DEFS, type GorgeEnemyKind } from "./gorgeEnemies.js";
 import { SANCTUARY_ENEMY_DEFS, type SanctuaryEnemyKind } from "./sanctuaryEnemies.js";
 import { GUARDIAN_ENEMY_DEFS, type GuardianEnemyKind } from "./guardianEnemies.js";
+import { NIGHT_ENEMY_DEFS, type NightEnemyKind } from "./nightEnemies.js";
 
 /**
  * 敵の種類（風車の丘の敵は hillEnemies.ts、ゴブリンの洞窟の敵は caveEnemies.ts、鏡の湖の敵は lakeEnemies.ts、
@@ -30,7 +31,8 @@ export type EnemyKind =
   | RootEnemyKind
   | GorgeEnemyKind
   | SanctuaryEnemyKind
-  | GuardianEnemyKind;
+  | GuardianEnemyKind
+  | NightEnemyKind;
 
 /**
  * 敵の今の動き（見た目に使う）
@@ -173,6 +175,16 @@ export interface EnemyDef {
   lockAim?: boolean;
   /** 苔で少しずつ回復する（苔の番人）：生きているあいだ、1秒に最大 HP の ratioPerSec（割合）ずつ回復する */
   regen?: { ratioPerSec: number };
+  /** 夜だけ出る（夜の敵）：朝になると消える。戦っている途中の敵は、倒されるか離れるまで残る */
+  nightOnly?: boolean;
+  /** 物理ダメージを減らす（難破船の亡霊）：魔法と、属性のある攻撃（光など）以外のダメージが mult 倍になる */
+  physicalMult?: number;
+  /** 姿を消す（いたずら妖精）：近づくとき・うろつくときは姿が見えず、単体の攻撃が当たらない。範囲攻撃に当たると revealSec（秒）姿が見える */
+  cloak?: { revealSec: number };
+  /** 素材を盗んで逃げる（いたずら妖精）：当たると持ち物の素材を1個盗み、fleeSec（秒）逃げる。逃げ切られたら失う。倒せば取り返せる */
+  steal?: { fleeSec: number; fleeSpeed: number };
+  /** 一度だけ起き上がる（骸骨兵）：倒されて sec（秒）後に、最大 HP の hpRatio（割合）で起き上がる。光属性でとどめを刺すと起き上がらない */
+  rise?: { sec: number; hpRatio: number };
 }
 
 export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
@@ -272,6 +284,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   ...GORGE_ENEMY_DEFS,
   ...SANCTUARY_ENEMY_DEFS,
   ...GUARDIAN_ENEMY_DEFS,
+  ...NIGHT_ENEMY_DEFS,
 };
 
 /** 体当たり・突進が当たる距離の余裕（m。敵とプレイヤーの体の半径の和に足す） */

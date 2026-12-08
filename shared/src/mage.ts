@@ -55,8 +55,8 @@ export const SHOT_DEFS: Record<ShotKind, ShotDef> = {
   bolt: { power: MAGIC_BOLT_POWER, element: "none", speed: MAGIC_BOLT_SPEED, range: MAGIC_BOLT_RANGE, radius: MAGIC_BOLT_RADIUS, blast: 0, magic: true },
   arrow: { power: ARROW_POWER, element: "none", speed: ARROW_SPEED, range: ARROW_RANGE, radius: ARROW_RADIUS, blast: 0, magic: false },
   rapid: { power: RAPID_POWER, element: "none", speed: ARROW_SPEED, range: ARROW_RANGE, radius: ARROW_RADIUS, blast: 0, magic: false },
-  // 聖職者の音撃（無属性。魔法ではない音の弾）
-  sonic: { power: SONIC_POWER, element: "none", speed: SONIC_SPEED, range: SONIC_RANGE, radius: SONIC_RADIUS, blast: 0, magic: false },
+  // 聖職者の音撃（光属性。魔法ではない音の弾。骸骨兵の起き上がりを防ぎ、亡霊の物理半減も受けない）
+  sonic: { power: SONIC_POWER, element: "light", speed: SONIC_SPEED, range: SONIC_RANGE, radius: SONIC_RADIUS, blast: 0, magic: false },
   backstep: { power: BACKSTEP_POWER, element: "none", speed: ARROW_SPEED, range: ARROW_RANGE, radius: ARROW_RADIUS, blast: 0, magic: false },
   fireball: {
     power: FIREBALL_POWER,

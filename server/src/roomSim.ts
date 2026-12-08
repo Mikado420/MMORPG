@@ -3,6 +3,7 @@ import {
   INPUT_CATCHUP_QUEUE,
   SIM_DT,
   SIM_TICK_RATE,
+  isNight,
   stepMovement,
   type EquipSlot,
   type WalkableFn,
@@ -72,6 +73,7 @@ export abstract class RoomSim extends RoomSimBase {
     this.tickCount++;
     const dt = deltaMs / 1000;
     const gained = dt * SIM_TICK_RATE;
+    this.enemies.setNight(isNight(this.now()));
     this.enemies.tick(
       dt,
       this.targets(),

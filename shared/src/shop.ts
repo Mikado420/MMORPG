@@ -68,6 +68,13 @@ export const SELL_PRICES: Record<ItemId, number> = {
   fish_big: 22,
   potion: 15,
   antidote: 12,
+  old_gold_coin: 30,
+  ghost_cloth: 26,
+  old_straw: 14,
+  cursed_cloth: 24,
+  fairy_dust: 36,
+  old_bone: 30,
+  rusty_sword: 40,
 };
 
 export type ShopId = "market" | "rest" | "tackle" | "herbalist";

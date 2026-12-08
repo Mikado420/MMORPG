@@ -1,6 +1,8 @@
 import {
   BLESS_ATTACK_MULT,
   BLESS_DAMAGE_TAKEN_MULT,
+  CLOAK_AREA_ARC_DEG,
+  isStealable,
   enemyGold,
   MARCH_ATTACK_MULT,
   MELEE_ATTACK_DEFS,
@@ -33,6 +35,7 @@ import { playSupport } from "./clericSupport.js";
 import type { Drops } from "./drops.js";
 import type { Enemies, EnemySim } from "./enemies.js";
 import { actOf } from "./enemyAi.js";
+import { startFlee } from "./enemyNightAi.js";
 import { markCombat } from "./playerVitals.js";
 import type { PlayerSim } from "./playerSim.js";
 
@@ -60,6 +63,7 @@ export class PlayerCombat {
     private players: ReadonlyMap<string, PlayerSim>,
     /** ゴールドが増えた人を知らせる（持ち物を送り直すため） */
     private onGold: (id: string) => void = () => {},
+    private rng: () => number = Math.random,
   ) {}
 
   /** 敵の体当たり・突進がプレイヤーに当たった。当たったあとの HP を返す（power は攻撃力の倍率。なければ敵の決まりの値） */
@@ -72,7 +76,34 @@ export class PlayerCombat {
     sim.move.dashTime = 0;
     markCombat(sim);
     this.hits.push({ attackerId: enemy.id, targetId: playerId, damage, hp: sim.hp });
+    this.steal(enemy, playerId, sim);
     return sim.hp;
+  }
+
+  /** いたずら妖精：当たった人の持ち物から素材を1個盗んで、逃げ始める（盗める素材がなければ盗まない） */
+  private steal(enemy: EnemySim, playerId: string, sim: PlayerSim): void {
+    if (!enemy.def.steal || enemy.carry || sim.hp <= 0) return;
+    const stock = sim.progress.inventory().filter((e) => isStealable(e.item));
+    if (stock.length === 0) return;
+    const item = stock[Math.floor(this.rng() * stock.length)]!.item;
+    if (!sim.progress.removeItem(item, 1)) return;
+    this.onGold(playerId);
+    enemy.carry = { item, victimId: playerId };
+    startFlee(enemy);
+  }
+
+  /** 盗んだ妖精を倒した：素材を持ち主に返す（持ち主が部屋にいなければ、その場に落とす） */
+  private returnStolen(enemy: EnemySim): void {
+    const carry = enemy.carry;
+    if (!carry) return;
+    enemy.carry = null;
+    const victim = this.players.get(carry.victimId);
+    if (victim) {
+      victim.progress.addItem(carry.item, 1);
+      this.onGold(carry.victimId);
+      return;
+    }
+    this.drops.spawn(enemy.x, enemy.z, [{ item: carry.item, chance: 1, min: 1, max: 1 }]);
   }
 
   /** 毒で HP が減った（数字を出すため、当たった攻撃と同じ知らせに入れる。hp は減ったあとの HP） */
@@ -116,15 +147,16 @@ export class PlayerCombat {
 
   private fanHit(id: string, sim: PlayerSim, def: FanDef): void {
     const { x, z, facing } = sim.move;
-    for (const enemy of [...this.enemies.alive()]) {
-      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power);
+    const area = def.arcDeg >= CLOAK_AREA_ARC_DEG;
+    for (const enemy of [...this.enemies.alive(area)]) {
+      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power, "none", false, area);
     }
   }
 
   /** 跳躍斬り：着地点の周りの敵すべてに当てる */
   private leapHit(id: string, sim: PlayerSim, power: number, radius: number): void {
-    for (const enemy of inBlast(sim.move.x, sim.move.z, radius, [...this.enemies.alive()])) {
-      if (enemy.hp > 0) this.hitEnemy(id, sim, enemy, power);
+    for (const enemy of inBlast(sim.move.x, sim.move.z, radius, [...this.enemies.alive(true)])) {
+      if (enemy.hp > 0) this.hitEnemy(id, sim, enemy, power, "none", false, true);
     }
   }
 
@@ -205,6 +237,8 @@ export class PlayerCombat {
     if (this.shots.length === 0) return;
     const alive = [...this.enemies.alive()];
     const rest: LiveShot[] = [];
+    // 爆発は、姿を消している敵（いたずら妖精）にも届く
+    const blastTargets = [...this.enemies.alive(true)];
     for (const shot of this.shots) {
       const sim = this.players.get(shot.owner);
       if (!sim) continue;
@@ -215,8 +249,8 @@ export class PlayerCombat {
         continue;
       }
       if (def.blast > 0) {
-        for (const enemy of inBlast(end.x, end.z, def.blast, alive)) {
-          if (enemy.hp > 0) this.hitEnemy(shot.owner, sim, enemy, def.power, def.element, def.magic);
+        for (const enemy of inBlast(end.x, end.z, def.blast, blastTargets)) {
+          if (enemy.hp > 0) this.hitEnemy(shot.owner, sim, enemy, def.power, def.element, def.magic, true);
         }
       } else if (end.kind === "hit") {
         this.hitEnemy(shot.owner, sim, end.target, def.power, def.element, def.magic);
@@ -270,7 +304,7 @@ export class PlayerCombat {
    * プレイヤーの攻撃1回ぶんを敵に当てる。倒したら、アイテムを落とし、経験値を配る。
    * 弱点（遺跡の番人の背中）が出ているときに背中側から当てると、ダメージが増える
    */
-  private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element = "none", magic = false): void {
+  private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element = "none", magic = false, area = false): void {
     const bless = (sim.blessLeft > 0 ? BLESS_ATTACK_MULT : 1) * (sim.marchLeft > 0 ? MARCH_ATTACK_MULT : 1);
     const weak = isWeakPointHit(enemy.def, actOf(enemy), enemy.facing, enemy.x, enemy.z, sim.move.x, sim.move.z);
     let damage = calcDamage(sim.stats.attack * power * bless, element, enemy.stats);
@@ -282,11 +316,20 @@ export class PlayerCombat {
     }
     if (reflect) damage = Math.max(1, Math.round(damage * reflect.physical));
     if (weak) damage = Math.round(damage * enemy.def.weakPoint!.mult);
-    const killed = this.enemies.damage(enemy, damage, id);
+    // 難破船の亡霊：魔法と、属性のある攻撃（光など）以外の物理ダメージは減る
+    const resist = enemy.def.physicalMult;
+    if (resist !== undefined && !magic && element === "none") damage = Math.max(1, Math.round(damage * resist));
+    // 姿を消す敵（いたずら妖精）は、範囲攻撃に当たると、しばらく姿が見える
+    if (area && enemy.def.cloak) {
+      enemy.revealLeft = enemy.def.cloak.revealSec;
+      enemy.cloaked = false;
+    }
+    const killed = this.enemies.damage(enemy, damage, id, element);
     markCombat(sim);
     this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp, ...(weak ? { weak: true as const } : {}) });
     if (!killed) return;
     this.drops.spawn(enemy.x, enemy.z, enemy.def.drops);
+    this.returnStolen(enemy);
     // ダメージを与えた全員に経験値を配る
     const exp = enemyExp(enemy.kind, enemy.level);
     const gold = enemyGold(enemy.kind, enemy.level);

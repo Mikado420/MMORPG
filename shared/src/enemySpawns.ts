@@ -5,6 +5,7 @@ import { SCARECROW_X, SCARECROW_Z } from "./constants.js";
 import type { EnemyKind } from "./enemyDefs.js";
 import { GORGE_CAMPS } from "./gorgeEnemies.js";
 import { SANCTUARY_CAMPS } from "./sanctuaryEnemies.js";
+import { NIGHT_CAMPS } from "./nightEnemies.js";
 import { colToWorld, rowToWorld } from "./terrain.js";
 
 /** 敵の群れ1つぶん（同じ種類・同じレベルの敵が、中心のまわりに並ぶ） */
@@ -118,6 +119,8 @@ export const ENEMY_CAMPS: readonly EnemyCamp[] = [
   ...GORGE_CAMPS,
   // ---- 守護獣の聖域（D3）。結界の西から窪地へ。結界の中なので、中ボス3体を倒した人だけが来る ----
   ...SANCTUARY_CAMPS,
+  // ---- 夜の敵（E6）。夜だけ現れ、朝になると消える ----
+  ...NIGHT_CAMPS,
 ];
 
 /** 森の群れ1つぶん（地形図のマスの番号で置く） */
