@@ -208,6 +208,8 @@ export interface WelcomeMessage {
   id: string;
   token: string;
   name: string;
+  /** サーバーの時計（ミリ秒）。昼と夜の時刻をどの端末でも同じにするために使う */
+  serverTime: number;
 }
 
 /** 部屋にいる人の名前の一覧（入室・退室・名前を変えたときに全員に届く） */

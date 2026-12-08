@@ -174,7 +174,7 @@ export abstract class GameRoom<S extends RoomSim> extends DurableObject<RoomEnv>
     this.tokens.set(id, token);
     // 入り直したときは、はじめから全部送り直す
     this.views.delete(id);
-    this.send(ws, { type: "welcome", id, token, name: progress.name });
+    this.send(ws, { type: "welcome", id, token, name: progress.name, serverTime: Date.now() });
     console.log(`[${this.roomName}] 入室 id=${id} 人数=${this.sim.size}`);
     this.startLoop();
   }
