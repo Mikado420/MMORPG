@@ -16,7 +16,7 @@ import { Parts } from "../town/parts";
 
 // 草原の新しい場所（H8）の形：崩れた見張り塔・古い石の環（石柱・石碑・地下への階段）。足元が原点
 
-const STONE = ["#8A867A", "#7A766C", "#9A968A", "#6E6A60"] as const;
+const STONE = ["#B4B0A2", "#A29E90", "#C2BEAF", "#8E8A7E"] as const;
 const MOSS = "#5E7A48";
 const RUNE = "#7FE8E0";
 
