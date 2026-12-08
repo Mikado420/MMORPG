@@ -40,6 +40,7 @@ export * from "./lakeEnemies.js";
 export * from "./caveMap.js";
 export * from "./cave.js";
 export * from "./steles.js";
+export * from "./mapPlaces.js";
 export * from "./village.js";
 export * from "./lake.js";
 export * from "./enemySpawns.js";

@@ -1,4 +1,5 @@
 import {
+  findablePlacesNear,
   ENHANCE_RANGE_SLACK,
   FOREST_NPCS,
   NPCS,
@@ -85,6 +86,7 @@ export class WorldSim extends RoomSim {
     }
     const learned = touchSteles(sim);
     if (learned) this.updates.steleLearned(id, learned);
+    if (sim.progress.discover(findablePlacesNear(sim.move.x, sim.move.z)).length > 0) this.updates.placeFound(id);
   }
 
   protected onPlayerRemoved(id: string): void {

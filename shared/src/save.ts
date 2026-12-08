@@ -24,6 +24,7 @@ import {
   starterWeapon,
   type EquipId,
 } from "./equipment.js";
+import { MAP_FOUND_MAX, isFindableId, MAP_PLACES } from "./mapPlaces.js";
 import { ITEM_IDS, MAX_ITEM_STACK, isItemId, type InventoryEntry } from "./items.js";
 import { POIS, poiById, poiRespawnSec } from "./poi.js";
 import { ROOT_RECIPE_BOOKS } from "./rootMap.js";
@@ -34,7 +35,7 @@ import { HOME_STELE, STELE_IDS, isSteleId, type SteleId } from "./steles.js";
 import { emptyJobSkills, legacyJobSkills, readJobSkills, type JobSkillSave } from "./skillTree.js";
 
 /** 今の保存データの版 */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /** 職業（剣士・魔道士のあと、E1 で4つ増えた。古い保存データには新しい職業がないので、Lv1 で始める） */
 export type JobId = "swordsman" | "mage" | "gladiator" | "thief" | "hunter" | "cleric";
@@ -63,7 +64,7 @@ export interface EquipSave {
   plus: number;
 }
 
-/** プレイヤー1人ぶんの記録（版7） */
+/** プレイヤー1人ぶんの記録（版8） */
 export interface PlayerSave {
   version: typeof SAVE_VERSION;
   name: string;
@@ -94,6 +95,8 @@ export interface PlayerSave {
   buff: BuffSave | null;
   /** 職業ごとのスキルの育て方（版7 から。版6 までの人は、今あった技をレベルに見合うポイントで覚えている） */
   skills: Record<JobId, JobSkillSave>;
+  /** 見つけた場所の id（大きな地図に名前が出る。shared/mapPlaces.ts。版8 から。古い保存データは空から始まる） */
+  found: string[];
 }
 
 /** 合言葉の形（base64url の文字だけ。長さは決まっている） */
@@ -142,6 +145,7 @@ export function newPlayerSave(name: string): PlayerSave {
     chests: [],
     cooldowns: {},
     bosses: [],
+    found: [],
   };
 }
 
@@ -203,8 +207,13 @@ function fromV6(data: Obj, fallbackName: string): PlayerSave {
   return save;
 }
 
-/** 版7 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+/** 版7 を読む。版8 との違いは見つけた場所の記録だけで、なければ空になる */
 function fromV7(data: Obj, fallbackName: string): PlayerSave {
+  return fromV8(data, fallbackName);
+}
+
+/** 版8 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+function fromV8(data: Obj, fallbackName: string): PlayerSave {
   const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
   if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
   const jobs = isObj(data.jobs) ? data.jobs : {};
@@ -247,6 +256,8 @@ function fromV7(data: Obj, fallbackName: string): PlayerSave {
   save.buff = readBuff(data.buff);
   const skills = isObj(data.skills) ? data.skills : {};
   for (const job of JOB_IDS) save.skills[job] = readJobSkills(job, save.jobs[job].level, skills[job]);
+  const found = new Set(Array.isArray(data.found) ? data.found.filter(isFindableId) : []);
+  save.found = MAP_PLACES.filter((p) => found.has(p.id)).map((p) => p.id).slice(0, MAP_FOUND_MAX);
   return save;
 }
 
@@ -265,6 +276,7 @@ export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerS
   if (version === 5) return fromV5(raw, fallbackName);
   if (version === 6) return fromV6(raw, fallbackName);
   if (version === 7) return fromV7(raw, fallbackName);
+  if (version === 8) return fromV8(raw, fallbackName);
   return null;
 }
 

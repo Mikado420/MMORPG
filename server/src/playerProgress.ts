@@ -1,4 +1,5 @@
 import {
+  isFindableId,
   CRAFT_MAX_BATCH,
   RECIPE_DEFS,
   craftExp,
@@ -50,6 +51,14 @@ export class PlayerProgress extends BrewingProgress {
     this.steles.add(id);
     this.dirty = true;
     return true;
+  }
+
+  /** 場所を見つけたことを覚える。はじめて見つけたものの id を返す */
+  discover(ids: readonly string[]): string[] {
+    const fresh = [...new Set(ids)].filter((id) => isFindableId(id) && !this.found.has(id));
+    for (const id of fresh) this.found.add(id);
+    if (fresh.length > 0) this.dirty = true;
+    return fresh;
   }
 
   /** そのダンジョンの中ボスを倒したことを覚える。はじめてなら true */

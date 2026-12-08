@@ -7,6 +7,7 @@ export interface SteleUpdate {
   known: SteleId[];
   bosses: DungeonId[];
   learned?: SteleId;
+  found: string[];
 }
 
 /**
@@ -53,6 +54,11 @@ export class PlayerUpdates {
     this.steles.set(id, stele);
   }
 
+  /** 場所を見つけた（石碑の知らせと同じ message で、見つけた場所の一覧を送り直す） */
+  placeFound(id: string): void {
+    if (!this.steles.has(id)) this.steles.set(id, undefined);
+  }
+
   poiChanged(id: string): void {
     this.poi.add(id);
   }
@@ -83,7 +89,7 @@ export class PlayerUpdates {
     const list: SteleUpdate[] = [];
     for (const [id, learned] of this.steles) {
       const sim = this.players.get(id);
-      if (sim) list.push({ id, known: sim.progress.knownSteles(), bosses: sim.progress.defeatedBosses(), ...(learned ? { learned } : {}) });
+      if (sim) list.push({ id, known: sim.progress.knownSteles(), bosses: sim.progress.defeatedBosses(), found: sim.progress.foundPlaces(), ...(learned ? { learned } : {}) });
     }
     this.steles.clear();
     return list;

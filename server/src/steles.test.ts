@@ -23,7 +23,7 @@ describe("転移の石碑", () => {
   it("入室したときは王都の石碑だけを知っている（入室の知らせに入る）", () => {
     const sim = emptySim();
     sim.addPlayer("a");
-    expect(sim.takeSteleUpdates()).toEqual([{ id: "a", known: ["capital"], bosses: [] }]);
+    expect(sim.takeSteleUpdates()).toEqual([{ id: "a", known: ["capital"], bosses: [], found: [] }]);
     expect(sim.takeSteleUpdates()).toEqual([]);
   });
 
@@ -32,7 +32,7 @@ describe("転移の石碑", () => {
     const progress = new PlayerProgress();
     progress.recordBoss("d2");
     sim.addPlayer("a", undefined, progress);
-    expect(sim.takeSteleUpdates()).toEqual([{ id: "a", known: ["capital"], bosses: ["d2"] }]);
+    expect(sim.takeSteleUpdates()).toEqual([{ id: "a", known: ["capital"], bosses: ["d2"], found: [] }]);
   });
 
   it("知らない石碑へは移れない", () => {
@@ -53,7 +53,7 @@ describe("転移の石碑", () => {
       sim.tick(TICK_MS);
       if (Math.hypot(pos(sim, "a").x - FARM.x, pos(sim, "a").z - FARM.z) < 2) break;
     }
-    expect(sim.takeSteleUpdates()).toEqual([{ id: "a", known: ["capital", "farm"], bosses: [], learned: "farm" }]);
+    expect(sim.takeSteleUpdates()).toEqual([{ id: "a", known: ["capital", "farm"], bosses: [], found: [], learned: "farm" }]);
     sim.tick(TICK_MS);
     expect(sim.takeSteleUpdates()).toEqual([]);
     const progress = sim.progressOf("a")!;
@@ -81,7 +81,7 @@ describe("転移の石碑", () => {
     sim.takeSteleUpdates();
     sim.teleport("a", LAKE.x + 1, LAKE.z);
     sim.tick(TICK_MS);
-    expect(sim.takeSteleUpdates()).toEqual([{ id: "a", known: ["capital", "lake"], bosses: [], learned: "lake" }]);
+    expect(sim.takeSteleUpdates()).toEqual([{ id: "a", known: ["capital", "lake"], bosses: [], found: [], learned: "lake" }]);
     sim.teleport("a", CAPITAL.arriveX, CAPITAL.arriveZ);
     expect(sim.warp("a", "lake")).toEqual({ ok: true, to: "lake" });
     expect(pos(sim, "a")).toMatchObject({ x: LAKE.arriveX, z: LAKE.arriveZ });

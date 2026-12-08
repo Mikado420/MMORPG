@@ -1,4 +1,5 @@
 import {
+  MAP_PLACES,
   CRAFT_IDS,
   DUNGEON_IDS,
   type DungeonId,
@@ -54,6 +55,8 @@ export class ProgressData {
   protected cooldowns: Map<string, number>;
   /** 中ボスを倒したダンジョン */
   protected bosses: Set<DungeonId>;
+  /** 見つけた場所の id */
+  protected found: Set<string>;
   /** 効いている料理（同時に1つ。残り時間は部屋にいるあいだだけ減る） */
   protected buff: BuffSave | null;
   /** 職業ごとのスキルの育て方 */
@@ -76,6 +79,7 @@ export class ProgressData {
     this.chests = new Set(save.chests);
     this.cooldowns = new Map(Object.entries(save.cooldowns));
     this.bosses = new Set(save.bosses);
+    this.found = new Set(save.found);
     this.buff = save.buff ? { ...save.buff } : null;
     this.skills = Object.fromEntries(JOB_IDS.map((j) => [j, copyJobSkills(save.skills[j])])) as Record<JobId, JobSkillSave>;
   }
@@ -113,6 +117,11 @@ export class ProgressData {
   /** 触れたことのある転移の石碑（決まった並び順） */
   knownSteles(): SteleId[] {
     return STELE_IDS.filter((id) => this.steles.has(id));
+  }
+
+  /** 見つけた場所の id（決まった並び順） */
+  foundPlaces(): string[] {
+    return MAP_PLACES.filter((p) => this.found.has(p.id)).map((p) => p.id);
   }
 
   knowsStele(id: SteleId): boolean {
@@ -188,6 +197,7 @@ export class ProgressData {
     save.gold = this.gold;
     save.chests = this.openedChests();
     save.bosses = this.defeatedBosses();
+    save.found = this.foundPlaces();
     save.buff = this.buff ? { ...this.buff } : null;
     for (const j of JOB_IDS) save.skills[j] = copyJobSkills(this.skills[j]);
     for (const p of POIS) {

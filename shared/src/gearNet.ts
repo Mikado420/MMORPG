@@ -135,6 +135,8 @@ export interface StelesMessage {
   bosses?: DungeonId[];
   /** 今回新しく触れた石碑（入室したときは付かない） */
   learned?: SteleId;
+  /** 見つけた場所の id（大きな地図に使う。古い server からは付かない） */
+  found?: string[];
 }
 
 /** 石碑での移動の結果（頼んだ人にだけ届く。移動できたら、位置は状態のメッセージで変わる） */

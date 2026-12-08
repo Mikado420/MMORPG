@@ -96,7 +96,7 @@ describe("進み具合の保存（合言葉）", () => {
   it("石碑（通信）。入ると王都の石碑だけを知っていて、知らない石碑・遠い所からは移れない", async () => {
     const a = await TestClient.connect();
     await waitFor(() => a.steles !== null);
-    expect(a.steles).toEqual({ type: "steles", known: ["capital"], bosses: [] });
+    expect(a.steles).toEqual({ type: "steles", known: ["capital"], bosses: [], found: [] });
     a.sendRaw({ type: "warp", to: "farm" });
     await waitFor(() => a.warpResult !== null);
     expect(a.warpResult).toEqual({ type: "warpResult", ok: false, reason: "unknown" });
