@@ -19,7 +19,11 @@ export type EquipId =
   | "stone_armor"
   | "spore_sword"
   | "bark_armor"
-  | "moss_hide_armor";
+  | "moss_hide_armor"
+  | "apprentice_greatsword"
+  | "apprentice_daggers"
+  | "apprentice_bow"
+  | "apprentice_lyre";
 
 export interface EquipDef {
   id: EquipId;
@@ -35,6 +39,10 @@ export interface EquipDef {
 export const EQUIP_DEFS: Record<EquipId, EquipDef> = {
   wood_sword: { id: "wood_sword", name: "木の剣", slot: "weapon", job: "swordsman", attack: 6, defense: 0 },
   apprentice_staff: { id: "apprentice_staff", name: "見習いの杖", slot: "weapon", job: "mage", attack: 5, defense: 0 },
+  apprentice_greatsword: { id: "apprentice_greatsword", name: "見習いの大剣", slot: "weapon", job: "gladiator", attack: 7, defense: 0 },
+  apprentice_daggers: { id: "apprentice_daggers", name: "見習いの双剣", slot: "weapon", job: "thief", attack: 5, defense: 0 },
+  apprentice_bow: { id: "apprentice_bow", name: "見習いの弓", slot: "weapon", job: "hunter", attack: 5, defense: 0 },
+  apprentice_lyre: { id: "apprentice_lyre", name: "見習いの竪琴", slot: "weapon", job: "cleric", attack: 3, defense: 0 },
   cloth_clothes: { id: "cloth_clothes", name: "布の服", slot: "armor", job: null, attack: 0, defense: 4 },
   copper_sword: { id: "copper_sword", name: "銅の剣", slot: "weapon", job: "swordsman", attack: 10, defense: 0 },
   leather_armor: { id: "leather_armor", name: "革の防具", slot: "armor", job: null, attack: 0, defense: 8 },
@@ -107,7 +115,14 @@ export function equipLabel(e: EquipSave): string {
 }
 
 /** 職業ごとの最初の武器（転職したとき、その職業の武器を持っていなければ渡す） */
-export const STARTER_WEAPON: Record<JobId, EquipId> = { swordsman: "wood_sword", mage: "apprentice_staff" };
+export const STARTER_WEAPON: Record<JobId, EquipId> = {
+  swordsman: "wood_sword",
+  mage: "apprentice_staff",
+  gladiator: "apprentice_greatsword",
+  thief: "apprentice_daggers",
+  hunter: "apprentice_bow",
+  cleric: "apprentice_lyre",
+};
 
 /** その職業の最初の武器（品質★1・強化なし） */
 export function starterWeapon(job: JobId): EquipSave {

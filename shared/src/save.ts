@@ -33,9 +33,9 @@ import { HOME_STELE, STELE_IDS, isSteleId, type SteleId } from "./steles.js";
 /** 今の保存データの版 */
 export const SAVE_VERSION = 6;
 
-/** 職業（2つ目の魔道士は B8 で使えるようになる） */
-export type JobId = "swordsman" | "mage";
-export const JOB_IDS: readonly JobId[] = ["swordsman", "mage"];
+/** 職業（剣士・魔道士のあと、E1 で4つ増えた。古い保存データには新しい職業がないので、Lv1 で始める） */
+export type JobId = "swordsman" | "mage" | "gladiator" | "thief" | "hunter" | "cleric";
+export const JOB_IDS: readonly JobId[] = ["swordsman", "mage", "gladiator", "thief", "hunter", "cleric"];
 
 /** 生産の種類（鍛冶は B5 で使う） */
 export type CraftId = "smithing";
@@ -121,7 +121,7 @@ export function newPlayerSave(name: string): PlayerSave {
     version: SAVE_VERSION,
     name,
     job: "swordsman",
-    jobs: { swordsman: { level: 1, exp: 0 }, mage: { level: 1, exp: 0 } },
+    jobs: Object.fromEntries(JOB_IDS.map((j) => [j, { level: 1, exp: 0 }])) as Record<JobId, LevelSave>,
     items: [],
     equipment: starterEquipment(),
     gear: [],

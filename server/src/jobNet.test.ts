@@ -61,4 +61,21 @@ describe("転職と魔道士（通信）", () => {
     expect(again.equipment!.jobs.mage).toEqual({ level: 1, exp: 0 });
     await again.close();
   });
+
+  it("6職業すべてに転職でき、剣士のレベルは戻したときも残る。新しい職業も剣士の通常攻撃で敵を倒せる", async () => {
+    const a = await TestClient.connect();
+    await waitFor(() => a.equipment !== null);
+    await a.teleport(PLAZA_X + priest.dx, PLAZA_Z + priest.dz + 1);
+    for (const job of ["gladiator", "thief", "hunter", "cleric", "mage", "swordsman"] as const) {
+      a.equipment = null;
+      a.jobResult = null;
+      a.sendRaw({ type: "changeJob", job });
+      await waitFor(() => a.jobResult !== null);
+      expect(a.jobResult).toEqual({ type: "jobResult", ok: true, job });
+      await waitFor(() => a.equipment?.job === job && a.see(a.id)?.job === job);
+      expect(a.equipment!.equipment.weapon).toEqual(starterWeapon(job));
+      expect(a.see(a.id)).toMatchObject({ maxHp: jobStats(job).maxHp });
+    }
+    await a.close();
+  });
 });

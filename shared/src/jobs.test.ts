@@ -11,6 +11,8 @@ import {
   canEquip,
   jobMaxMp,
   jobStats,
+  migrateSave,
+  newPlayerSave,
   starterEquipment,
   starterWeapon,
   type EquipSave,
@@ -116,5 +118,39 @@ describe("職業に合わせた装備の整え（adaptEquipmentToJob）", () => 
     out.equipment.armor!.quality = 5;
     expect(gear[0]!.quality).toBe(1);
     expect(eq.armor.quality).toBe(1);
+  });
+});
+
+describe("6職業（E1）", () => {
+  it("6職業すべてに、強さ・MP・最初の武器（その職業が着けられる）がある", () => {
+    expect(JOB_IDS).toHaveLength(6);
+    for (const job of JOB_IDS) {
+      expect(JOB_DEFS[job].summary.length).toBeGreaterThan(0);
+      expect(jobStats(job).maxHp).toBeGreaterThan(0);
+      expect(jobMaxMp(job)).toBeGreaterThan(0);
+      expect(canEquip(job, "weapon", starterWeapon(job))).toBe(true);
+    }
+    expect(new Set(JOB_IDS.map((j) => starterWeapon(j).id)).size).toBe(6);
+  });
+
+  it("剣士・魔道士だけの古い保存データを読むと、新しい4職業は Lv1 から。元のレベルは残る", () => {
+    const old = JSON.parse(JSON.stringify(newPlayerSave("古い")));
+    old.jobs = { swordsman: { level: 7, exp: 30 }, mage: { level: 3, exp: 5 } };
+    const loaded = migrateSave(old)!;
+    expect(loaded.jobs.swordsman).toEqual({ level: 7, exp: 30 });
+    expect(loaded.jobs.mage).toEqual({ level: 3, exp: 5 });
+    for (const j of ["gladiator", "thief", "hunter", "cleric"] as const) expect(loaded.jobs[j]).toEqual({ level: 1, exp: 0 });
+  });
+
+  it("転職の往復で、職業ごとのレベルは別々に残る", () => {
+    const save = newPlayerSave("往復");
+    save.jobs.swordsman = { level: 5, exp: 0 };
+    save.job = "hunter";
+    save.jobs.hunter = { level: 2, exp: 1 };
+    const loaded = migrateSave(JSON.parse(JSON.stringify(save)))!;
+    expect(loaded.job).toBe("hunter");
+    expect(loaded.jobs.hunter.level).toBe(2);
+    expect(loaded.jobs.swordsman.level).toBe(5);
+    expect(loaded.equipment.weapon).toEqual(starterWeapon("hunter"));
   });
 });

@@ -103,7 +103,7 @@ describe("転職（WorldSim・server が決める）", () => {
     expect(snap(sim)).toMatchObject(mageLevel);
     sim.changeJob("a", "swordsman");
     expect(snap(sim)).toMatchObject(swordLevel);
-    expect(progress.jobLevels()).toEqual({ swordsman: swordLevel, mage: mageLevel });
+    expect(progress.jobLevels()).toMatchObject({ swordsman: swordLevel, mage: mageLevel, hunter: { level: 1, exp: 0 } });
     // 魔道士に戻しても、魔道士のレベルがそのまま
     sim.changeJob("a", "mage");
     expect(snap(sim)).toMatchObject(mageLevel);

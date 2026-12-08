@@ -244,6 +244,29 @@ export const MAGE_ATTACK = 22;
 export const MAGE_DEFENSE = 2;
 export const MAGE_MAX_MP = 100;
 
+// ---- 新しい4職業（E1。数値はまだ仮。あとで調整する） ----
+
+/** 剣闘士（大剣）：丈夫で攻撃が重い */
+export const GLADIATOR_MAX_HP = 120;
+export const GLADIATOR_ATTACK = 24;
+export const GLADIATOR_DEFENSE = 6;
+export const GLADIATOR_MAX_MP = 40;
+/** 盗賊（双剣）：打たれ弱いが身軽 */
+export const THIEF_MAX_HP = 80;
+export const THIEF_ATTACK = 18;
+export const THIEF_DEFENSE = 3;
+export const THIEF_MAX_MP = 60;
+/** 狩人（弓）：遠距離火力 */
+export const HUNTER_MAX_HP = 80;
+export const HUNTER_ATTACK = 21;
+export const HUNTER_DEFENSE = 3;
+export const HUNTER_MAX_MP = 60;
+/** 聖職者（楽器）：支援と回復。MP が多い */
+export const CLERIC_MAX_HP = 85;
+export const CLERIC_ATTACK = 14;
+export const CLERIC_DEFENSE = 4;
+export const CLERIC_MAX_MP = 110;
+
 /** 魔道士は、戦っている間も MP が少し回復する（魔力弾を撃ち続けられるように。1秒あたり） */
 export const MAGE_COMBAT_MP_REGEN = 2;
 
