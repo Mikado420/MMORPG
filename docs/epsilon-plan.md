@@ -49,7 +49,7 @@
 
 ---
 
-## E1 6つの職業の土台
+## E1 6つの職業の土台【完了】
 
 - 推奨：Sonnet ／ エフォート medium
 - 読む資料：docs/design/game-design-overview.md の「一次職」
