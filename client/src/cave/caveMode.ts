@@ -51,6 +51,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
   const gate = new GatePrompt(...text.gate);
   const status = document.createElement("div");
   status.id = "cave-status";
+  status.className = "ui-chip";
   document.body.appendChild(status);
   let online = false;
   let cleared = false;

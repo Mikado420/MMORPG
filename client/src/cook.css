@@ -13,7 +13,7 @@
   border-radius: 10px;
   background: rgba(50, 26, 14, 0.9);
   color: #fff;
-  font: 14px/1.4 system-ui, sans-serif;
+  font: 14px/1.4 var(--ui-font);
 }
 
 #cook-box[hidden],
@@ -24,11 +24,7 @@
 #cook-box button,
 #cook-game button {
   padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 6px;
-  background: rgba(120, 70, 30, 0.9);
-  color: #fff;
-  font: 13px system-ui, sans-serif;
+  font: 13px var(--ui-font);
 }
 
 #cook-box button:disabled {
@@ -45,7 +41,7 @@
   justify-content: center;
   background: rgba(30, 14, 6, 0.8);
   color: #fff;
-  font: bold 18px system-ui, sans-serif;
+  font: bold 18px var(--ui-font);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -144,7 +140,7 @@
   border-radius: 14px;
   background: rgba(60, 36, 16, 0.85);
   color: #ffe9b8;
-  font: bold 13px/28px system-ui, sans-serif;
+  font: bold 13px/28px var(--ui-font);
   pointer-events: none;
   z-index: 5;
   white-space: nowrap;

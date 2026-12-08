@@ -80,7 +80,7 @@ export class PoiUi {
   ) {
     this.prompt = document.createElement("button");
     this.prompt.id = "poi-prompt";
-    this.prompt.className = this.touch ? "touch" : "";
+    this.prompt.className = `ui-btn ui-pill${this.touch ? " touch" : ""}`;
     this.prompt.hidden = true;
     this.work = document.createElement("div");
     this.work.id = "poi-work";
@@ -93,6 +93,7 @@ export class PoiUi {
     this.fish.hidden = true;
     this.badge = document.createElement("div");
     this.badge.id = "bless-badge";
+    this.badge.className = "ui-chip";
     this.badge.hidden = true;
     document.body.append(this.prompt, this.work, this.fish, this.badge);
     for (const el of [this.prompt, this.fish]) el.addEventListener("pointerdown", (e) => e.stopPropagation());

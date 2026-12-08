@@ -12,6 +12,7 @@ export class BuffBadge {
 
   constructor() {
     this.el.id = "buff-badge";
+    this.el.className = "ui-chip";
     this.el.hidden = true;
     document.body.append(this.el);
     setInterval(() => this.render(), 500);

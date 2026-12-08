@@ -34,7 +34,7 @@
   border-radius: 6px;
   background: rgba(90, 70, 40, 0.9);
   color: #fff;
-  font: 13px system-ui, sans-serif;
+  font: 13px var(--ui-font);
 }
 
 .bag-transfer button:disabled {

@@ -13,7 +13,7 @@
   border-radius: 10px;
   background: rgba(35, 22, 12, 0.88);
   color: #fff;
-  font: 14px/1.4 system-ui, sans-serif;
+  font: 14px/1.4 var(--ui-font);
 }
 
 #craft-box[hidden],
@@ -24,11 +24,7 @@
 #craft-box button,
 #craft-game button {
   padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 6px;
-  background: rgba(90, 70, 40, 0.9);
-  color: #fff;
-  font: 13px system-ui, sans-serif;
+  font: 13px var(--ui-font);
 }
 
 #craft-box button:disabled {
@@ -95,7 +91,7 @@
   justify-content: center;
   background: rgba(20, 12, 6, 0.78);
   color: #fff;
-  font: bold 20px system-ui, sans-serif;
+  font: bold 20px var(--ui-font);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;

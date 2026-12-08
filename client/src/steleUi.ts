@@ -31,12 +31,13 @@ export class SteleUi {
   constructor() {
     this.prompt = document.createElement("button");
     this.prompt.id = "stele-prompt";
-    this.prompt.className = this.touch ? "touch" : "";
+    this.prompt.className = `ui-btn ui-pill${this.touch ? " touch" : ""}`;
     this.prompt.textContent = this.touch ? "転移の石碑" : "[F] 転移の石碑";
     this.prompt.style.display = "none";
     document.body.appendChild(this.prompt);
     this.box = document.createElement("div");
     this.box.id = "stele-box";
+    this.box.className = "ui-panel";
     this.box.hidden = true;
     this.box.innerHTML = `<div class="stele-title">転移の石碑</div><div class="stele-note"></div><div class="stele-list"></div><button class="stele-close">閉じる</button>`;
     document.body.appendChild(this.box);

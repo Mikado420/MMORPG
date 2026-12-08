@@ -32,6 +32,7 @@ export class InventoryPanel {
   constructor() {
     const btn = document.createElement("button");
     btn.id = "bag-btn";
+    btn.className = "ui-btn";
     btn.textContent = "持ち物";
     btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
@@ -41,6 +42,7 @@ export class InventoryPanel {
 
     this.panel = document.createElement("div");
     this.panel.id = "bag-panel";
+    this.panel.className = "ui-panel";
     this.panel.hidden = true;
     this.panel.innerHTML = `
       <div class="bag-name"><span class="bag-name-text"></span><button type="button" class="bag-name-edit">名前を変える</button></div>

@@ -41,6 +41,7 @@ export class ShopUi {
   constructor() {
     this.box = document.createElement("div");
     this.box.id = "shop-box";
+    this.box.className = "ui-panel";
     this.box.hidden = true;
     this.box.innerHTML = `<div class="shop-head"><span class="shop-title"></span><span class="shop-gold"></span></div>
       <div class="shop-note"></div>

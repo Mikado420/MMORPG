@@ -26,6 +26,7 @@ export class EnhanceUi {
 
   constructor() {
     this.box.id = "enhance-box";
+    this.box.className = "ui-panel";
     this.box.hidden = true;
     const head = document.createElement("div");
     head.className = "enhance-head";

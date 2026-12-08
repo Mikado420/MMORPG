@@ -9,7 +9,7 @@
   border-radius: 20px;
   background: rgba(70, 40, 20, 0.8);
   color: #fff;
-  font: bold 15px system-ui, sans-serif;
+  font: bold 15px var(--ui-font);
   z-index: 7;
   cursor: pointer;
 }
@@ -35,10 +35,7 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 4px 14px;
-  border-radius: 12px;
-  background: rgba(30, 20, 15, 0.7);
-  color: #ffe2b0;
-  font: bold 13px system-ui, sans-serif;
+  font: bold 13px var(--ui-font);
   z-index: 6;
   pointer-events: none;
   white-space: nowrap;

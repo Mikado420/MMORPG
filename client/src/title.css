@@ -8,7 +8,7 @@
   justify-content: center;
   background: radial-gradient(ellipse at center, rgba(10, 20, 40, 0.55), rgba(0, 0, 0, 0.85));
   color: #fff;
-  font: 15px/1.5 system-ui, sans-serif;
+  font: 15px/1.5 var(--ui-font);
   touch-action: manipulation;
 }
 
@@ -43,7 +43,7 @@
   border-radius: 10px;
   background: rgba(60, 40, 20, 0.85);
   color: #fff;
-  font: bold 16px system-ui, sans-serif;
+  font: bold 16px var(--ui-font);
   cursor: pointer;
 }
 

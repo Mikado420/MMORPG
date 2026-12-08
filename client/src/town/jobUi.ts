@@ -47,6 +47,7 @@ export class JobUi {
 
   constructor() {
     this.box.id = "job-box";
+    this.box.className = "ui-panel";
     this.box.hidden = true;
     const head = document.createElement("div");
     head.className = "enhance-head";

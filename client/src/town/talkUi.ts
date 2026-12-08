@@ -14,11 +14,12 @@ export class TalkUi {
     const touch = window.matchMedia("(pointer: coarse)").matches;
     this.prompt = document.createElement("button");
     this.prompt.id = "talk-prompt";
-    this.prompt.className = touch ? "touch" : "";
+    this.prompt.className = `ui-btn ui-pill${touch ? " touch" : ""}`;
     this.prompt.style.display = "none";
     document.body.appendChild(this.prompt);
     this.box = document.createElement("div");
     this.box.id = "talk-box";
+    this.box.className = "ui-panel";
     this.box.style.display = "none";
     this.box.innerHTML = `<div class="talk-name"></div><div class="talk-text"></div><div class="talk-next"></div>`;
     document.body.appendChild(this.box);

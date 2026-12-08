@@ -15,7 +15,7 @@ export class GatePrompt {
   constructor(pcText: string, touchText: string, aboveTalk = false) {
     const touch = window.matchMedia("(pointer: coarse)").matches;
     this.el = document.createElement("button");
-    this.el.className = `gate-prompt${aboveTalk ? " above-talk" : ""}${touch ? " touch" : ""}`;
+    this.el.className = `ui-btn ui-pill gate-prompt${aboveTalk ? " above-talk" : ""}${touch ? " touch" : ""}`;
     this.el.textContent = touch ? touchText : `[F] ${pcText}`;
     this.el.style.display = "none";
     document.body.appendChild(this.el);

@@ -53,6 +53,7 @@ export class CraftUi {
 
   constructor() {
     this.box.id = "craft-box";
+    this.box.className = "ui-panel";
     this.box.hidden = true;
     const head = document.createElement("div");
     head.className = "craft-head";

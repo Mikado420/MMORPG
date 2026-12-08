@@ -10,7 +10,7 @@
   border-radius: 28px;
   background: rgba(30, 80, 40, 0.88);
   color: #fff;
-  font: bold 20px system-ui, sans-serif;
+  font: bold 20px var(--ui-font);
   z-index: 9;
   touch-action: manipulation;
   -webkit-user-select: none;

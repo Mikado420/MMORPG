@@ -13,7 +13,7 @@
   border-radius: 10px;
   background: rgba(36, 20, 56, 0.9);
   color: #fff;
-  font: 14px/1.4 system-ui, sans-serif;
+  font: 14px/1.4 var(--ui-font);
 }
 
 #brew-box[hidden],
@@ -24,11 +24,7 @@
 #brew-box button,
 #brew-game button {
   padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 6px;
-  background: rgba(90, 50, 130, 0.9);
-  color: #fff;
-  font: 13px system-ui, sans-serif;
+  font: 13px var(--ui-font);
 }
 
 #brew-box button:disabled {
@@ -46,7 +42,7 @@
   gap: 12px;
   background: rgba(20, 10, 34, 0.82);
   color: #fff;
-  font: bold 18px system-ui, sans-serif;
+  font: bold 18px var(--ui-font);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;

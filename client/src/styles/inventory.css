@@ -9,7 +9,7 @@
   border-radius: 8px;
   background: rgba(60, 40, 20, 0.6);
   color: #fff;
-  font: bold 14px system-ui, sans-serif;
+  font: bold 14px var(--ui-font);
   touch-action: none;
 }
 
@@ -20,10 +20,7 @@
   z-index: 6;
   min-width: 180px;
   padding: 8px 12px;
-  border-radius: 8px;
-  background: rgba(20, 15, 10, 0.8);
-  color: #fff;
-  font: 14px/1.6 system-ui, sans-serif;
+  font: 14px/1.6 var(--ui-font);
   /* 中身が増えても、スマホの横画面で下まで見られるように、はみ出すぶんは中でスクロールする */
   box-sizing: border-box;
   max-height: calc(100% - 56px);
@@ -49,11 +46,7 @@
 .bag-name button,
 .bag-rename button {
   padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 6px;
-  background: rgba(90, 70, 40, 0.9);
-  color: #fff;
-  font: 13px system-ui, sans-serif;
+  font: 13px var(--ui-font);
 }
 
 .bag-name button[hidden],
@@ -75,7 +68,7 @@
   background: rgba(0, 0, 0, 0.5);
   color: #fff;
   /* 16px 未満だと、スマホ（iOS）が入力のたびに画面を拡大してしまう */
-  font: 16px system-ui, sans-serif;
+  font: 16px var(--ui-font);
 }
 
 .bag-rename-buttons {
@@ -125,18 +118,25 @@
 }
 
 .notice {
-  padding: 3px 12px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  font: bold 14px system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: bold;
   white-space: nowrap;
   animation: notice-fade linear forwards;
 }
 
+.notice::before {
+  content: "◆ ";
+  color: var(--ui-gold-2);
+}
+
+.notice::after {
+  content: " ◆";
+  color: var(--ui-gold-2);
+}
+
 .notice.big {
-  color: #ffe066;
-  font-size: 22px;
+  color: var(--ui-text-gold);
+  font-size: 20px;
 }
 
 @keyframes notice-fade {
@@ -164,9 +164,5 @@
 .bag-use {
   margin-left: 8px;
   padding: 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 6px;
-  background: rgba(40, 110, 70, 0.9);
-  color: #fff;
-  font: 13px system-ui, sans-serif;
+  font: 13px var(--ui-font);
 }

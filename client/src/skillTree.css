@@ -9,13 +9,12 @@
   border-radius: 8px;
   background: rgba(20, 40, 70, 0.6);
   color: #fff;
-  font: bold 14px system-ui, sans-serif;
+  font: bold 14px var(--ui-font);
   touch-action: none;
 }
 
 #skill-tree-btn.has-points {
   border-color: #ffe066;
-  color: #ffe066;
 }
 
 #skill-tree {
@@ -31,11 +30,7 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
   padding: 8px 10px;
-  border: 2px solid rgba(255, 255, 255, 0.8);
-  border-radius: 10px;
-  background: rgba(14, 22, 38, 0.92);
-  color: #fff;
-  font: 13px/1.35 system-ui, sans-serif;
+  font: 13px/1.35 var(--ui-font);
 }
 
 #skill-tree[hidden] {
@@ -115,7 +110,7 @@
   border-radius: 6px;
   background: rgba(40, 70, 120, 0.8);
   color: #fff;
-  font: bold 15px system-ui, sans-serif;
+  font: bold 15px var(--ui-font);
 }
 
 .st-slot {

@@ -48,12 +48,14 @@ export class SkillTreePanel {
 
   constructor() {
     this.btn.id = "skill-tree-btn";
+    this.btn.className = "ui-btn";
     this.btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       e.stopPropagation();
       this.toggle();
     });
     this.panel.id = "skill-tree";
+    this.panel.className = "ui-panel";
     this.panel.hidden = true;
     const head = document.createElement("div");
     head.className = "st-head";

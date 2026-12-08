@@ -49,6 +49,7 @@ export class BrewUi {
 
   constructor() {
     this.box.id = "brew-box";
+    this.box.className = "ui-panel";
     this.box.hidden = true;
     const head = document.createElement("div");
     head.className = "craft-head";

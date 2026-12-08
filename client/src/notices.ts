@@ -13,7 +13,7 @@ export class Notices {
   /** お知らせを出す。big なら大きく目立たせる */
   show(text: string, big = false): void {
     const el = document.createElement("div");
-    el.className = big ? "notice big" : "notice";
+    el.className = big ? "ui-band notice big" : "ui-band notice";
     el.textContent = text;
     this.root.appendChild(el);
     while (this.root.childElementCount > NOTICE_UI.max) this.root.firstElementChild?.remove();

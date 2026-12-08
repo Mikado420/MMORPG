@@ -47,6 +47,7 @@ export class CookUi {
 
   constructor() {
     this.box.id = "cook-box";
+    this.box.className = "ui-panel";
     this.box.hidden = true;
     const head = document.createElement("div");
     head.className = "craft-head";
