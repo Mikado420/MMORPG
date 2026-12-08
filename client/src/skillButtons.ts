@@ -45,6 +45,8 @@ export class SkillButtons {
   /** 空き枠の「＋」を押したとき（スキルのメニューを開く） */
   onEmptyTap: () => void = () => {};
   private nameTimer = 0;
+  /** 指を離したときに使う枠（なければ 0） */
+  private pending = 0;
 
   constructor(input: InputState) {
     this.input = input;
@@ -61,14 +63,22 @@ export class SkillButtons {
           this.onEmptyTap();
           return;
         }
-        input.pressSkill(i + 1);
+        // 溜めるスキルは押した瞬間から。ふつうのスキルは、指を離したときに使う（長押しは名前を見るだけ）
+        const charge = input.chargeSlots.has(i + 1);
+        if (charge) input.pressSkill(i + 1);
+        this.pending = charge ? 0 : i + 1;
         // 長押しで名前を出す
         window.clearTimeout(this.nameTimer);
-        this.nameTimer = window.setTimeout(() => btn.classList.add("show-name"), SKILL_NAME_HOLD_MS);
+        this.nameTimer = window.setTimeout(() => {
+          btn.classList.add("show-name");
+          if (this.pending === i + 1) this.pending = 0;
+        }, SKILL_NAME_HOLD_MS);
       });
-      const release = (): void => {
+      const release = (e: Event): void => {
         window.clearTimeout(this.nameTimer);
         btn.classList.remove("show-name");
+        if (this.pending === i + 1 && e.type === "pointerup") input.pressSkill(i + 1);
+        this.pending = 0;
         input.releaseSkill(i + 1);
       };
       btn.addEventListener("pointerup", release);
