@@ -1,8 +1,4 @@
-import type { SkillNodeDef } from "@mmorpg/shared";
-
-/** 技の種類。スキルのメニューとスキルのボタンの絵に使う */
-export type SkillIconKind =
-  | "slash" | "thrust" | "jump" | "guard" | "fire" | "water" | "wind" | "earth" | "light" | "heal" | "buff" | "trap" | "summon" | "shot" | "shadow" | "song" | "passive";
+import { skillIconKind, type SkillIconKind, type SkillNodeDef } from "@mmorpg/shared";
 
 /** 絵の描き方（24×24）と属性の色 */
 const ICONS: Record<SkillIconKind, { color: string; svg: string }> = {
@@ -24,32 +20,6 @@ const ICONS: Record<SkillIconKind, { color: string; svg: string }> = {
   song: { color: "#a0507a", svg: `<path d="M9 17V5l10-2v12" /><circle cx="7" cy="17" r="2.5" /><circle cx="17" cy="15" r="2.5" />` },
   passive: { color: "#7a5a2a", svg: `<path d="M12 3l8 4v5c0 4-3 7-8 9-5-2-8-5-8-9V7z" /><path d="M9 12l2 2 4-4" />` },
 };
-
-/** スキルの id と名前から、絵の種類を選ぶ */
-const RULES: readonly [SkillIconKind, RegExp][] = [
-  ["fire", /flame|fire|火|炎/],
-  ["water", /water|水/],
-  ["wind", /gale|wind|疾風|風|旋風|whirl/],
-  ["earth", /earth|地|岩/],
-  ["light", /light|光|聖|purify|浄化/],
-  ["heal", /heal|回復|癒|慈愛|mercy/],
-  ["song", /song|歌|旋律|discord|音|dance|円舞|instrument|resonance|chain/],
-  ["summon", /spirit|精霊|summon/],
-  ["trap", /trap|罠/],
-  ["shot", /shot|arrow|射|撃ち|bolt|火球|lance/],
-  ["shadow", /stealth|shadow|隠密|影|poison|毒/],
-  ["guard", /provoke|parry|guard|挑発|受け流|守|iron|鉄壁|unyield|不屈/],
-  ["jump", /jump|leap|跳|charge|溜め/],
-  ["thrust", /thrust|踏み込/],
-  ["buff", /surge|blood|昂|bless|祝福|mana_cycle|魔力循環/],
-  ["slash", /slash|斬|薙|兜割|skullsplit|sweep/],
-];
-
-export function skillIconKind(node: Pick<SkillNodeDef, "id" | "name" | "kind">): SkillIconKind {
-  if (node.kind === "passive") return "passive";
-  const key = `${node.id} ${node.name}`;
-  return RULES.find(([, re]) => re.test(key))?.[0] ?? "slash";
-}
 
 /** スキルの絵（属性の色の線で描いた SVG） */
 export function skillIconHtml(node: Pick<SkillNodeDef, "id" | "name" | "kind">): string {
