@@ -18,8 +18,8 @@ export const NIGHT_LOOK = {
 
 /** 空の夜の演出：星の細かさ・明るさ、聖域の光（北西の空の緑の光） */
 export const NIGHT_SKY = {
-  starScale: 90,
-  starDensity: 0.012,
+  starScale: 260,
+  starDensity: 0.006,
   starBrightness: 1.1,
   /** 雲の色を夜にどれだけ暗くするか（0〜1） */
   cloudDim: 0.8,
