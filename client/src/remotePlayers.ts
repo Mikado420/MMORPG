@@ -5,6 +5,7 @@ import { PLAYER_HEIGHT, PLAYER_WALK_SPEED, RAPID_INTERVAL, RAPID_SHOTS, REMOTE_I
 import { SwingEffect } from "./attackFx";
 import { MeleeEffects } from "./meleeFx";
 import { SkillEffects } from "./skillFx";
+import { SpiritView } from "./spiritFx";
 import type { Ground } from "./ground";
 import type { MagicFx } from "./magicFx";
 import { createPlayerAvatar, lerpAngle, playerLook, type PlayerAvatar } from "./playerMesh";
@@ -41,6 +42,7 @@ interface Remote {
   swing: SwingEffect;
   skillFx: SkillEffects;
   meleeFx: MeleeEffects;
+  spirits: SpiritView;
   /** スキルの動きを見せ終わった回数 */
   shownSkillCount: number;
   /** 攻撃の動きを見せ終わった回数 */
@@ -71,11 +73,13 @@ export class RemotePlayers {
       if (!remote) {
         const made = this.create(id, snap);
         made.mesh.setEnabled((p.stealth ?? 0) <= 0);
+        made.spirits.set(p.spirit ?? 0);
         this.remotes.set(id, made);
         return;
       }
       // 隠密中の人は、ほかの人からは見えない
       remote.mesh.setEnabled((p.stealth ?? 0) <= 0);
+      remote.spirits.set(p.spirit ?? 0);
       const last = remote.buf[remote.buf.length - 1];
       // しばらく止まっていた後は、動き出しが飛ばないよう直前の位置を足す
       if (last && now - last.t > STATE_PATCH_INTERVAL_MS * 2) {
@@ -91,6 +95,7 @@ export class RemotePlayers {
         remote.swing.dispose();
         remote.skillFx.dispose();
         remote.meleeFx.dispose();
+        remote.spirits.dispose();
         this.remotes.delete(id);
       }
     }
@@ -117,6 +122,7 @@ export class RemotePlayers {
         remote.avatar.model.setLook(playerLook(a.job, "remote", a.weaponTier));
       }
       const speed = b && renderT > a.t ? a.speed + (b.speed - a.speed) * Math.min(1, (renderT - a.t) / (b.t - a.t)) : a.speed;
+      remote.spirits.update(dt);
       remote.avatar.anim.update(dt, { speed, dashing: isDashing(a) && speed > PLAYER_WALK_SPEED, dodging: a.dodging || !!b?.dodging, down: a.down });
       // 表示している時点までに攻撃が増えていたら、攻撃の動きを見せる（魔道士は魔力弾）
       const foot = { x: mesh.position.x, y: mesh.position.y - PLAYER_HEIGHT / 2, z: mesh.position.z };
@@ -164,6 +170,7 @@ export class RemotePlayers {
       remote.swing.dispose();
       remote.skillFx.dispose();
       remote.meleeFx.dispose();
+      remote.spirits.dispose();
     }
     this.remotes.clear();
   }
@@ -175,7 +182,8 @@ export class RemotePlayers {
     const swing = new SwingEffect(this.scene, `remoteSwing-${id}`);
     const skillFx = new SkillEffects(this.scene, `remote-${id}`);
     const meleeFx = new MeleeEffects(this.scene, `remote-${id}m`);
-    return { mesh, avatar, buf: [snap], last: snap, job: snap.job, weaponTier: snap.weaponTier, swing, skillFx, meleeFx, shownSkillCount: snap.skillCount, shownAttackCount: snap.attackCount };
+    const spirits = new SpiritView(this.scene, mesh, `remoteSpirit-${id}`);
+    return { mesh, avatar, buf: [snap], last: snap, job: snap.job, weaponTier: snap.weaponTier, swing, skillFx, meleeFx, spirits, shownSkillCount: snap.skillCount, shownAttackCount: snap.attackCount };
   }
 
   /** 位置と向きを決める。高さは地面に合わせる */

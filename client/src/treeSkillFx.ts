@@ -9,6 +9,7 @@ import {
   GALE_DISTANCE,
   GALE_WIDTH,
   CHARGE_RANGE,
+  CLERIC_SUPPORT_RANGE,
   MANA_SLASH_ARC_DEG,
   MANA_SLASH_RANGE,
   PROVOKE_RADIUS,
@@ -17,7 +18,10 @@ import {
   SPREAD_ARROWS,
   SPREAD_RANGE,
   SPREAD_STEP_DEG,
+  WATER_LANCE_RANGE,
+  WATER_LANCE_WIDTH,
   WEAK_SHOT_RANGE,
+  DISCORD_RADIUS,
   WHIRL_HITS,
   WHIRL_HIT_INTERVAL,
   WHIRL_RANGE,
@@ -44,6 +48,12 @@ const SHAPES: Record<ExtSkillId, { range: number; arcDeg: number }> = {
   weak_shot: { range: WEAK_SHOT_RANGE, arcDeg: AIMED_ARC_DEG },
   spread_shot: { range: SPREAD_RANGE, arcDeg: SPREAD_STEP_DEG * SPREAD_ARROWS },
   trap: { range: TREE_SKILL_FX.selfRingRadius, arcDeg: 360 },
+  water_lance: { range: WATER_LANCE_RANGE, arcDeg: Math.round((Math.atan2(WATER_LANCE_WIDTH, WATER_LANCE_RANGE) * 360) / Math.PI) },
+  fire_spirit: { range: TREE_SKILL_FX.selfRingRadius, arcDeg: 360 },
+  earth_spirit: { range: TREE_SKILL_FX.selfRingRadius, arcDeg: 360 },
+  blessing_song: { range: CLERIC_SUPPORT_RANGE, arcDeg: 360 },
+  purify: { range: CLERIC_SUPPORT_RANGE, arcDeg: 360 },
+  discord: { range: DISCORD_RADIUS, arcDeg: 360 },
 };
 
 /** 何度か続けて見せるスキルの、回数と間隔（秒） */

@@ -173,8 +173,22 @@ export const TREE_SKILL_FX = {
   weak_shot: "#FFE060",
   spread_shot: "#C8E87A",
   trap: "#B08A5A",
+  water_lance: "#6FC3FF",
+  fire_spirit: "#FF8A3C",
+  earth_spirit: "#A8814F",
+  blessing_song: "#FFE9A0",
+  purify: "#B8F0D8",
+  discord: "#C58CFF",
   /** 受け流しの輪の大きさ・炎刃・血の昂ぶりの輪の大きさ（m） */
   selfRingRadius: 1.8,
+} as const;
+
+/** 魔道士の精霊の見た目：色・大きさ（半径 m）・持ち主の中心からの位置（m）と、浮かぶ速さ・高さ */
+export const SPIRIT_FX = {
+  fire: { color: "#FF9A3C", radius: 0.22, x: 0.8, y: 0.3, z: 0.2 },
+  earth: { color: "#B89A5A", radius: 0.32, x: -0.8, y: 0.0, z: 0.2 },
+  bobSpeed: 3,
+  bobHeight: 0.12,
 } as const;
 
 /** 剣闘士・盗賊の斬撃の色と、回り込みの輪の大きさ（m） */

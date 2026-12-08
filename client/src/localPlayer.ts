@@ -35,6 +35,7 @@ import { isAutoAim } from "./settings";
 import { SwingEffect } from "./attackFx";
 import { MeleeEffects } from "./meleeFx";
 import { SkillEffects } from "./skillFx";
+import { SpiritView } from "./spiritFx";
 import { TreeSkillEffects } from "./treeSkillFx";
 import type { InputState } from "./input";
 import type { MagicFx } from "./magicFx";
@@ -63,6 +64,7 @@ export class LocalPlayer {
   private swing: SwingEffect;
   private skillFx: SkillEffects;
   private treeFx: TreeSkillEffects;
+  private spirits: SpiritView;
   /** スキルツリーの新しいスキルの待ち時間の残り（秒。使ったときに始め、server と同じ長さで減る） */
   private treeCd: Record<string, number> = {};
   private meleeFx: MeleeEffects;
@@ -126,6 +128,7 @@ export class LocalPlayer {
     this.swing = new SwingEffect(scene, "selfSwing");
     this.skillFx = new SkillEffects(scene, "self");
     this.treeFx = new TreeSkillEffects(scene, "self");
+    this.spirits = new SpiritView(scene, this.mesh, "selfSpirit");
     this.meleeFx = new MeleeEffects(scene, "self");
   }
 
@@ -208,6 +211,7 @@ export class LocalPlayer {
     this.swing.update(dt);
     this.skillFx.update(dt);
     this.treeFx.update(dt);
+    this.spirits.update(dt);
     this.meleeFx.update(dt);
   }
 
@@ -281,6 +285,7 @@ export class LocalPlayer {
       this.stealthShown = hidden;
       for (const m of this.mesh.getChildMeshes()) m.visibility = hidden ? 0.35 : 1;
     }
+    this.spirits.set(server.spirit ?? 0);
     const tier = server.weaponTier ?? 0;
     if (server.job !== this.job || tier !== this.weaponTier) {
       this.job = server.job;
