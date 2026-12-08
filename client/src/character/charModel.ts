@@ -220,10 +220,10 @@ function buildForeArm(p: Parts, look: CharLook, weapon: CharLook["weapon"]): voi
     p.box(CHAR_COLORS.blade, 0.05, 0.02, 0.4, 0, hy, 0.32);
   } else if (weapon === "bow") {
     // 弓：縦に立てた弧（3つの箱で曲がりを出す）と弦
-    p.box(CHAR_COLORS.staff, 0.04, 0.5, 0.05, 0, hy + 0.3, 0.1);
-    p.box(CHAR_COLORS.staff, 0.04, 0.5, 0.05, 0, hy - 0.3, 0.1);
-    p.box(CHAR_COLORS.staff, 0.04, 0.3, 0.07, 0, hy, 0.14);
-    p.box(CHAR_COLORS.blade, 0.01, 1.1, 0.01, 0, hy, 0.04);
+    p.box(CHAR_COLORS.staff, 0.06, 0.5, 0.07, 0, hy + 0.6, 0.12);
+    p.box(CHAR_COLORS.staff, 0.06, 0.5, 0.07, 0, hy + 0.0, 0.12);
+    p.box(CHAR_COLORS.staff, 0.06, 0.3, 0.09, 0, hy + 0.3, 0.17);
+    p.box(CHAR_COLORS.blade, 0.015, 1.1, 0.015, 0, hy + 0.3, 0.06);
   } else if (weapon === "lyre") {
     // 楽器（竪琴）：金の枠と弦
     p.box(CHAR_COLORS.guard, 0.05, 0.5, 0.05, 0, hy + 0.2, 0.12);
