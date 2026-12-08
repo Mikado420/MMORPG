@@ -43,6 +43,27 @@ export function towerRampRise(phi: number): number {
   return TOWER_HEIGHT * Math.max(0, Math.min(1, phi / RISE_SWEEP));
 }
 
+/** 坂か頂上の足場の、地面からの高さ（m）。足場の上でなければ 0 */
+function towerRiseAt(x: number, z: number): number {
+  const dx = x - TOWER.x;
+  const dz = z - TOWER.z;
+  if (Math.abs(dx) > TOWER_RAMP_OUTER + 3 || Math.abs(dz) > TOWER_RAMP_OUTER + 3) return 0;
+  if (Math.hypot(x - TOWER_TOP.x, z - TOWER_TOP.z) <= TOWER_TOP_RADIUS) return TOWER_HEIGHT;
+  const r = Math.hypot(dx, dz);
+  if (r < TOWER_RAMP_INNER || r > TOWER_RAMP_OUTER) return 0;
+  const turn = Math.PI * 2;
+  const phi = (((Math.atan2(dz, dx) - TOWER_RAMP_START) % turn) + turn) % turn;
+  return phi > TOWER_RAMP_SWEEP ? 0 : towerRampRise(phi);
+}
+
+/** 塔の足場の脇から登ったり飛び降りたりできないように、1歩で上り下りできる高さ（m） */
+export const TOWER_MAX_STEP = 1;
+
+/** 動く前と後の足場の高さの差が小さいか（坂を歩くのは通り、足場の横腹から入るのは通さない） */
+export function towerStepOk(x: number, z: number, fromX: number, fromZ: number): boolean {
+  return Math.abs(towerRiseAt(x, z) - towerRiseAt(fromX, fromZ)) <= TOWER_MAX_STEP;
+}
+
 /** 坂か頂上の足場の上なら、足元の高さ（m）。そうでなければ null（client が、立つ高さに使う） */
 export function towerDeckHeight(data: Float32Array, x: number, z: number): number | null {
   const dx = x - TOWER.x;

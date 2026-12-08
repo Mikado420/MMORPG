@@ -111,7 +111,7 @@ export class LocalPlayer {
   maxMp = jobMaxMp("swordsman");
 
   /** 入れない場所の判定（server と同じ式） */
-  private walkable = (x: number, z: number): boolean => this.terrain.walkable(x, z);
+  private walkable = (x: number, z: number, fx?: number, fz?: number): boolean => this.terrain.walkable(x, z, fx, fz);
 
   /** targets は向きの補正に使う、攻撃できる敵の一覧。start は server の位置が届くまで立っておく場所 */
   constructor(

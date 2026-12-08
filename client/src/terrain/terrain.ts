@@ -71,8 +71,8 @@ export class Terrain implements Ground {
   barrierClosed = true;
 
   /** その場所に立てるか（server と同じ式） */
-  walkable(x: number, z: number): boolean {
-    return isWalkable(this.heights, x, z) && !(this.barrierClosed && inBarrier(x, z));
+  walkable(x: number, z: number, fromX?: number, fromZ?: number): boolean {
+    return isWalkable(this.heights, x, z, fromX, fromZ) && !(this.barrierClosed && inBarrier(x, z));
   }
 
   /** カメラがその点に来ると、王都の建物・城壁の中になるか（屋根より高い所なら、さえぎらない） */

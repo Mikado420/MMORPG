@@ -62,7 +62,7 @@ export class WorldSim extends RoomSim {
 
   /** @param heights 地形の高さデータ（入れない場所の判定に使う） */
   constructor(heights: Float32Array, options: WorldSimOptions = {}) {
-    super((x, z) => isWalkable(heights, x, z), options, undefined);
+    super((x, z, fx, fz) => isWalkable(heights, x, z, fx, fz), options, undefined);
     this.closedWalkable = withBarrier(this.walkable, []);
     this.crafts = new CraftSessions(this.now);
     this.cooks = new CookSessions(this.now);

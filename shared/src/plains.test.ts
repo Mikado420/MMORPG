@@ -115,6 +115,25 @@ describe("崩れた見張り塔", () => {
     expect(isWalkable(heights, TOWER.x, TOWER.z)).toBe(false);
   });
 
+  it("坂の横腹からは登れず（地面から頂上の足場の下へ入れない）、坂の上を歩いて進むのは通る", () => {
+    const mid = (TOWER_RAMP_INNER + TOWER_RAMP_OUTER) / 2;
+    const at = (deg: number, r: number) => {
+      const a = TOWER_RAMP_START + (deg * Math.PI) / 180;
+      return [TOWER.x + Math.cos(a) * r, TOWER.z + Math.sin(a) * r] as const;
+    };
+    for (let deg = 0; deg < 268; deg += 2) {
+      const [fx, fz] = at(deg, mid);
+      const [x, z] = at(deg + 2, mid);
+      expect(isWalkable(heights, x, z, fx, fz), `deg ${deg}`).toBe(true);
+    }
+    // 外側の地面から、高い所の足場へ入る
+    const [ox, oz] = at(250, TOWER_RAMP_OUTER + 1.5);
+    const [ix, iz] = at(250, mid);
+    expect(isWalkable(heights, ix, iz, ox, oz)).toBe(false);
+    // 頂上の宝箱の真下（地面）からも、宝箱の場所へは入れない
+    expect(isWalkable(heights, TOWER_CHEST.x, TOWER_CHEST.z, TOWER_CHEST.x - 3, TOWER_CHEST.z)).toBe(false);
+  });
+
   it("頂上には宝箱と風の欠片が1つあり、歩いて行ける。風の欠片は30個のまま", () => {
     const chest = POIS.find((p) => p.id === "chest_tower_top")!;
     expect([chest.x, chest.z]).toEqual([TOWER_CHEST.x, TOWER_CHEST.z]);

@@ -175,7 +175,8 @@ export function sanitizeMoveInput(raw: unknown): MoveInput | null {
 }
 
 /** その場所に立てるか（海・湖・急な斜面などは false）。shared/src/walkable.ts の isWalkable を使う */
-export type WalkableFn = (x: number, z: number) => boolean;
+/** fromX・fromZ は、動く前の場所（あれば。段差の上り下りの判定に使う） */
+export type WalkableFn = (x: number, z: number, fromX?: number, fromZ?: number) => boolean;
 
 /**
  * 移動の計算を dt 秒ぶん進める（state を書き換える）。
@@ -261,7 +262,7 @@ function stepWalk(state: MoveState, input: MoveInput, dt: number, walkable?: Wal
 function moveBy(state: MoveState, dx: number, dz: number, walkable?: WalkableFn): void {
   const nx = clamp(state.x + dx, -WORLD_HALF_SIZE, WORLD_HALF_SIZE);
   const nz = clamp(state.z + dz, -WORLD_HALF_SIZE, WORLD_HALF_SIZE);
-  if (!walkable || !walkable(state.x, state.z) || walkable(nx, nz)) {
+  if (!walkable || !walkable(state.x, state.z) || walkable(nx, nz, state.x, state.z)) {
     state.x = nx;
     state.z = nz;
     return;
@@ -270,7 +271,7 @@ function moveBy(state: MoveState, dx: number, dz: number, walkable?: WalkableFn)
   const xFirst = Math.abs(dx) >= Math.abs(dz);
   const tries: Array<[number, number]> = xFirst ? [[nx, state.z], [state.x, nz]] : [[state.x, nz], [nx, state.z]];
   for (const [tx, tz] of tries) {
-    if ((tx !== state.x || tz !== state.z) && walkable(tx, tz)) {
+    if ((tx !== state.x || tz !== state.z) && walkable(tx, tz, state.x, state.z)) {
       state.x = tx;
       state.z = tz;
       return;

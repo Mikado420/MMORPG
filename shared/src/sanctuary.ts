@@ -3,6 +3,7 @@
 // 谷間の壁の切り通し（マス 250, 112）と同じ場所。結界の判定は server が決める（client は同じ式で先に止まるだけ）
 
 import { DUNGEON_BOSS_NAMES, MIDBOSS_DUNGEONS, type BossDungeonId, type DungeonId } from "./dungeons.js";
+import type { WalkableFn } from "./movement.js";
 import { colToWorld, rowToWorld, worldToCol, worldToRow } from "./terrain.js";
 
 /** 0〜1 をなめらかにつなぐ（a > b なら、v が大きいほど 0 に近づく） */
@@ -65,9 +66,9 @@ export function barrierText(bosses: readonly DungeonId[]): string {
 }
 
 /** その人の入れない場所の判定：ふつうの判定に、記録がなければ結界の円の中を足す */
-export function withBarrier(base: (x: number, z: number) => boolean, bosses: readonly DungeonId[]): (x: number, z: number) => boolean {
+export function withBarrier(base: WalkableFn, bosses: readonly DungeonId[]): WalkableFn {
   if (barrierOpen(bosses)) return base;
-  return (x, z) => base(x, z) && !inBarrier(x, z);
+  return (x, z, fx, fz) => base(x, z, fx, fz) && !inBarrier(x, z);
 }
 
 /**
