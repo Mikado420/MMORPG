@@ -366,7 +366,7 @@ export const LEAP_RADIUS = 3.5;
 
 /** 盗賊の通常攻撃：速い2連撃（1撃ごとの攻撃力の倍率。2撃目までの時間 秒） */
 export const THIEF_ATTACK_COOLDOWN = 0.45;
-export const THIEF_ATTACK_POWER = 0.5;
+export const THIEF_ATTACK_POWER = 0.8;
 export const THIEF_ATTACK_HITS = 2;
 export const THIEF_ATTACK_HIT_INTERVAL = 0.12;
 export const THIEF_ATTACK_RANGE = 2.5;
@@ -374,7 +374,7 @@ export const THIEF_ATTACK_ARC_DEG = 120;
 /** 連斬：短い間に3回斬る */
 export const FLURRY_MP_COST = 5;
 export const FLURRY_COOLDOWN = 3;
-export const FLURRY_POWER = 0.7;
+export const FLURRY_POWER = 1;
 export const FLURRY_HITS = 3;
 export const FLURRY_HIT_INTERVAL = 0.12;
 export const FLURRY_RANGE = 2.8;
@@ -389,7 +389,7 @@ export const FLANK_GAP = 0.8;
 
 /** 矢（通常攻撃）：待ち時間（秒）、攻撃力の倍率、飛ぶ速さ（m/秒）、届く距離（m）、矢の半径（m） */
 export const ARROW_COOLDOWN = 0.7;
-export const ARROW_POWER = 1.1;
+export const ARROW_POWER = 1.3;
 export const ARROW_SPEED = 40;
 export const ARROW_RANGE = 30;
 export const ARROW_RADIUS = 0.2;
