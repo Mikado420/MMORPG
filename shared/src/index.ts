@@ -75,3 +75,4 @@ export * from "./nightEnemies.js";
 export * from "./guardian.js";
 export * from "./guardianEnemies.js";
 export * from "./balance.js";
+export * from "./capitalDecor.js";
