@@ -7,6 +7,7 @@ import type { RecipeId } from "./craft.js";
 import type { DropRule } from "./enemyDefs.js";
 import type { EnemyCamp } from "./enemySpawns.js";
 import { colToWorld, rowToWorld } from "./terrain.js";
+import { weaponBooks } from "./weapons.js";
 
 /** 古樹の幹の中心（地形図のマス 440, 118。遠くから見える目印の古樹と同じ場所） */
 export const ANCIENT_TREE_X = colToWorld(440);
@@ -107,4 +108,4 @@ export const ROOT_CHEST_LOOT: readonly DropRule[] = [
 ];
 
 /** 宝箱のレシピ書（上から順に、まだ覚えていない1つを覚える） */
-export const ROOT_RECIPE_BOOKS: readonly RecipeId[] = ["spore_sword", "bark_armor"];
+export const ROOT_RECIPE_BOOKS: readonly RecipeId[] = ["spore_sword", "bark_armor", ...weaponBooks("spore")];

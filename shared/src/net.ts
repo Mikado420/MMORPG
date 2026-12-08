@@ -96,6 +96,8 @@ export interface PlayerStateView {
   playLeft?: number;
   /** 今の職業（見た目と、攻撃・スキルの動きが変わる） */
   job: JobId;
+  /** 持っている武器の段階（0：最初の武器、1〜5：上位の武器。見た目が変わる。server はいつも入れて送る） */
+  weaponTier?: number;
   /** 今の職業のレベルと、今のレベルでたまっている経験値 */
   level: number;
   exp: number;

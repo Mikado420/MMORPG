@@ -3,6 +3,7 @@
 import { EQUIP_MAX_PLUS } from "./constants.js";
 import type { ItemId } from "./items.js";
 import type { EquipSave, EquipSlot, JobId } from "./save.js";
+import { NEW_WEAPON_DEFS, type NewWeaponId } from "./weapons.js";
 
 /** 装備の種類 */
 export type EquipId =
@@ -23,7 +24,9 @@ export type EquipId =
   | "apprentice_greatsword"
   | "apprentice_daggers"
   | "apprentice_bow"
-  | "apprentice_lyre";
+  | "apprentice_lyre"
+  // 上位の武器（Z1）
+  | NewWeaponId;
 
 export interface EquipDef {
   id: EquipId;
@@ -60,6 +63,8 @@ export const EQUIP_DEFS: Record<EquipId, EquipDef> = {
   bark_armor: { id: "bark_armor", name: "樹皮の鎧", slot: "armor", job: null, attack: 0, defense: 27 },
   // 守護獣の戦いの場の宝箱のレシピ書で覚える（D4）。守護獣の苔皮と角で作る、誰でも着られる鎧
   moss_hide_armor: { id: "moss_hide_armor", name: "守護獣の苔皮鎧", slot: "armor", job: null, attack: 0, defense: 34 },
+  // 剣士以外の上位の武器と、6職業の守護獣の角の武器（Z1。weapons.ts）
+  ...NEW_WEAPON_DEFS,
 };
 
 export const EQUIP_IDS = Object.keys(EQUIP_DEFS) as EquipId[];

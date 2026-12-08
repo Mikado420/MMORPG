@@ -1,10 +1,11 @@
 // 鍛冶（生産）のレシピ・ミニゲームの成績・品質の決まり方（B5）。
 // 品質を決めて作るのは server。client はリングの動きを見せて、叩いた成績を送るだけ
 
-import type { EquipId } from "./equipment.js";
+import { EQUIP_DEFS, type EquipId } from "./equipment.js";
 import { EQUIP_MAX_QUALITY } from "./constants.js";
 import type { ItemId } from "./items.js";
-import type { CraftId } from "./save.js";
+import type { CraftId, JobId } from "./save.js";
+import { NEW_WEAPON_RECIPES, type NewWeaponId } from "./weapons.js";
 
 /** レシピの種類 */
 export type RecipeId =
@@ -18,7 +19,9 @@ export type RecipeId =
   | "stone_armor"
   | "spore_sword"
   | "bark_armor"
-  | "moss_hide_armor";
+  | "moss_hide_armor"
+  // 上位の武器（Z1）
+  | NewWeaponId;
 
 export interface RecipeDef {
   id: RecipeId;
@@ -93,19 +96,27 @@ export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
     id: "bark_armor", name: "樹皮の鎧", craft: "smithing", result: "bark_armor",
     materials: [{ item: "treant_bark", count: 4 }, { item: "wolf_pelt", count: 3 }, { item: "herb", count: 2 }],
     rings: 4, exp: 50, minLevel: 5, starter: false,
-  },  // 守護獣の戦いの場（D4）。宝箱のレシピ書で覚えるまで使えない。ボスの特性（拘束・毒に強い苔皮、古樹の枝の角）が宿る素材で作る
+  },
+  // 守護獣の戦いの場（D4）。宝箱のレシピ書で覚えるまで使えない。ボスの特性（拘束・毒に強い苔皮、古樹の枝の角）が宿る素材で作る
   moss_hide_armor: {
     id: "moss_hide_armor", name: "守護獣の苔皮鎧", craft: "smithing", result: "moss_hide_armor",
     materials: [{ item: "guardian_moss_hide", count: 2 }, { item: "guardian_horn", count: 1 }, { item: "sanctuary_flower", count: 1 }, { item: "silver_ore", count: 3 }],
     rings: 5, exp: 80, minLevel: 6, starter: false,
   },
-
+  // 剣士以外の上位の武器と、6職業の守護獣の角の武器（Z1。weapons.ts）
+  ...NEW_WEAPON_RECIPES,
 };
 
 export const RECIPE_IDS = Object.keys(RECIPE_DEFS) as RecipeId[];
 
 export function isRecipeId(v: unknown): v is RecipeId {
   return typeof v === "string" && Object.hasOwn(RECIPE_DEFS, v);
+}
+
+/** その職業が使える装備ができるレシピか（防具は誰でも）。鍛冶屋の一覧とレシピ書の選び方で、自分の職業のものを先にする */
+export function isRecipeForJob(id: RecipeId, job: JobId): boolean {
+  const owner = EQUIP_DEFS[RECIPE_DEFS[id].result].job;
+  return owner === null || owner === job;
 }
 
 /** そのレシピが使える（見える）か。最初から使えるもの、またはレシピ書を覚えたもの */

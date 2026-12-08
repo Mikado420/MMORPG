@@ -3,6 +3,7 @@
 
 import type { RecipeId } from "./craft.js";
 import type { DropRule } from "./enemyDefs.js";
+import { weaponBooks } from "./weapons.js";
 
 /** 風車の丘の岩場にある、洞窟の入口（大陸の座標。m） */
 export const CAVE_ENTRANCE_X = 760;
@@ -63,7 +64,7 @@ export const CAVE_CHEST_LOOT: readonly DropRule[] = [
 ];
 
 /** 宝箱のレシピ書（上から順に、まだ覚えていない1つを覚える） */
-export const CAVE_RECIPE_BOOKS: readonly RecipeId[] = ["horn_sword", "bone_armor"];
+export const CAVE_RECIPE_BOOKS: readonly RecipeId[] = ["horn_sword", "bone_armor", ...weaponBooks("horn")];
 
 /** 洞窟に入れなかった理由 */
 export type CaveEnterFailReason = "dead" | "far" | "full";

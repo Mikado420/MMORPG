@@ -31,7 +31,10 @@ describe("進み具合の保存（合言葉）", () => {
     const a = await TestClient.connect();
     await waitFor(() => a.equipment !== null);
     expect(a.equipment!.smithing).toEqual({ level: 1, exp: 0 });
-    expect(a.equipment!.recipes).toEqual(["copper_sword", "leather_armor", "tusk_sword", "hide_armor"]);
+    // 最初から使えるのは、剣士の武器と防具に加えて、ほかの職業の銅・猪牙の武器（Z1）
+    expect(a.equipment!.recipes.slice(0, 4)).toEqual(["copper_sword", "leather_armor", "tusk_sword", "hide_armor"]);
+    expect(a.equipment!.recipes).toContain("copper_bow");
+    expect(a.equipment!.recipes).not.toContain("horn_sword");
 
     a.sendRaw({ type: "craftStart", recipe: "copper_sword", count: 1 });
     await waitFor(() => a.craftStarted !== null);

@@ -8,6 +8,7 @@ import type { RecipeId } from "./craft.js";
 import type { DropRule } from "./enemyDefs.js";
 import type { EnemyCamp } from "./enemySpawns.js";
 import { colToWorld, rowToWorld } from "./terrain.js";
+import { weaponBooks } from "./weapons.js";
 
 /** 円い広場の中心と半径（m） */
 export const ARENA = { x: 0, z: 34, r: 20 } as const;
@@ -57,7 +58,7 @@ export const GUARDIAN_CHEST_LOOT: readonly DropRule[] = [
   { item: "sanctuary_flower", chance: 1, min: 1, max: 2 },
   { item: "potion", chance: 1, min: 3, max: 3 },
 ];
-export const GUARDIAN_RECIPE_BOOKS: readonly RecipeId[] = ["moss_hide_armor"];
+export const GUARDIAN_RECIPE_BOOKS: readonly RecipeId[] = ["moss_hide_armor", ...weaponBooks("warden")];
 
 /** 聖域の祭壇（外の大陸。見どころの祭壇と同じ場所）。ここで触れると戦いの場へ入る。出てきたら祭壇の南に立つ */
 export const ALTAR_X = colToWorld(115);

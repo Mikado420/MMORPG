@@ -140,10 +140,12 @@ describe("鍛冶で作る（PlayerProgress）", () => {
 });
 
 describe("レシピの型", () => {
-  it("RecipeId はレシピの一覧と合っている", () => {
+  it("RecipeId はレシピの一覧と合っている（上位の武器は、できあがる装備と同じ id）", () => {
     const ids: RecipeId[] = [
       "copper_sword", "leather_armor", "tusk_sword", "hide_armor", "horn_sword", "bone_armor", "guardian_staff", "stone_armor", "spore_sword", "bark_armor", "moss_hide_armor",
     ];
-    expect(Object.keys(RECIPE_DEFS).sort()).toEqual(ids.sort());
+    for (const id of ids) expect(RECIPE_DEFS[id]).toBeDefined();
+    for (const id of Object.keys(RECIPE_DEFS) as RecipeId[]) expect(RECIPE_DEFS[id].result).toBe(id);
+    expect(Object.keys(RECIPE_DEFS).length).toBe(ids.length + 25);
   });
 });

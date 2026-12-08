@@ -4,6 +4,7 @@ import {
   DUNGEON_LAYOUTS,
   caveScale,
   expandCamps,
+  isRecipeForJob,
   mapWalkable,
   type CaveLeaveFailReason,
   type CaveStatusMessage,
@@ -118,7 +119,10 @@ export class CaveSim extends RoomSim {
       progress.addItem(rule.item, count);
       items.push({ item: rule.item, count });
     }
-    const recipe = this.layout.recipeBooks.find((id) => progress.learnRecipe(id));
+    // 自分の職業で使えるレシピ書を先に渡す（上位の武器は職業ごとにあるので）
+    const books = this.layout.recipeBooks;
+    const ordered = [...books.filter((id) => isRecipeForJob(id, progress.job)), ...books.filter((id) => !isRecipeForJob(id, progress.job))];
+    const recipe = ordered.find((id) => progress.learnRecipe(id));
     return { type: "chest", items, ...(recipe ? { recipe } : {}) };
   }
 

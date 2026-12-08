@@ -36,6 +36,7 @@ export * from "./enemySpawns.js";
 export * from "./town.js";
 export * from "./equipment.js";
 export * from "./craft.js";
+export * from "./weapons.js";
 export * from "./dish.js";
 export * from "./cook.js";
 export * from "./potion.js";

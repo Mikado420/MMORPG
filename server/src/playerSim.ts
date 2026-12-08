@@ -121,6 +121,7 @@ export function playerSnapshot(id: string, sim: PlayerSim): PlayerSnapshot {
     march: Math.ceil(sim.marchLeft),
     playLeft: move.playLeft,
     job: progress.job,
+    weaponTier: progress.weaponTier(),
     level: progress.level,
     exp: progress.exp,
     lastSeq,

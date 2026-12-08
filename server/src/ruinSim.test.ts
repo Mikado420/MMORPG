@@ -9,6 +9,7 @@ import {
   expandCamps,
   type CaveStatusMessage,
   type EnemyCamp,
+  isRecipeForJob,
 } from "@mmorpg/shared";
 import { PlayerProgress } from "./playerProgress.js";
 import { RuinSim } from "./ruinSim.js";
@@ -162,7 +163,7 @@ describe("遺跡の番人", () => {
     runFor(sim, 0.2);
     expect(sim.cleared).toBe(true);
     const [, chest] = sim.takeChestResults()[0]!;
-    expect(chest.recipe).toBe(D2.recipeBooks[0]);
+    expect(chest.recipe).toBe(D2.recipeBooks.find((id) => isRecipeForJob(id, "swordsman")));
     expect(progress.count("guardian_core")).toBeGreaterThan(0);
     expect(sim.leaveCheck("a")).toBe("far");
     sim.teleport("a", D2.bossExit.x, D2.bossExit.z);

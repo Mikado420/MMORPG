@@ -35,6 +35,7 @@ export function publicView(p: PlayerSnapshot): PlayerPatch {
     hp: p.hp,
     maxHp: p.maxHp,
     job: p.job,
+    weaponTier: p.weaponTier ?? 0,
     level: p.level,
     attackCount: p.attackCount,
     skillCount: p.skillCount,

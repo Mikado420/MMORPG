@@ -7,6 +7,7 @@ import {
   type RecipeId,
   type BuffSave,
   totalEquipBonus,
+  weaponTier,
   ITEM_IDS,
   POIS,
   STELE_IDS,
@@ -145,6 +146,11 @@ export class ProgressData {
   /** 着けている装備 */
   equipped(slot: EquipSlot): EquipSave | null {
     return this.equipment[slot];
+  }
+
+  /** 持っている武器の段階（見た目に使う） */
+  weaponTier(): number {
+    return weaponTier(this.equipment.weapon?.id);
   }
 
   /** 装備が足す攻撃力・防御力 */
