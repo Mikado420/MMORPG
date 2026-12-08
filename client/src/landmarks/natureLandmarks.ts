@@ -3,7 +3,7 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import { colToWorld, rowToWorld } from "@mmorpg/shared";
-import { ANCIENT_TREE as T, CRYSTAL, CRYSTALS, FLOATING, FLOATING_ROCKS, LM_COLORS as C, WATERFALL as W } from "./landmarkConfig";
+import { ANCIENT_TREE as T, CRYSTAL, CRYSTALS, FLOATING, FLOATING_ROCKS, LANDMARK_NIGHT, LM_COLORS as C, WATERFALL as W } from "./landmarkConfig";
 import { type LandmarkBatch, arc } from "./landmarkKit";
 
 /** 古樹：太い幹と、光をまとう大きな葉の塊。大陸のどこからでも見える */
@@ -63,7 +63,7 @@ export function addWaterfall(b: LandmarkBatch): void {
   C.rainbow.forEach((color, k) => {
     const r = W.rainbowRadius - k * W.rainbowGap;
     const path = arc(0, Math.PI, 14, (a) => new Vector3(x + Math.cos(a) * r, base + 6 + Math.sin(a) * r * 0.9, z - 12));
-    b.tube(`rainbow${k}`, path, W.rainbowThickness, color, true);
+    b.tube(`rainbow${k}`, path, W.rainbowThickness, color, "rainbow");
   });
 }
 
@@ -90,6 +90,7 @@ export function addCrystals(b: LandmarkBatch): void {
     const x = colToWorld(col);
     const z = rowToWorld(row);
     const g = b.ground([col, row]);
+    b.halo.addSoftDisc(x, g + 0.4, z, CRYSTAL.height * s * LANDMARK_NIGHT.haloRadiusPerSize, LANDMARK_NIGHT.haloColor);
     [
       [0, 0, 1],
       [-4.2, 1.5, 0.62],
@@ -99,7 +100,7 @@ export function addCrystals(b: LandmarkBatch): void {
       const m = CreateCylinder(`crystal${i}-${j}`, { height: h, diameterTop: 0, diameterBottom: CRYSTAL.thickness * s * (0.6 + k!), tessellation: 6 }, b.scene);
       m.position.set(x + dx! * s, g + h / 2 - 1, z + dz! * s);
       m.rotation.z = (j - 1) * 0.12;
-      b.add(m, C.crystal[j % C.crystal.length]!, true);
+      b.add(m, C.crystal[j % C.crystal.length]!, "crystal");
     });
   });
 }

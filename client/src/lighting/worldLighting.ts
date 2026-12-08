@@ -19,7 +19,7 @@ export class WorldLighting {
 
   /** 毎フレーム呼ぶ（x, y, z はプレイヤーの足元） */
   update(dt: number, x: number, y: number, z: number, ambience: Ambience): void {
-    this.sky.update(dt, ambience.skyTop, ambience.horizon, ambience.sunColor);
+    this.sky.update(dt, ambience.skyTop, ambience.horizon, ambience.sunColor, ambience.night);
     this.shadows.update(dt, x, y, z);
   }
 }

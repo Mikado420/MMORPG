@@ -8,6 +8,7 @@ import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { SCENE } from "../sceneConfig";
+import { NIGHT_SKY } from "../daynight/dayConfig";
 import { SKY } from "./lightConfig";
 
 const VERTEX = `
@@ -34,6 +35,14 @@ uniform vec2 scrollA;
 uniform vec2 scrollB;
 uniform vec2 halo; // x: 広い光, y: 芯
 uniform sampler2D cloudTex;
+uniform float night; // 0: 昼 〜 1: 夜
+uniform vec3 glowColor;
+uniform vec3 glowDir;
+float hash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
 void main() {
   vec3 d = normalize(vDir);
   float up = clamp(d.y, 0.0, 1.0);
@@ -48,8 +57,19 @@ void main() {
     // 太陽の側の面は明るく、反対側は少し暗く
     float lit = clamp(0.62 + (n - texture2D(cloudTex, uv + scrollA + sunDir.xz * 0.02).r) * 5.0, 0.0, 1.0);
     vec3 cc = mix(cloudShade, cloudLit, lit) + sunColor * pow(s, 6.0) * 0.25;
+    cc *= 1.0 - night * ${NIGHT_SKY.cloudDim.toFixed(2)};
     col = mix(col, cc, c * cloudParams.z);
   }
+  if (night > 0.01 && d.y > 0.02) {
+    // 星：空の向きを格子に区切り、まれに光らせる
+    vec3 cell = floor(d * ${NIGHT_SKY.starScale.toFixed(1)});
+    float h = hash(cell);
+    float star = step(1.0 - ${NIGHT_SKY.starDensity.toFixed(4)}, h) * (0.5 + 0.5 * hash(cell + 3.0));
+    col += vec3(star) * night * night * ${NIGHT_SKY.starBrightness.toFixed(2)} * smoothstep(0.02, 0.25, d.y);
+  }
+  // 聖域の光：夜、北西の空がうっすら緑に光る
+  float g = pow(max(dot(d, glowDir), 0.0), ${NIGHT_SKY.glowSharpness.toFixed(1)});
+  col += glowColor * g * night * night * ${NIGHT_SKY.glowStrength.toFixed(2)} * smoothstep(-0.05, 0.3, d.y + 0.15);
   col += sunColor * (pow(s, 6.0) * halo.x + pow(s, 400.0) * halo.y);
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -117,7 +137,7 @@ export class Sky {
       { vertex: "sky", fragment: "sky" },
       {
         attributes: ["position"],
-        uniforms: ["worldViewProjection", "topColor", "horizonColor", "sunColor", "sunDir", "cloudLit", "cloudShade", "cloudParams", "scrollA", "scrollB", "halo"],
+        uniforms: ["worldViewProjection", "topColor", "horizonColor", "sunColor", "sunDir", "cloudLit", "cloudShade", "cloudParams", "scrollA", "scrollB", "halo", "night", "glowColor", "glowDir"],
         samplers: ["cloudTex"],
       },
     );
@@ -130,6 +150,9 @@ export class Sky {
     mat.setColor3("cloudShade", Color3.FromHexString(SKY.cloudShade));
     mat.setVector4("cloudParams", new Vector4(SKY.cloudScale, SKY.cloudCut, SKY.cloudAlpha, 0));
     mat.setVector2("halo", new Vector2(SKY.sunHalo, SKY.sunCore));
+    mat.setFloat("night", 0);
+    mat.setColor3("glowColor", Color3.FromHexString(NIGHT_SKY.glowColor));
+    mat.setVector3("glowDir", new Vector3(...NIGHT_SKY.glowDir).normalize());
     mat.setColor3("topColor", Color3.FromHexString(SKY.top));
     mat.setColor3("horizonColor", Color3.FromHexString(SCENE.fogColor));
     mat.setColor3("sunColor", Color3.FromHexString(SCENE.sunColor));
@@ -148,7 +171,8 @@ export class Sky {
   }
 
   /** 毎フレーム呼ぶ。top・horizon・sun は今の区間の色 */
-  update(dt: number, top: Color3, horizon: Color3, sun: Color3): void {
+  update(dt: number, top: Color3, horizon: Color3, sun: Color3, night = 0): void {
+    this.mat.setFloat("night", night);
     this.time += dt;
     this.scrollA.set(this.time * SKY.cloudSpeed[0]!, this.time * SKY.cloudSpeed[1]!);
     this.scrollB.set(this.time * SKY.cloudSpeed[0]! * 1.6, -this.time * SKY.cloudSpeed[1]! * 1.3);

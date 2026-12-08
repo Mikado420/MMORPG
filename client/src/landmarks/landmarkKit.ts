@@ -7,20 +7,29 @@ import { CreateTube } from "@babylonjs/core/Meshes/Builders/tubeBuilder";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { colToWorld, groundHeight, rowToWorld } from "@mmorpg/shared";
+import { NightGlow } from "../daynight/nightGlow";
 import { paint } from "../modelKit";
 import { SCENE } from "../sceneConfig";
 import type { Terrain } from "../terrain/terrain";
-import { HAZE, HILL_COLOR, type Cell } from "./landmarkConfig";
+import { HAZE, HILL_COLOR, LANDMARK_NIGHT, type Cell } from "./landmarkConfig";
 
 /** 目印の部品を集めて、「陰のつく部品」と「自分で光る部品」の2つのメッシュにまとめる（描く回数を減らす） */
 export class LandmarkBatch {
   private lit: Mesh[] = [];
   private glow: Mesh[] = [];
+  /** 昼だけ見える虹と、夜に明るさが増す魔晶 */
+  private rainbow: Mesh[] = [];
+  private crystal: Mesh[] = [];
+  /** 夜に、魔晶のまわりの地面をほのかに照らす光の円 */
+  readonly halo: NightGlow;
+  private built: { rainbow?: StandardMaterial; crystal?: StandardMaterial } = {};
 
   constructor(
     readonly scene: Scene,
     readonly terrain: Terrain,
-  ) {}
+  ) {
+    this.halo = new NightGlow(scene, "crystalHalo", LANDMARK_NIGHT.haloAlpha, true, false);
+  }
 
   /** マスの番号の場所の地面の高さ（m） */
   ground(cell: Cell): number {
@@ -28,14 +37,29 @@ export class LandmarkBatch {
   }
 
   /** 部品を足す。色は霧に少し寄せる（遠くの空気の霞み）。hazeAmount で霞みの強さを変えられる */
-  add(mesh: Mesh, color: string, glow = false, hazeAmount?: number): Mesh {
+  add(mesh: Mesh, color: string, glow: boolean | "rainbow" | "crystal" = false, hazeAmount?: number): Mesh {
     paint(mesh, haze(color, hazeAmount ?? (glow ? HAZE.glow : HAZE.lit)));
-    (glow ? this.glow : this.lit).push(mesh);
+    (glow === "rainbow" ? this.rainbow : glow === "crystal" ? this.crystal : glow ? this.glow : this.lit).push(mesh);
     return mesh;
   }
 
+  /** 昼夜に合わせて見た目を変える（night は 0：昼 〜 1：夜）。虹は昼だけ、魔晶は夜に強く光る */
+  setNight(night: number): void {
+    this.halo.update(night);
+    const r = this.built.rainbow;
+    if (r) {
+      const a = Math.max(0, 1 - night * 1.4);
+      r.alpha = a;
+    }
+    const c = this.built.crystal;
+    if (c) {
+      const g = LANDMARK_NIGHT.crystalDay + (1 - LANDMARK_NIGHT.crystalDay) * night;
+      c.emissiveColor.set(g, g, g);
+    }
+  }
+
   /** 半円などの細い筒（骨・虹・アーチ）。path は点の並び */
-  tube(name: string, path: Vector3[], radius: number, color: string, glow = false): Mesh {
+  tube(name: string, path: Vector3[], radius: number, color: string, glow: boolean | "rainbow" | "crystal" = false): Mesh {
     return this.add(CreateTube(name, { path, radius, tessellation: 5, cap: Mesh.CAP_ALL }, this.scene), color, glow);
   }
 
@@ -64,10 +88,13 @@ export class LandmarkBatch {
   build(name: string): void {
     this.finish(`${name}-lit`, this.lit, 0.3);
     this.finish(`${name}-glow`, this.glow, 1);
+    this.built.rainbow = this.finish(`${name}-rainbow`, this.rainbow, 1, true);
+    this.built.crystal = this.finish(`${name}-crystal`, this.crystal, 1);
+    this.halo.build();
   }
 
-  private finish(name: string, parts: Mesh[], glow: number): void {
-    if (parts.length === 0) return;
+  private finish(name: string, parts: Mesh[], glow: number, fade = false): StandardMaterial | undefined {
+    if (parts.length === 0) return undefined;
     const mesh = Mesh.MergeMeshes(parts, true, true);
     if (!mesh) throw new Error(`${name} を作れませんでした`);
     mesh.name = name;
@@ -81,6 +108,8 @@ export class LandmarkBatch {
     mesh.isPickable = false;
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.freezeWorldMatrix();
+    if (fade) mat.alpha = 1;
+    return mat;
   }
 }
 

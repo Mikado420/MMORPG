@@ -1,3 +1,6 @@
+import { DayBadge } from "./daynight/dayBadge";
+import { nightAmount } from "./daynight/clock";
+import { createTownLights } from "./town/townLights";
 import type { Scene } from "@babylonjs/core/scene";
 import {
   CAVE_ENTER_RANGE,
@@ -66,7 +69,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
 
   createDecor(scene, terrain);
-  createLandmarks(scene, terrain);
+  const landmarkNight = createLandmarks(scene, terrain);
   createSteleMeshes(scene, terrain);
   const hills = createHills(scene, terrain, decorQuality());
   const lake = createLake(scene, terrain, decorQuality());
@@ -86,6 +89,8 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     ...createRootEntrance(scene, terrain),
   ];
   createHarbor(scene, terrain);
+  const dayBadge = new DayBadge();
+  const townNight = createTownLights(scene, terrain, decorQuality());
   const npcs = new NpcView(scene, terrain, labels, decorQuality());
   const steles = new SteleUi();
   const shop = new ShopUi();
@@ -133,6 +138,11 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       ferryGate.update(online && ferryOffered);
       altarGate.update(online && Math.hypot(player.x - altar.x, player.z - altar.z) <= altar.enterRange);
       hills.windmills.update(dt);
+      dayBadge.update();
+      const night = nightAmount();
+      ambience.night = night;
+      landmarkNight(night);
+      townNight(night);
       ambience.update(dt, player.x, player.z);
       lighting.update(dt, player.x, terrain.standHeight(player.x, player.z), player.z, ambience);
       lake.mist.update(dt, ambience.lake, player.x, player.z);

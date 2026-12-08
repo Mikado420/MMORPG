@@ -1,3 +1,4 @@
+import { syncServerTime } from "../daynight/clock";
 import {
   CLOSE_CODE_CAVE_DENIED,
   CLOSE_CODE_REPLACED,
@@ -120,6 +121,7 @@ export class Network {
       if (msg.type === "welcome") {
         clearTimeout(timer);
         this.selfId = msg.id;
+        syncServerTime(msg.serverTime);
         this.cache.clear();
         storeToken(msg.token);
         this.names = new Map([[msg.id, msg.name]]);

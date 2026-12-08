@@ -7,6 +7,7 @@ import { DEEP_FOREST_AMBIENCE, FOREST_AMBIENCE } from "../forest/forestConfig";
 import { BOSS_MIST_AMBIENCE, GORGE_AMBIENCE } from "../gorge/gorgeConfig";
 import { LAKE_AMBIENCE } from "../lake/lakeConfig";
 import { SANCTUARY_AMBIENCE } from "../sanctuary/sanctuaryConfig";
+import { NIGHT_LOOK } from "../daynight/dayConfig";
 import { SKY } from "../lighting/lightConfig";
 import { SCENE } from "../sceneConfig";
 import { HILLS_AMBIENCE } from "./hillsConfig";
@@ -81,6 +82,22 @@ export class Ambience {
   private cur: Look = look(SCENE);
   /** 霧の主のそばの霧の濃さ（0〜1。毎フレーム、近くの霧の主までの距離から決めて入れる） */
   bossMist = 0;
+  /** 夜の度合い（0：昼 〜 1：夜。毎フレーム、時刻から決めて入れる） */
+  night = 0;
+  private appliedNight = -1;
+  private nightLook = look({
+    fogColor: NIGHT_LOOK.fog,
+    skyTop: NIGHT_LOOK.skyTop,
+    skyLightGround: NIGHT_LOOK.ground,
+    sunColor: NIGHT_LOOK.sun,
+    fogStart: SCENE.fogStart,
+    fogEnd: SCENE.fogEnd,
+    sunIntensity: NIGHT_LOOK.sunIntensity,
+    skyLightIntensity: NIGHT_LOOK.hemiIntensity,
+  });
+  private twilightFog = Color3.FromHexString(NIGHT_LOOK.twilightFog);
+  /** 夜の度合いを混ぜたあとの色（空の描画に使う） */
+  private shown: Look = look(SCENE);
 
   private hemi: HemisphericLight;
   private sun: DirectionalLight;
@@ -101,13 +118,13 @@ export class Ambience {
 
   /** 今の空の上の色・地平線（霧）の色・太陽の色（空の描画に使う） */
   get skyTop(): Color3 {
-    return this.cur.skyTop;
+    return this.shown.skyTop;
   }
   get horizon(): Color3 {
-    return this.cur.fog;
+    return this.shown.fog;
   }
   get sunColor(): Color3 {
-    return this.cur.sun;
+    return this.shown.sun;
   }
 
   /** 毎フレーム呼ぶ（x, z はプレイヤーの位置） */
@@ -122,7 +139,9 @@ export class Ambience {
       this.weights[i] = w;
       changed = true;
     });
-    if (!changed) return;
+    const nightChanged = Math.abs(this.night - this.appliedNight) > 1e-3;
+    if (!changed && !nightChanged) return;
+    this.appliedNight = this.night;
     const c = this.cur;
     const m = this.meadow;
     c.fog.copyFrom(m.fog);
@@ -146,14 +165,26 @@ export class Ambience {
       c.sunIntensity += (l.sunIntensity - c.sunIntensity) * w;
       c.hemiIntensity += (l.hemiIntensity - c.hemiIntensity) * w;
     });
+    // 夜（と朝・夕方の暖かい色）を混ぜる
+    const n = this.night * NIGHT_LOOK.strength;
+    const o = this.shown;
+    const nl = this.nightLook;
+    Color3.LerpToRef(c.fog, nl.fog, n, o.fog);
+    const twilight = 1 - Math.abs(2 * this.night - 1);
+    Color3.LerpToRef(o.fog, this.twilightFog, twilight * NIGHT_LOOK.twilightStrength, o.fog);
+    Color3.LerpToRef(c.skyTop, nl.skyTop, n, o.skyTop);
+    Color3.LerpToRef(c.ground, nl.ground, n, o.ground);
+    Color3.LerpToRef(c.sun, nl.sun, n, o.sun);
+    o.sunIntensity = c.sunIntensity + (nl.sunIntensity - c.sunIntensity) * n;
+    o.hemiIntensity = c.hemiIntensity + (nl.hemiIntensity - c.hemiIntensity) * n;
     const s = this.scene;
-    s.fogColor.copyFrom(c.fog);
-    s.clearColor = Color4.FromColor3(c.fog, 1);
+    s.fogColor.copyFrom(o.fog);
+    s.clearColor = Color4.FromColor3(o.fog, 1);
     s.fogStart = c.fogStart;
     s.fogEnd = c.fogEnd;
-    this.hemi.groundColor.copyFrom(c.ground);
-    this.sun.diffuse.copyFrom(c.sun);
-    this.sun.intensity = c.sunIntensity;
-    this.hemi.intensity = c.hemiIntensity;
+    this.hemi.groundColor.copyFrom(o.ground);
+    this.sun.diffuse.copyFrom(o.sun);
+    this.sun.intensity = o.sunIntensity;
+    this.hemi.intensity = o.hemiIntensity;
   }
 }

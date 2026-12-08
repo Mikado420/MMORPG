@@ -1,7 +1,7 @@
 import { ITEM_NAMES, PLAYER_NAME_MAX, isUsableItem, sanitizeName, type InventoryEntry, type ItemId } from "@mmorpg/shared";
 import { EquipmentList } from "./equipmentList";
 import { isTyping } from "./input";
-import { isAutoAim, setAutoAim } from "./settings";
+import { isAutoAim, isNightFx, setAutoAim, setNightFx } from "./settings";
 import { TransferSection } from "./transferSection";
 
 /**
@@ -53,6 +53,7 @@ export class InventoryPanel {
       <div class="bag-title">持ち物</div><div class="bag-gold"></div><ul class="bag-list"></ul>
       <div class="bag-title">設定</div>
       <label class="bag-setting"><input type="checkbox" class="bag-autoaim" /><span>攻撃の自動追従（近くの敵へ自動で向く）</span></label>
+      <label class="bag-setting"><input type="checkbox" class="bag-nightfx" /><span>夜の光の演出（重いときは切る）</span></label>
       <div class="bag-transfer-slot"></div>`;
     const q = <T extends Element>(sel: string) => this.panel.querySelector<T>(sel)!;
     this.list = q<HTMLUListElement>(".bag-list");
@@ -68,6 +69,9 @@ export class InventoryPanel {
     const autoAim = q<HTMLInputElement>(".bag-autoaim");
     autoAim.checked = isAutoAim();
     autoAim.addEventListener("change", () => setAutoAim(autoAim.checked));
+    const nightFx = q<HTMLInputElement>(".bag-nightfx");
+    nightFx.checked = isNightFx();
+    nightFx.addEventListener("change", () => setNightFx(nightFx.checked));
 
     this.editBtn.addEventListener("click", () => this.startEdit());
     q<HTMLButtonElement>(".bag-rename-cancel").addEventListener("click", () => this.endEdit());

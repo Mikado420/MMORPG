@@ -111,3 +111,11 @@ export const SEA_STACKS: readonly Cell[] = [
   [700, 985],
 ];
 export const ROCK_ARCH = { cell: [20, 690] as Cell, span: 20, height: 24 } as const;
+
+/** 昼夜での目印の見た目：魔晶の光り方は昼が弱く夜に最大。夜の光の円（魔晶のまわりのほのかな照らし）の色・大きさ（魔晶の大きさに対する割合）・濃さ */
+export const LANDMARK_NIGHT = {
+  crystalDay: 0.55,
+  haloColor: "#7FD8FF",
+  haloRadiusPerSize: 0.9,
+  haloAlpha: 0.28,
+} as const;
