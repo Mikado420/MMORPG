@@ -22,6 +22,8 @@ export * from "./jobs.js";
 export * from "./jobSkills.js";
 export * from "./skillConstants.js";
 export * from "./rogueSkillConstants.js";
+export * from "./mageSkillConstants.js";
+export * from "./clericSkillConstants.js";
 export * from "./skillTrees.js";
 export * from "./treeSkillConstants.js";
 export * from "./treeSkills.js";

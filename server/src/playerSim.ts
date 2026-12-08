@@ -16,6 +16,7 @@ import {
   type SkillId,
 } from "@mmorpg/shared";
 import { PlayerProgress } from "./playerProgress.js";
+import { spiritBits } from "./treeMageState.js";
 import { createTreeSkillState, type TreeSkillState } from "./treeSkillState.js";
 
 /** server だけが持つ1人ぶんの情報 */
@@ -127,6 +128,7 @@ export function playerSnapshot(id: string, sim: PlayerSim): PlayerSnapshot {
     poison: Math.ceil(sim.poisonLeft),
     march: Math.ceil(sim.marchLeft),
     stealth: Math.ceil(sim.tree.rogue.stealthLeft),
+    spirit: spiritBits(sim.tree.mage),
     playLeft: move.playLeft,
     job: progress.job,
     weaponTier: progress.weaponTier(),

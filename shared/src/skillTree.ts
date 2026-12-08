@@ -36,6 +36,14 @@ import {
   SHADOW_SEC_PER_LEVEL,
   WILD_TRAP_POWER_PER_LEVEL,
 } from "./rogueSkillConstants.js";
+import { ATTUNE_REDUCE_PER_LEVEL, BOND_PER_LEVEL, CASTCUT_PER_LEVEL } from "./mageSkillConstants.js";
+import {
+  CHAIN_PER_LEVEL,
+  GRACE_DEFENSE_PER_LEVEL,
+  INSTRUMENT_PER_LEVEL,
+  MERCY_PER_LEVEL,
+  RESONANCE_PER_LEVEL,
+} from "./clericSkillConstants.js";
 import type { ExtSkillId } from "./treeSkills.js";
 
 /** 1つの職業の、スキルの育て方（保存データとclient への知らせに入る） */
@@ -197,6 +205,14 @@ const PASSIVE_PER_LEVEL: Record<PassiveStat, number> = {
   focus: FOCUS_CRIT_PER_LEVEL,
   beast: BEAST_DAMAGE_PER_LEVEL,
   wild: WILD_TRAP_POWER_PER_LEVEL,
+  castcut: CASTCUT_PER_LEVEL,
+  bond: BOND_PER_LEVEL,
+  attune: ATTUNE_REDUCE_PER_LEVEL,
+  instrument: INSTRUMENT_PER_LEVEL,
+  mercy: MERCY_PER_LEVEL,
+  resonance: RESONANCE_PER_LEVEL,
+  grace: GRACE_DEFENSE_PER_LEVEL,
+  chain: CHAIN_PER_LEVEL,
 };
 
 /** パッシブの効果を強さに足す（渡したものは書き換えず、写しを返す） */
@@ -245,7 +261,9 @@ export function legacyJobSkills(job: JobId, level: number): JobSkillSave {
 /** 今ある技（動きのあるアクティブ）をすべてスキルレベル1で覚え、枠にセットした形（解放レベル・前提・ポイントは見ない。テストと、server につながっていない1人のときに使う） */
 export function allImplementedSkills(job: JobId): JobSkillSave {
   const out = emptyJobSkills();
-  for (const node of SKILL_TREES[job]) {
+  // 今までの技（impl）を先に枠へ入れる（1・2 キーが今までと同じ技になる）
+  const nodes = [...SKILL_TREES[job]].sort((a, b) => Number(b.impl !== undefined) - Number(a.impl !== undefined));
+  for (const node of nodes) {
     if (node.kind !== "active" || (node.impl === undefined && node.ext === undefined)) continue;
     out.levels[node.id] = 1;
     const free = out.slots.indexOf(null);

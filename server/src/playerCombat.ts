@@ -4,7 +4,6 @@ import {
   CLOAK_AREA_ARC_DEG,
   isStealable,
   enemyGold,
-  MARCH_ATTACK_MULT,
   MELEE_ATTACK_DEFS,
   MELEE_SKILL_DEFS,
   SHOT_DEFS,
@@ -77,7 +76,9 @@ export class PlayerCombat {
     this.tree = new TreeSkills({
       enemies,
       rng,
-      hit: (id, sim, enemy, power, element, area, opts) => this.hitEnemy(id, sim, enemy, power, element, false, area, opts),
+      players,
+      hit: (id, sim, enemy, power, element, area, opts) => this.hitEnemy(id, sim, enemy, power, element, opts?.magic ?? false, area, opts),
+      heal: (casterId, targetId, target, amount) => this.healPlayer(casterId, targetId, target, amount),
       guarded: (enemy, playerId, sim) => this.hits.push({ attackerId: enemy.id, targetId: playerId, damage: 0, hp: sim.hp }),
     });
   }
@@ -89,11 +90,16 @@ export class PlayerCombat {
     if (this.tree.tryParry(playerId, sim, enemy)) return sim.hp;
     // 不屈：HP が少ないとき防御力が上がる
     const low = sim.hp <= sim.stats.maxHp * UNYIELDING_HP_RATIO ? 1 + sim.progress.passive("lowHpDefense") : 1;
-    const stats = low > 1 ? { ...sim.stats, defense: Math.round(sim.stats.defense * low) } : sim.stats;
-    let damage = calcDamage(enemy.stats.attack * power, enemy.stats.element, stats);
+    const defMult = low * this.tree.cleric.defenseMult(sim);
+    const stats = defMult > 1 ? { ...sim.stats, defense: Math.round(sim.stats.defense * defMult) } : sim.stats;
+    // 不協和音：攻撃力が下がっている敵
+    const weakened = enemy.discordLeft > 0 ? 1 - enemy.discordDown : 1;
+    let damage = calcDamage(enemy.stats.attack * power * weakened, enemy.stats.element, stats);
     const taken = this.tree.damageTakenMult(sim);
     if (taken < 1) damage = Math.max(1, Math.round(damage * taken));
     if (sim.blessLeft > 0) damage = Math.max(1, Math.round(damage * BLESS_DAMAGE_TAKEN_MULT));
+    // 地の守護精霊が、代わりに受ける
+    damage = this.tree.mage.absorb(sim, damage);
     sim.hp = Math.max(0, sim.hp - damage);
     sim.move.dashTime = 0;
     this.tree.rogue.onDamaged(sim);
@@ -101,6 +107,14 @@ export class PlayerCombat {
     this.hits.push({ attackerId: enemy.id, targetId: playerId, damage, hp: sim.hp });
     this.steal(enemy, playerId, sim);
     return sim.hp;
+  }
+
+  /** 回復する（HP を増やし、増えたぶんの数字を出す。倒れている人は回復しない） */
+  private healPlayer(casterId: string, targetId: string, target: PlayerSim, amount: number): void {
+    if (target.hp <= 0) return;
+    const before = target.hp;
+    target.hp = Math.min(target.stats.maxHp, target.hp + amount);
+    if (target.hp > before) this.hits.push({ attackerId: casterId, targetId, damage: target.hp - before, hp: target.hp, heal: true });
   }
 
   /** いたずら妖精：当たった人の持ち物から素材を1個盗んで、逃げ始める（盗める素材がなければ盗まない） */
@@ -219,7 +233,8 @@ export class PlayerCombat {
     }
     if (job === "cleric") {
       // 演奏：自分と周りの人を回復する・攻撃力を上げる
-      playSupport(id, sim, skill, this.players, this.hits);
+      const mods = this.tree.cleric.mods(sim, this.tree.cleric.beginPlay(sim));
+      playSupport(id, sim, skill, this.players, this.hits, mods, (p) => this.tree.cleric.giveGrace(sim, p));
       return;
     }
     if (job === "hunter") {
@@ -367,10 +382,12 @@ export class PlayerCombat {
     // 血の昂ぶりの間は、近接の攻撃に火属性が付く
     if (element === "none" && sim.tree.surgeLeft > 0 && !magic) element = "fire";
     const lore = element !== "none" ? 1 + sim.progress.passive("elementPower") : 1;
-    const bless = (sim.blessLeft > 0 ? BLESS_ATTACK_MULT : 1) * (sim.marchLeft > 0 ? MARCH_ATTACK_MULT : 1) * this.tree.attackMult(sim) * lore;
+    const bless = (sim.blessLeft > 0 ? BLESS_ATTACK_MULT : 1) * this.tree.attackMult(sim) * lore;
     const weak = isWeakPointHit(enemy.def, actOf(enemy), enemy.facing, enemy.x, enemy.z, sim.move.x, sim.move.z);
     const ignore = opts.ignoreDefense ?? 0;
-    const target = ignore > 0 ? { ...enemy.stats, defense: Math.round(enemy.stats.defense * (1 - ignore)) } : enemy.stats;
+    // 不協和音：防御力が下がっている敵
+    const defense = enemy.stats.defense * (enemy.discordLeft > 0 ? 1 - enemy.discordDown : 1) * (1 - ignore);
+    const target = defense !== enemy.stats.defense ? { ...enemy.stats, defense: Math.round(defense) } : enemy.stats;
     let damage = calcDamage(sim.stats.attack * power * bless, element, target);
     // 魔晶スライム：魔法は跳ね返す（敵にはダメージなし）。物理には弱い
     const reflect = enemy.def.reflect;

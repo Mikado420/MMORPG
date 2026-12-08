@@ -43,6 +43,7 @@ export function publicView(p: PlayerSnapshot): PlayerPatch {
     poison: p.poison ?? 0,
     march: p.march ?? 0,
     stealth: p.stealth ?? 0,
+    spirit: p.spirit ?? 0,
   };
 }
 

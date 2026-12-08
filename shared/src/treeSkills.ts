@@ -1,4 +1,4 @@
-// 剣士・剣闘士のスキルツリーの、新しいアクティブスキルの決まり。
+// スキルツリーの、新しいアクティブスキルの決まり（剣士・剣闘士・盗賊・狩人・魔道士・聖職者）。
 // 待ち時間・MP・向きの補正は client の予測と server で同じ式を使う。当たりとダメージを決めるのは server
 
 import { attackFacing, type CombatTarget } from "./combat.js";
@@ -35,6 +35,22 @@ import {
   WEAK_SHOT_COOLDOWN,
   WEAK_SHOT_MP_COST,
 } from "./rogueSkillConstants.js";
+import {
+  EARTH_SPIRIT_COOLDOWN,
+  EARTH_SPIRIT_MP_COST,
+  FIRE_SPIRIT_COOLDOWN,
+  FIRE_SPIRIT_MP_COST,
+  WATER_LANCE_COOLDOWN,
+  WATER_LANCE_MP_COST,
+} from "./mageSkillConstants.js";
+import {
+  BLESSING_COOLDOWN,
+  BLESSING_MP_COST,
+  DISCORD_COOLDOWN,
+  DISCORD_MP_COST,
+  PURIFY_COOLDOWN,
+  PURIFY_MP_COST,
+} from "./clericSkillConstants.js";
 import { leap } from "./melee.js";
 import type { MoveState, WalkableFn } from "./movement.js";
 
@@ -55,7 +71,13 @@ export type ExtSkillId =
   | "aimed_shot"
   | "weak_shot"
   | "spread_shot"
-  | "trap";
+  | "trap"
+  | "water_lance"
+  | "fire_spirit"
+  | "earth_spirit"
+  | "blessing_song"
+  | "purify"
+  | "discord";
 
 export interface ExtSkillDef {
   name: string;
@@ -82,10 +104,16 @@ export const EXT_SKILL_DEFS: Record<ExtSkillId, ExtSkillDef> = {
   weak_shot: { name: "弱点射抜き", mpCost: WEAK_SHOT_MP_COST, cooldown: WEAK_SHOT_COOLDOWN },
   spread_shot: { name: "拡散射撃", mpCost: SPREAD_MP_COST, cooldown: SPREAD_COOLDOWN },
   trap: { name: "設置罠", mpCost: TRAP_MP_COST, cooldown: TRAP_COOLDOWN },
+  water_lance: { name: "水槍", mpCost: WATER_LANCE_MP_COST, cooldown: WATER_LANCE_COOLDOWN },
+  fire_spirit: { name: "火の小精霊", mpCost: FIRE_SPIRIT_MP_COST, cooldown: FIRE_SPIRIT_COOLDOWN },
+  earth_spirit: { name: "地の守護精霊", mpCost: EARTH_SPIRIT_MP_COST, cooldown: EARTH_SPIRIT_COOLDOWN },
+  blessing_song: { name: "祝福の歌", mpCost: BLESSING_MP_COST, cooldown: BLESSING_COOLDOWN },
+  purify: { name: "浄化の旋律", mpCost: PURIFY_MP_COST, cooldown: PURIFY_COOLDOWN },
+  discord: { name: "不協和音", mpCost: DISCORD_MP_COST, cooldown: DISCORD_COOLDOWN },
 };
 
 /** 向きを敵へ補正して撃つ・斬るスキル（ほかは向きを変えない） */
-const AIMED: ReadonlySet<ExtSkillId> = new Set(["mana_slash", "charge_slash", "skullsplit", "gale", "aimed_shot", "weak_shot", "spread_shot"]);
+const AIMED: ReadonlySet<ExtSkillId> = new Set(["mana_slash", "charge_slash", "skullsplit", "gale", "aimed_shot", "weak_shot", "spread_shot", "water_lance"]);
 
 /**
  * スキルを始められるなら始める（MP を使い、向きを補正する）。始めたら true。

@@ -97,6 +97,8 @@ export interface PlayerStateView {
   march?: number;
   /** 隠密の残り時間（秒。切り上げた整数）。隠密でなければ 0（server はいつも入れて送る。ほかの人にも届く） */
   stealth?: number;
+  /** 呼んでいる精霊（ビット：1 火の小精霊、2 地の守護精霊）。いなければ 0（server はいつも入れて送る。ほかの人にも届く） */
+  spirit?: number;
   /** 聖職者の演奏の残り時間（秒）。演奏中はゆっくり動く（本人の予測のやり直しに使う。server はいつも入れて送る） */
   playLeft?: number;
   /** 今の職業（見た目と、攻撃・スキルの動きが変わる） */

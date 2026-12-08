@@ -27,11 +27,11 @@ export function healAmount(targetMaxHp: number, casterAttack: number): number {
   return Math.max(1, Math.round(targetMaxHp * HEAL_MAX_HP_RATIO + casterAttack * HEAL_ATTACK_RATIO));
 }
 
-/** (x, z) の聖職者の演奏が、(tx, tz) にいる人に届くか */
-export function inSupportRange(x: number, z: number, tx: number, tz: number): boolean {
+/** (x, z) の聖職者の演奏が、(tx, tz) にいる人に届くか（range は届く距離。響きの心得で広がる） */
+export function inSupportRange(x: number, z: number, tx: number, tz: number, range = CLERIC_SUPPORT_RANGE): boolean {
   const dx = tx - x;
   const dz = tz - z;
-  return dx * dx + dz * dz <= CLERIC_SUPPORT_RANGE * CLERIC_SUPPORT_RANGE;
+  return dx * dx + dz * dz <= range * range;
 }
 
 /** 音撃（通常攻撃）を撃てるなら撃つ（待ち時間を決め、届く距離の中の敵へ向きを補正する）。撃てたら true。MP は使わない */

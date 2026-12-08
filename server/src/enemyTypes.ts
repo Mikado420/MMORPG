@@ -74,6 +74,12 @@ export interface EnemySim extends CombatTarget {
   revealLeft: number;
   /** 罠で動けない残り時間（秒） */
   rootLeft: number;
+  /** 水槍で遅くなっている残り時間（秒）と、動きの速さの倍率 */
+  slowLeft: number;
+  slowMult: number;
+  /** 不協和音：攻撃力と防御力が下がっている残り時間（秒）と、下がる割合 */
+  discordLeft: number;
+  discordDown: number;
   /** 毒刃の毒：残り時間（秒）・次に削るまでの時間（秒）・威力の倍率・毒にした人の id */
   poisonLeft: number;
   poisonTimer: number;

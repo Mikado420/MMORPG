@@ -5,7 +5,7 @@ import type { PlayerSim } from "./playerSim.js";
 
 /** 毒にする（毒の中でまた受けたら、残り時間を元に戻す）。倒れている人は毒にしない */
 export function poisonPlayer(sim: PlayerSim): void {
-  if (sim.hp <= 0) return;
+  if (sim.hp <= 0 || sim.tree.cleric.immuneLeft > 0) return;
   if (sim.poisonLeft <= 0) sim.poisonTimer = POISON_TICK_SEC;
   sim.poisonLeft = POISON_SEC;
 }

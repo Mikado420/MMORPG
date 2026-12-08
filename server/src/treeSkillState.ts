@@ -1,5 +1,7 @@
 // スキルツリーの新しいスキル（挑発・受け流しなど）のあいだ持っておく状態。保存しない
 
+import { createClericState, type ClericState } from "./treeClericState.js";
+import { createMageState, type MageState } from "./treeMageState.js";
 import { createRogueState, type RogueState } from "./treeRogueState.js";
 
 /** 1人ぶんの、スキルの待ち時間と効き目の残り時間 */
@@ -26,6 +28,9 @@ export interface TreeSkillState {
   whirlScale: number;
   /** 盗賊・狩人のスキルの状態 */
   rogue: RogueState;
+  /** 魔道士（精霊）・聖職者のスキルの状態 */
+  mage: MageState;
+  cleric: ClericState;
 }
 
 export function createTreeSkillState(): TreeSkillState {
@@ -44,6 +49,8 @@ export function createTreeSkillState(): TreeSkillState {
     whirlTimer: 0,
     whirlScale: 1,
     rogue: createRogueState(),
+    mage: createMageState(),
+    cleric: createClericState(),
   };
 }
 

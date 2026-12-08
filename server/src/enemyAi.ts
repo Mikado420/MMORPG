@@ -69,11 +69,17 @@ export function taunt(e: EnemySim, playerId: string): void {
 /** 決まった間隔で呼ぶ（dt は秒）。生きている敵だけに使う */
 export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
   const d = e.def;
+  if (e.discordLeft > 0) e.discordLeft = Math.max(0, e.discordLeft - dt);
   if (d.aggroRange <= 0 && d.walkSpeed <= 0) return;
   // 罠にかかっているあいだは、動きも攻撃もできない（狩人の設置罠）
   if (e.rootLeft > 0) {
     e.rootLeft = Math.max(0, e.rootLeft - dt);
     return;
+  }
+  // 水槍で遅くなっているあいだは、動きも構えも遅い
+  if (e.slowLeft > 0) {
+    e.slowLeft = Math.max(0, e.slowLeft - dt);
+    dt *= e.slowMult;
   }
   e.timer -= dt;
   // 苔の番人：苔で少しずつ回復する

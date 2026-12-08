@@ -43,6 +43,8 @@ import {
 } from "@mmorpg/shared";
 import type { Enemies, EnemySim } from "./enemies.js";
 import { taunt } from "./enemyAi.js";
+import { ClericSkills } from "./treeCleric.js";
+import { MageSkills } from "./treeMage.js";
 import { RogueSkills } from "./treeRogue.js";
 import { markCombat } from "./playerVitals.js";
 import type { PlayerSim } from "./playerSim.js";
@@ -55,6 +57,8 @@ export interface HitOptions {
   dot?: boolean;
   /** 弱点に当たったとき、会心が確定する */
   critOnWeak?: boolean;
+  /** 魔法のダメージ（魔晶スライムが跳ね返す） */
+  magic?: boolean;
 }
 
 /** PlayerCombat が持っている「敵に当てる」しくみ（スキルから使う） */
@@ -64,18 +68,28 @@ export interface TreeSkillHost {
   /** 当たった攻撃の知らせに、ダメージ0の防御を入れる */
   guarded(enemy: EnemySim, playerId: string, sim: PlayerSim): void;
   rng: () => number;
+  /** 部屋にいるプレイヤー（回復・強化の相手を探すのに使う） */
+  players: ReadonlyMap<string, PlayerSim>;
+  /** 回復する（HP を増やし、回復の数字を出す。倒れている人は回復しない） */
+  heal(casterId: string, targetId: string, target: PlayerSim, amount: number): void;
 }
 
 /**
- * 剣士・剣闘士のスキルツリーのアクティブスキルとパッシブの戦いの効果（判定とダメージは server）。
+ * スキルツリーのアクティブスキルとパッシブの戦いの効果（判定とダメージは server）。
  * 待ち時間・効き目の残り時間は sim.tree に持つ
  */
 export class TreeSkills {
   /** 盗賊・狩人のスキル */
   readonly rogue: RogueSkills;
+  /** 魔道士のスキル（水槍・精霊） */
+  readonly mage: MageSkills;
+  /** 聖職者のスキル（祝福の歌・浄化の旋律・不協和音） */
+  readonly cleric: ClericSkills;
 
   constructor(private host: TreeSkillHost) {
     this.rogue = new RogueSkills(host);
+    this.mage = new MageSkills(host);
+    this.cleric = new ClericSkills(host);
   }
 
   /** その人のスキルの待ち時間の残り（秒） */
@@ -89,6 +103,7 @@ export class TreeSkills {
     const scale = skillPowerScale(level);
     t.cd[ext] = EXT_SKILL_DEFS[ext].cooldown;
     if (this.rogue.cast(id, sim, ext, level, charge, from)) return;
+    if (this.mage.cast(id, sim, ext, level) || this.cleric.cast(id, sim, ext, level)) return;
     switch (ext) {
       case "provoke":
         this.provoke(id, sim, level, scale);
@@ -173,6 +188,8 @@ export class TreeSkills {
   tick(id: string, sim: PlayerSim, dt: number): void {
     const t = sim.tree;
     this.rogue.tick(id, sim, dt);
+    this.mage.tick(id, sim, dt);
+    this.cleric.tick(id, sim, dt);
     for (const k of Object.keys(t.cd)) if (t.cd[k]! > 0) t.cd[k] = Math.max(0, t.cd[k]! - dt);
     t.tauntLeft = Math.max(0, t.tauntLeft - dt);
     t.parryLeft = Math.max(0, t.parryLeft - dt);
@@ -199,10 +216,10 @@ export class TreeSkills {
   /** 通常攻撃を始めたとき：血の昂ぶりの間は待ち時間が短くなる */
   quickenAttack(sim: PlayerSim): void {
     if (sim.tree.surgeLeft > 0) sim.move.attackCooldownLeft *= SURGE_ATTACK_COOLDOWN_MULT;
-    sim.move.attackCooldownLeft *= this.rogue.attackCooldownMult(sim);
+    sim.move.attackCooldownLeft *= this.rogue.attackCooldownMult(sim) * this.mage.attackCooldownMult(sim);
   }
 
-  /** 攻撃力にかかる倍率（血の昂ぶり・狂戦の体・見切り） */
+  /** 攻撃力にかかる倍率（血の昂ぶり・狂戦の体・見切り・戦いの行進曲など） */
   attackMult(sim: PlayerSim): number {
     const t = sim.tree;
     let m = 1;
@@ -211,12 +228,12 @@ export class TreeSkills {
     const lost = 1 - sim.hp / Math.max(1, sim.stats.maxHp);
     m *= 1 + sim.progress.passive("berserk") * Math.max(0, lost);
     if (t.foresightLeft > 0) m *= 1 + sim.progress.passive("foresight");
-    return m * this.rogue.attackMult(sim);
+    return m * this.rogue.attackMult(sim) * this.cleric.marchMult(sim);
   }
 
-  /** 受けるダメージにかかる倍率（挑発の構え） */
+  /** 受けるダメージにかかる倍率（挑発の構え・精霊同調） */
   damageTakenMult(sim: PlayerSim): number {
-    return sim.tree.tauntLeft > 0 ? sim.tree.tauntMult : 1;
+    return (sim.tree.tauntLeft > 0 ? sim.tree.tauntMult : 1) * this.mage.damageTakenMult(sim);
   }
 
   /** 敵の攻撃を受け流せるなら、受け流して反撃する（そのとき true。ダメージは受けない） */

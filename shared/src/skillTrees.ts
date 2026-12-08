@@ -1,6 +1,6 @@
 // 職業ごとのスキルツリーの中身（解放レベル・前提・効果）。しくみは shared/skillTree.ts。
 // 剣士・剣闘士は設計資料（docs/design/skills-01〜02）の「ツリー全体」のとおり（Lv28 までの11スキル）。
-// 盗賊・狩人も Z5 で同じ。ほかの職業は Z6 で設計資料のとおりに作る。それまでは今あるスキルだけを置く（解放レベルは仮）
+// 盗賊・狩人は Z5、魔道士・聖職者は Z6 で同じ。
 
 import type { JobId } from "./save.js";
 import type { SkillId } from "./skills.js";
@@ -15,7 +15,7 @@ export type SkillKind = "active" | "passive" | "attack";
 
 /**
  * パッシブの効果。attack・defense・maxHp は基本の強さに、スキルレベル1ごとに決まった割合を足す。
- * ほかは戦っている最中に server が見る（不屈・魔力循環・属性の理・狂戦の体・吸血の刃・見切り・会心の極み・急所狙い・影の心得・舞の拍子・軽業・鷹の目・集中・獣狩り・野生の勘）
+ * ほかは戦っている最中に server が見る（不屈・魔力循環・属性の理・狂戦の体・吸血の刃・見切り・会心の極み・急所狙い・影の心得・舞の拍子・軽業・鷹の目・集中・獣狩り・野生の勘・詠唱短縮・精霊との絆・精霊同調・楽器の心得・慈愛・響きの心得・聖なる加護・旋律の連鎖）
  */
 export type PassiveStat =
   | "attack"
@@ -35,7 +35,15 @@ export type PassiveStat =
   | "eagle"
   | "focus"
   | "beast"
-  | "wild";
+  | "wild"
+  | "castcut"
+  | "bond"
+  | "attune"
+  | "instrument"
+  | "mercy"
+  | "resonance"
+  | "grace"
+  | "chain";
 
 /** 前提スキルと、その必要レベル */
 export interface SkillRequire {
@@ -125,22 +133,45 @@ const HUNTER: readonly SkillNodeDef[] = [
   { id: "wild_sense", name: "野生の勘", kind: "passive", group: "野伏の流れ", unlockLevel: 28, requires: [{ id: "beast_hunter", level: 3 }], summary: "罠が1つ増え、罠が強くなる", passive: "wild" },
 ];
 
-/** まだ設計資料のとおりに作っていない職業：今ある2つのスキル（と通常攻撃と同じ名前のスキル）だけ */
-function legacyTree(first: string, second: string, attack?: string): readonly SkillNodeDef[] {
-  const list: SkillNodeDef[] = [];
-  if (attack) list.push({ id: "attack", name: attack, kind: "attack", group: BASIC, unlockLevel: 1, requires: [], summary: "通常攻撃が強くなる" });
-  list.push({ id: "skill1", name: first, kind: "active", group: BASIC, unlockLevel: 1, requires: [], summary: "", impl: 1 });
-  list.push({ id: "skill2", name: second, kind: "active", group: BASIC, unlockLevel: 1, requires: [], summary: "", impl: 2 });
-  return list;
-}
+// 魔道士は docs/design/skills-05-mage.md の「ツリー全体」のとおり（Lv28 までの11スキル）。
+// 火球は skill1、瞬間移動は skill2（今までの保存データと同じ id）。魔力弾は通常攻撃と同じ名前のスキル
+const MAGE: readonly SkillNodeDef[] = [
+  { id: "attack", name: "魔力弾", kind: "attack", group: BASIC, unlockLevel: 1, requires: [], summary: "通常攻撃が強くなる" },
+  { id: "skill1", name: "火球", kind: "active", group: "元素の流れ", unlockLevel: 8, requires: [{ id: "attack", level: 2 }], summary: "火の玉を放ち、当たった場所で爆発する", impl: 1 },
+  { id: "skill2", name: "瞬間移動", kind: "active", group: BASIC, unlockLevel: 3, requires: [{ id: "attack", level: 2 }], summary: "向いている方へ瞬時に移動する", impl: 2 },
+  { id: "arcane_mastery", name: "魔導の心得", kind: "passive", group: BASIC, unlockLevel: 5, requires: [], summary: "魔法の威力が上がる", passive: "attack" },
+  { id: "element_theory", name: "元素の理", kind: "passive", group: "元素の流れ", unlockLevel: 12, requires: [{ id: "skill1", level: 2 }], summary: "属性魔法のダメージが上がる", passive: "elementPower" },
+  { id: "water_lance", name: "水槍", kind: "active", group: "元素の流れ", unlockLevel: 18, requires: [{ id: "skill1", level: 3 }], summary: "前方の線に水の槍を放ち、敵の動きを遅くする", ext: "water_lance" },
+  { id: "castcut", name: "詠唱短縮", kind: "passive", group: "元素の流れ", unlockLevel: 28, requires: [{ id: "element_theory", level: 3 }], summary: "魔法の溜めが短くなる", passive: "castcut" },
+  { id: "fire_spirit", name: "火の小精霊", kind: "active", group: "召喚の流れ", unlockLevel: 8, requires: [{ id: "attack", level: 2 }], summary: "火の精霊を呼ぶ。近くの敵を自動で攻撃する", ext: "fire_spirit" },
+  { id: "spirit_bond", name: "精霊との絆", kind: "passive", group: "召喚の流れ", unlockLevel: 12, requires: [{ id: "fire_spirit", level: 2 }], summary: "精霊の攻撃力と、いる時間が上がる", passive: "bond" },
+  { id: "earth_spirit", name: "地の守護精霊", kind: "active", group: "召喚の流れ", unlockLevel: 18, requires: [{ id: "fire_spirit", level: 3 }], summary: "敵の狙いを引きつけ、ダメージを代わりに受ける", ext: "earth_spirit" },
+  { id: "spirit_attune", name: "精霊同調", kind: "passive", group: "召喚の流れ", unlockLevel: 28, requires: [{ id: "spirit_bond", level: 3 }], summary: "精霊がいる間、受けるダメージが減りMPが早く戻る", passive: "attune" },
+];
+
+// 聖職者は docs/design/skills-06-cleric.md の「ツリー全体」のとおり（Lv28 までの11スキル）。
+// 癒しの調べは skill1、戦いの行進曲は skill2（今までの保存データと同じ id）。音撃は通常攻撃と同じ名前のスキル
+const CLERIC: readonly SkillNodeDef[] = [
+  { id: "attack", name: "音撃", kind: "attack", group: BASIC, unlockLevel: 1, requires: [], summary: "通常攻撃が強くなる" },
+  { id: "skill1", name: "癒しの調べ", kind: "active", group: BASIC, unlockLevel: 3, requires: [{ id: "attack", level: 2 }], summary: "自分と近くの仲間のHPを回復する", impl: 1 },
+  { id: "instrument_mastery", name: "楽器の心得", kind: "passive", group: BASIC, unlockLevel: 5, requires: [], summary: "演奏の回復・強化・ダメージが上がる", passive: "instrument" },
+  { id: "blessing_song", name: "祝福の歌", kind: "active", group: "癒しの流れ", unlockLevel: 8, requires: [{ id: "attack", level: 2 }], summary: "しばらくのあいだ、自分と仲間のHPを少しずつ回復する", ext: "blessing_song" },
+  { id: "mercy", name: "慈愛", kind: "passive", group: "癒しの流れ", unlockLevel: 12, requires: [{ id: "blessing_song", level: 2 }], summary: "回復量が上がる", passive: "mercy" },
+  { id: "purify", name: "浄化の旋律", kind: "active", group: "癒しの流れ", unlockLevel: 18, requires: [{ id: "blessing_song", level: 3 }], summary: "自分と仲間の毒を治し、しばらく毒にかからない", ext: "purify" },
+  { id: "holy_grace", name: "聖なる加護", kind: "passive", group: "癒しの流れ", unlockLevel: 28, requires: [{ id: "mercy", level: 3 }], summary: "回復した相手の防御が短時間上がる", passive: "grace" },
+  { id: "skill2", name: "戦いの行進曲", kind: "active", group: "鼓舞の流れ", unlockLevel: 8, requires: [{ id: "attack", level: 2 }], summary: "自分と仲間の攻撃力を上げる", impl: 2 },
+  { id: "resonance", name: "響きの心得", kind: "passive", group: "鼓舞の流れ", unlockLevel: 12, requires: [{ id: "skill2", level: 2 }], summary: "演奏の届く範囲が広がる", passive: "resonance" },
+  { id: "discord", name: "不協和音", kind: "active", group: "鼓舞の流れ", unlockLevel: 18, requires: [{ id: "skill2", level: 3 }], summary: "周りの敵の攻撃と防御を下げ、小ダメージを与える", ext: "discord" },
+  { id: "melody_chain", name: "旋律の連鎖", kind: "passive", group: "鼓舞の流れ", unlockLevel: 28, requires: [{ id: "resonance", level: 3 }], summary: "演奏を続けると、効果時間が延びる", passive: "chain" },
+];
 
 export const SKILL_TREES: Record<JobId, readonly SkillNodeDef[]> = {
   swordsman: SWORDSMAN,
-  mage: legacyTree("火球", "瞬間移動", "魔力弾"),
+  mage: MAGE,
   gladiator: GLADIATOR,
   thief: THIEF,
   hunter: HUNTER,
-  cleric: legacyTree("癒しの調べ", "戦いの行進曲", "音撃"),
+  cleric: CLERIC,
 };
 
 /** その職業のスキル1つの決まり（知らない id なら undefined） */
@@ -151,9 +182,9 @@ export function skillNode(job: JobId, id: string): SkillNodeDef | undefined {
 /** 古い保存データ（スキルツリーより前）の人に、今あるスキルを覚えさせる順番（ポイントが足りるところまで） */
 export const LEGACY_LEARN_ORDER: Record<JobId, readonly string[]> = {
   swordsman: ["slash", "slash", "thrust"],
-  mage: ["skill1", "skill2"],
+  mage: ["attack", "attack", "skill2", "skill1"],
   gladiator: ["skill1", "skill1", "skill2"],
   thief: ["skill1", "skill2"],
   hunter: ["skill1", "skill2"],
-  cleric: ["skill1", "skill2"],
+  cleric: ["attack", "attack", "skill1", "skill2"],
 };
