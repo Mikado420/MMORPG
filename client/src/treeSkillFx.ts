@@ -1,12 +1,23 @@
 import type { Scene } from "@babylonjs/core/scene";
 import {
+  AIMED_ARC_DEG,
+  AIMED_RANGE,
   CHARGE_ARC_DEG,
+  DANCE_HITS,
+  DANCE_HIT_INTERVAL,
+  DANCE_RANGE,
+  GALE_DISTANCE,
+  GALE_WIDTH,
   CHARGE_RANGE,
   MANA_SLASH_ARC_DEG,
   MANA_SLASH_RANGE,
   PROVOKE_RADIUS,
   SKULL_ARC_DEG,
   SKULL_RANGE,
+  SPREAD_ARROWS,
+  SPREAD_RANGE,
+  SPREAD_STEP_DEG,
+  WEAK_SHOT_RANGE,
   WHIRL_HITS,
   WHIRL_HIT_INTERVAL,
   WHIRL_RANGE,
@@ -25,6 +36,20 @@ const SHAPES: Record<ExtSkillId, { range: number; arcDeg: number }> = {
   whirlwind: { range: WHIRL_RANGE, arcDeg: 360 },
   charge_slash: { range: CHARGE_RANGE, arcDeg: CHARGE_ARC_DEG },
   skullsplit: { range: SKULL_RANGE, arcDeg: SKULL_ARC_DEG },
+  stealth: { range: TREE_SKILL_FX.selfRingRadius, arcDeg: 360 },
+  poison_blade: { range: TREE_SKILL_FX.selfRingRadius, arcDeg: 360 },
+  dance: { range: DANCE_RANGE, arcDeg: 360 },
+  gale: { range: GALE_DISTANCE, arcDeg: Math.round((Math.atan2(GALE_WIDTH, GALE_DISTANCE) * 360) / Math.PI) },
+  aimed_shot: { range: AIMED_RANGE, arcDeg: AIMED_ARC_DEG },
+  weak_shot: { range: WEAK_SHOT_RANGE, arcDeg: AIMED_ARC_DEG },
+  spread_shot: { range: SPREAD_RANGE, arcDeg: SPREAD_STEP_DEG * SPREAD_ARROWS },
+  trap: { range: TREE_SKILL_FX.selfRingRadius, arcDeg: 360 },
+};
+
+/** 何度か続けて見せるスキルの、回数と間隔（秒） */
+const REPEATS: Partial<Record<ExtSkillId, { hits: number; interval: number }>> = {
+  whirlwind: { hits: WHIRL_HITS, interval: WHIRL_HIT_INTERVAL },
+  dance: { hits: DANCE_HITS, interval: DANCE_HIT_INTERVAL },
 };
 
 interface Pending {
@@ -48,11 +73,12 @@ export class TreeSkillEffects {
     }
   }
 
-  /** 足元の位置 (x, groundY, z) で、facing の向きにスキルの見た目を出す。旋風斬りは何度か続ける */
+  /** 足元の位置 (x, groundY, z) で、facing の向きにスキルの見た目を出す。旋風斬り・円舞は何度か続ける */
   play(id: ExtSkillId, x: number, y: number, z: number, facing: number): void {
     this.fx.get(id)!.play(x, y, z, facing);
-    if (id !== "whirlwind") return;
-    for (let i = 1; i < WHIRL_HITS; i++) this.pending.push({ delay: WHIRL_HIT_INTERVAL * i, id, x, y, z, facing });
+    const rep = REPEATS[id];
+    if (!rep) return;
+    for (let i = 1; i < rep.hits; i++) this.pending.push({ delay: rep.interval * i, id, x, y, z, facing });
   }
 
   update(dt: number): void {

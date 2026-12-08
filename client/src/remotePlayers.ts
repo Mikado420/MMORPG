@@ -69,9 +69,13 @@ export class RemotePlayers {
       const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing, attackCount: p.attackCount, skillCount: p.skillCount, lastSkill: p.lastSkill, job: p.job, weaponTier: p.weaponTier ?? 0, down: p.hp <= 0, speed: p.speed, dashTime: p.dashTime, dodging: p.dodgeTimeLeft > 0 };
       const remote = this.remotes.get(id);
       if (!remote) {
-        this.remotes.set(id, this.create(id, snap));
+        const made = this.create(id, snap);
+        made.mesh.setEnabled((p.stealth ?? 0) <= 0);
+        this.remotes.set(id, made);
         return;
       }
+      // 隠密中の人は、ほかの人からは見えない
+      remote.mesh.setEnabled((p.stealth ?? 0) <= 0);
       const last = remote.buf[remote.buf.length - 1];
       // しばらく止まっていた後は、動き出しが飛ばないよう直前の位置を足す
       if (last && now - last.t > STATE_PATCH_INTERVAL_MS * 2) {

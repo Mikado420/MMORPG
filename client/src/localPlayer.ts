@@ -169,7 +169,7 @@ export class LocalPlayer {
         cmd.skill = skill;
         this.showSkill(impl, fromX, fromZ);
         this.prev.facing = this.cur.facing;
-      } else if (!dead && !held && slot?.ext && tryStartExtSkill(this.cur, slot.ext, this.treeCd[slot.ext] ?? 0, this.targets())) {
+      } else if (!dead && !held && slot?.ext && tryStartExtSkill(this.cur, slot.ext, this.treeCd[slot.ext] ?? 0, this.targets(), this.walkable)) {
         // 新しいスキル：待ち時間は client で数える（server も同じ長さで数える）
         cmd.skill = skill;
         if (charge > 0) cmd.charge = charge;
@@ -222,6 +222,7 @@ export class LocalPlayer {
     else this.swing.play(x, this.terrain.standHeight(x, z), z, facing);
   }
 
+  private stealthShown = false;
   private offline: { job: JobId; skills: JobSkillSave } | null = null;
 
   /** 今使う育て方（server につながっていないときは、今ある技を全部） */
@@ -274,6 +275,12 @@ export class LocalPlayer {
 
   /** サーバーから自分の状態が届いたら呼ぶ */
   reconcile(server: PlayerStateView): void {
+    // 隠密中は自分の姿を薄くする（自分には見える）
+    const hidden = (server.stealth ?? 0) > 0;
+    if (hidden !== this.stealthShown) {
+      this.stealthShown = hidden;
+      for (const m of this.mesh.getChildMeshes()) m.visibility = hidden ? 0.35 : 1;
+    }
     const tier = server.weaponTier ?? 0;
     if (server.job !== this.job || tier !== this.weaponTier) {
       this.job = server.job;
@@ -297,7 +304,7 @@ export class LocalPlayer {
       this.cur.autoAim = cmd.aim !== false;
       const slot = cmd.skill ? slotSkill(this.job, this.activeSkills(), cmd.skill - 1) : null;
       if (slot?.impl) tryStartJobSkill(this.job, this.cur, slot.impl, this.targets(), this.walkable);
-      else if (slot?.ext) tryStartExtSkill(this.cur, slot.ext, 0, this.targets());
+      else if (slot?.ext) tryStartExtSkill(this.cur, slot.ext, 0, this.targets(), this.walkable);
       if (cmd.attack) tryStartJobAttack(this.job, this.cur, this.targets());
     }
 

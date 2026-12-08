@@ -165,6 +165,14 @@ export const TREE_SKILL_FX = {
   whirlwind: "#FFB36B",
   charge_slash: "#FFD27A",
   skullsplit: "#FF6A4A",
+  stealth: "#6B5BA8",
+  poison_blade: "#7CD65A",
+  dance: "#9FE8D0",
+  gale: "#B9F0FF",
+  aimed_shot: "#FFF0A0",
+  weak_shot: "#FFE060",
+  spread_shot: "#C8E87A",
+  trap: "#B08A5A",
   /** 受け流しの輪の大きさ・炎刃・血の昂ぶりの輪の大きさ（m） */
   selfRingRadius: 1.8,
 } as const;
