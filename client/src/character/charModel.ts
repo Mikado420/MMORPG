@@ -15,7 +15,7 @@ export interface CharLook {
   trim: string;
   hair: string;
   outfit: Outfit;
-  weapon: "sword" | "staff" | "none";
+  weapon: "sword" | "staff" | "greatsword" | "daggers" | "bow" | "lyre" | "none";
   /** とんがり帽子をかぶるか（魔道士） */
   hat?: boolean;
   /** 肘・膝を分けて曲げるか。false なら腕・脚を1本ずつにまとめて、描く回数を減らす（NPC 用） */
@@ -98,7 +98,7 @@ export class CharModel {
     for (const side of [-1, 1] as const) {
       const sh = side < 0 ? j.shoulderL : j.shoulderR;
       const el = side < 0 ? j.elbowL : j.elbowR;
-      const weapon = side > 0 ? look.weapon : "none";
+      const weapon = side > 0 || look.weapon === "daggers" ? look.weapon : "none";
       this.part(sh, `arm${side}`, (p) => {
         buildUpperArm(p, look);
         if (!look.detailed) {
@@ -208,6 +208,28 @@ function buildForeArm(p: Parts, look: CharLook, weapon: CharLook["weapon"]): voi
     const top = STAFF_TOP - 0.1;
     p.cyl(CHAR_COLORS.staff, 0.06, 0.07, STAFF_LEN, 0, top - STAFF_LEN / 2, 0.02, 6);
     p.cyl(CHAR_COLORS.guard, 0.16, 0.06, 0.12, 0, top - 0.02, 0.02, 6);
+  } else if (weapon === "greatsword") {
+    // 大剣：長く幅広い刃
+    p.box(CHAR_COLORS.hilt, 0.06, 0.06, 0.3, 0, hy, 0.02);
+    p.box(CHAR_COLORS.guard, 0.38, 0.07, 0.08, 0, hy, 0.19);
+    p.box(CHAR_COLORS.blade, 0.2, 0.04, 1.3, 0, hy, 0.88);
+  } else if (weapon === "daggers") {
+    // 双剣：短い刃（両手に1本ずつ）
+    p.box(CHAR_COLORS.hilt, 0.04, 0.04, 0.14, 0, hy, 0.02);
+    p.box(CHAR_COLORS.guard, 0.14, 0.04, 0.04, 0, hy, 0.1);
+    p.box(CHAR_COLORS.blade, 0.05, 0.02, 0.4, 0, hy, 0.32);
+  } else if (weapon === "bow") {
+    // 弓：縦に立てた弧（3つの箱で曲がりを出す）と弦
+    p.box(CHAR_COLORS.staff, 0.04, 0.5, 0.05, 0, hy + 0.3, 0.1);
+    p.box(CHAR_COLORS.staff, 0.04, 0.5, 0.05, 0, hy - 0.3, 0.1);
+    p.box(CHAR_COLORS.staff, 0.04, 0.3, 0.07, 0, hy, 0.14);
+    p.box(CHAR_COLORS.blade, 0.01, 1.1, 0.01, 0, hy, 0.04);
+  } else if (weapon === "lyre") {
+    // 楽器（竪琴）：金の枠と弦
+    p.box(CHAR_COLORS.guard, 0.05, 0.5, 0.05, 0, hy + 0.2, 0.12);
+    p.box(CHAR_COLORS.guard, 0.05, 0.05, 0.4, 0, hy + 0.45, 0.3);
+    p.box(CHAR_COLORS.guard, 0.05, 0.05, 0.4, 0, hy - 0.05, 0.3);
+    p.box(CHAR_COLORS.blade, 0.015, 0.5, 0.015, 0, hy + 0.2, 0.3);
   }
 }
 

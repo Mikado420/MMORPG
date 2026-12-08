@@ -39,10 +39,18 @@ export const CHAR_COLORS = {
   self: {
     swordsman: { cloth: "#E8A84A", trim: "#B8452E" },
     mage: { cloth: "#9B6BE0", trim: "#FFE08A" },
+    gladiator: { cloth: "#C0392B", trim: "#3A3A3A" },
+    thief: { cloth: "#3C4A5C", trim: "#8FD8A0" },
+    hunter: { cloth: "#5E8C3A", trim: "#8A5A2A" },
+    cleric: { cloth: "#F2EBDD", trim: "#E8C547" },
   },
   remote: {
     swordsman: { cloth: "#4A90E2", trim: "#24448F" },
     mage: { cloth: "#6E5AB8", trim: "#F2D24A" },
+    gladiator: { cloth: "#8E3A34", trim: "#2A2A2A" },
+    thief: { cloth: "#2C3644", trim: "#5FA878" },
+    hunter: { cloth: "#46692C", trim: "#6A4420" },
+    cleric: { cloth: "#D8D0C0", trim: "#C8A53A" },
   },
   armor: "#C9D2DC",
   armorDark: "#8C98A8",

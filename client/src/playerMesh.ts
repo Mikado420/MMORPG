@@ -7,11 +7,15 @@ import { CharModel, type CharLook } from "./character/charModel";
 /** 自分か、ほかの人か（服の色を変えて見分ける） */
 export type Who = "self" | "remote";
 
-/** 職業ごとの見た目：剣士は剣と軽い鎧、魔道士は杖とローブ・帽子 */
+/** 職業ごとの見た目：剣士は剣と軽い鎧、魔道士は杖とローブ・帽子、ほかの4職業は武器の形で見分ける */
 export function playerLook(job: JobId, who: Who): CharLook {
   const c = CHAR_COLORS[who][job];
   const hair = CHAR_COLORS.hair[who];
   if (job === "mage") return { ...c, hair, outfit: "robe", weapon: "staff", hat: true, detailed: true };
+  if (job === "gladiator") return { ...c, hair, outfit: "armor", weapon: "greatsword", detailed: true };
+  if (job === "thief") return { ...c, hair, outfit: "armor", weapon: "daggers", detailed: true };
+  if (job === "hunter") return { ...c, hair, outfit: "armor", weapon: "bow", detailed: true };
+  if (job === "cleric") return { ...c, hair, outfit: "robe", weapon: "lyre", hat: false, detailed: true };
   return { ...c, hair, outfit: "armor", weapon: "sword", detailed: true };
 }
 
