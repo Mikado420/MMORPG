@@ -30,7 +30,7 @@ export interface ShopSellMessage {
   count: number;
 }
 
-/** 持ち物を使う（回復薬・解毒薬。使えるものは USABLE_ITEMS） */
+/** 持ち物を使う（薬・料理。使えるものは isUsableItem） */
 export interface UseItemMessage {
   type: "useItem";
   item: ItemId;

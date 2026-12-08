@@ -1,6 +1,7 @@
 // 毒の状態異常と、持ち物から使う消耗品（回復薬・解毒薬）（C7）。毒にする・HP を減らす・治すのは server
 
 import { parseDishItem } from "./dish.js";
+import { parsePotionItem } from "./potion.js";
 import type { ItemId } from "./items.js";
 
 /** 毒が続く時間（秒）。毒の中でまた毒を受けると、この時間に戻る */
@@ -19,8 +20,7 @@ export function poisonDamage(maxHp: number): number {
 }
 
 /** 持ち物の画面から使える消耗品（回復薬は HP を回復、解毒薬は毒を治す。料理は食べて強くなる） */
-export const USABLE_ITEMS: readonly ItemId[] = ["potion", "antidote"];
 
 export function isUsableItem(item: unknown): item is ItemId {
-  return typeof item === "string" && ((USABLE_ITEMS as readonly string[]).includes(item) || parseDishItem(item) !== null);
+  return parseDishItem(item) !== null || parsePotionItem(item) !== null;
 }

@@ -112,7 +112,7 @@ export const FOREST_NPCS: readonly NpcDef[] = [
   },
   {
     id: "forest_alchemist", name: "調合師 オルガ", role: "alchemist", origin: VILLAGE, dx: 15, dz: -9, wander: 0, priority: 0,
-    lines: ["ここは村の調合室。薬草と茸から、いろいろな薬を作るのさ。", "調合のやり方は、いつか教えてあげよう。今は準備中でね。"],
+    lines: ["ここは村の調合室。薬草と茸から、いろいろな薬を作るのさ。", "薬草を持っておいで。色を見極めて、いい薬に仕上げてあげよう。"],
   },
   {
     id: "forest_hunter", name: "狩人 ダン", role: "citizen", origin: VILLAGE, dx: 4, dz: 4, wander: 0, priority: 0,

@@ -38,12 +38,12 @@ import {
   type ShopOutcome,
 } from "@mmorpg/shared";
 import { copyEquip } from "./playerProgressData.js";
-import { CookingProgress } from "./playerCooking.js";
+import { BrewingProgress } from "./playerBrewing.js";
 
 /**
  * 1人ぶんの記録を書き換える操作（server だけが行う）。変わったら dirty を立て、部屋がまとめて保存する
  */
-export class PlayerProgress extends CookingProgress {
+export class PlayerProgress extends BrewingProgress {
   /** 石碑に触れたことを覚える。はじめて触れたら true */
   learnStele(id: SteleId): boolean {
     if (this.steles.has(id)) return false;
@@ -163,6 +163,8 @@ export class PlayerProgress extends CookingProgress {
       buff: this.currentBuff(),
       recipes: this.knownRecipes(),
       dishes: this.knownDishes(),
+      brewing: this.craftLevel("brewing"),
+      potions: this.knownPotions(),
     };
   }
 

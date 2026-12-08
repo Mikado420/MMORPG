@@ -1,7 +1,9 @@
 import {
   ENHANCE_RANGE_SLACK,
+  FOREST_NPCS,
   NPCS,
   NPC_CONFIG,
+  npcSpot,
   shopAt,
   type PoiStateMessage,
   type ShopId,
@@ -13,6 +15,8 @@ import {
   isWalkable,
   withBarrier,
   type WalkableFn,
+  type BrewFinishOutcome,
+  type BrewStartOutcome,
   type CookFinishOutcome,
   type CookStartOutcome,
   type CraftFinishOutcome,
@@ -24,6 +28,7 @@ import {
 } from "@mmorpg/shared";
 import { CraftSessions } from "./craftSession.js";
 import { CookSessions } from "./cookSession.js";
+import { BrewSessions } from "./brewSession.js";
 import { PoiSessions, type PoiReply, type PoiResultOutcome } from "./poiActions.js";
 import { spawnPoint } from "./playerVitals.js";
 import type { SteleUpdate } from "./playerUpdates.js";
@@ -45,6 +50,7 @@ function isEquipSlot(v: unknown): v is EquipSlot {
 export class WorldSim extends RoomSim {
   private crafts: CraftSessions;
   private cooks: CookSessions;
+  private brews: BrewSessions;
   private pois: PoiSessions;
   /** 結界が閉じている人の判定（人ごとに作らず使い回す） */
   private closedWalkable: WalkableFn;
@@ -55,6 +61,7 @@ export class WorldSim extends RoomSim {
     this.closedWalkable = withBarrier(this.walkable, []);
     this.crafts = new CraftSessions(this.now);
     this.cooks = new CookSessions(this.now);
+    this.brews = new BrewSessions(this.now);
     this.pois = new PoiSessions(this.now, this.rng);
   }
 
@@ -82,6 +89,7 @@ export class WorldSim extends RoomSim {
   protected onPlayerRemoved(id: string): void {
     this.crafts.cancel(id);
     this.cooks.cancel(id);
+    this.brews.cancel(id);
     this.pois.cancel(id);
   }
 
@@ -109,6 +117,7 @@ export class WorldSim extends RoomSim {
     if (sim.hp <= 0) {
       this.crafts.cancel(id);
       this.cooks.cancel(id);
+    this.brews.cancel(id);
       return { ok: false, reason: "dead" };
     }
     const out = this.crafts.finish(id, sim.progress, this.nearNpc("smith", sim.move.x, sim.move.z), scores);
@@ -133,6 +142,7 @@ export class WorldSim extends RoomSim {
     if (!sim) return null;
     if (sim.hp <= 0) {
       this.cooks.cancel(id);
+    this.brews.cancel(id);
       return { ok: false, reason: "dead" };
     }
     const out = this.cooks.finish(id, sim.progress, this.nearNpc("cook", sim.move.x, sim.move.z), scores);
@@ -141,6 +151,39 @@ export class WorldSim extends RoomSim {
       this.equipmentChanged(id, sim);
     }
     return out;
+  }
+
+  /** 調合を始める（調合室の調合師の近くで）。結果を返す（頼んだ人にだけ知らせる） */
+  brewStart(id: string, recipe: unknown, count: unknown): BrewStartOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    if (sim.hp <= 0) return { ok: false, reason: "dead" };
+    return this.brews.start(id, sim.progress, this.nearAlchemist(sim.move.x, sim.move.z), recipe, count);
+  }
+
+  /** 色合わせのミニゲームの成績を受け取って作る。作ったら持ち物・経験値を送り直す */
+  brewFinish(id: string, scores: unknown): BrewFinishOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    if (sim.hp <= 0) {
+      this.brews.cancel(id);
+      return { ok: false, reason: "dead" };
+    }
+    const out = this.brews.finish(id, sim.progress, this.nearAlchemist(sim.move.x, sim.move.z), scores);
+    if (out.ok) {
+      this.updates.inventoryChanged(id);
+      this.updates.equipmentChanged(id);
+    }
+    return out;
+  }
+
+  /** 王都か森の村の調合室の調合師に話しかけられる距離にいるか */
+  private nearAlchemist(x: number, z: number): boolean {
+    return [...NPCS, ...FOREST_NPCS].some((n) => {
+      if (n.role !== "alchemist") return false;
+      const s = npcSpot(n);
+      return Math.hypot(s.x - x, s.z - z) <= NPC_CONFIG.talkRange + ENHANCE_RANGE_SLACK;
+    });
   }
 
   /** 鍛冶屋の親方の近くで、着けている装備を強化する。結果を返す（頼んだ人にだけ知らせる） */
@@ -188,6 +231,7 @@ export class WorldSim extends RoomSim {
     if (out.ok) {
       this.crafts.cancel(id);
       this.cooks.cancel(id);
+    this.brews.cancel(id);
       this.pois.cancel(id);
     }
     return out;

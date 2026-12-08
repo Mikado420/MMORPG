@@ -1,5 +1,6 @@
 import type { BuffSave, CookFinishOutcome, CookStartOutcome } from "./cook.js";
 import type { DishId } from "./dish.js";
+import type { PotionId } from "./potion.js";
 import type { CraftFinishOutcome, CraftStartOutcome, RecipeId } from "./craft.js";
 import type { JobChangeOutcome } from "./jobs.js";
 import type { EquipSave, EquipSlot, JobId, LevelSave } from "./save.js";
@@ -82,12 +83,16 @@ export interface EquipmentView {
   smithing: LevelSave;
   /** 料理（生産）のレベルと経験値 */
   cooking: LevelSave;
+  /** 調合（生産）のレベルと経験値 */
+  brewing: LevelSave;
   /** 効いている料理と残り時間（なければ null。残り時間は届いたときの値で、client が数える） */
   buff: BuffSave | null;
   /** 使えるレシピ */
   recipes: RecipeId[];
   /** 使える料理のレシピ */
   dishes: DishId[];
+  /** 使える調合のレシピ */
+  potions: PotionId[];
 }
 
 export interface EquipmentMessage extends EquipmentView {

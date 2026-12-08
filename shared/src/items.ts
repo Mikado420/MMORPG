@@ -1,6 +1,7 @@
 // アイテム（素材）の種類と、地面に落ちたアイテムを拾う決まり。入手を決めるのは server
 
 import { DISH_ITEM_IDS, dishItemName, parseDishItem, type DishItemId } from "./dish.js";
+import { POTION_HIGH_ITEM_IDS, parsePotionItem, potionItemName, type PotionItemId } from "./potion.js";
 
 /** 素材・消耗品の種類（料理は dish.ts。品質ごとに別のアイテム） */
 export type BaseItemId =
@@ -52,6 +53,9 @@ export type BaseItemId =
   | "fish_big"
   | "potion"
   | "antidote"
+  // 調合でも作る薬（E8）。★1は店の薬と同じ id、★2以上は potion.ts の PotionItemId
+  | "mp_potion"
+  | "hi_potion"
   // 夜の敵（E6）
   | "old_gold_coin"
   | "ghost_cloth"
@@ -62,7 +66,7 @@ export type BaseItemId =
   | "rusty_sword";
 
 /** アイテムの種類 */
-export type ItemId = BaseItemId | DishItemId;
+export type ItemId = BaseItemId | DishItemId | PotionItemId;
 
 const BASE_ITEM_NAMES: Record<BaseItemId, string> = {
   slime_jelly: "スライムゼリー",
@@ -116,6 +120,8 @@ const BASE_ITEM_NAMES: Record<BaseItemId, string> = {
   potion: "回復薬",
   // 森の村の薬草の店で買える。毒を治す（C7）
   antidote: "解毒薬",
+  mp_potion: "MP回復薬",
+  hi_potion: "上級回復薬",
   // 夜の敵（E6）
   old_gold_coin: "古い金貨",
   ghost_cloth: "亡霊の布",
@@ -135,6 +141,12 @@ export const ITEM_NAMES: Record<ItemId, string> = {
       return [id, dishItemName(d.dish, d.quality)];
     }),
   ) as Record<DishItemId, string>),
+  ...(Object.fromEntries(
+    POTION_HIGH_ITEM_IDS.map((id) => {
+      const p = parsePotionItem(id)!;
+      return [id, potionItemName(p.potion, p.quality)];
+    }),
+  ) as Record<PotionItemId, string>),
 };
 
 /** アイテムの種類の一覧（持ち物の並び順にも使う） */

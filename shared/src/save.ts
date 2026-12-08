@@ -40,8 +40,8 @@ export type JobId = "swordsman" | "mage" | "gladiator" | "thief" | "hunter" | "c
 export const JOB_IDS: readonly JobId[] = ["swordsman", "mage", "gladiator", "thief", "hunter", "cleric"];
 
 /** 生産の種類（鍛冶は B5 で使う） */
-export type CraftId = "smithing" | "cooking";
-export const CRAFT_IDS: readonly CraftId[] = ["smithing", "cooking"];
+export type CraftId = "smithing" | "cooking" | "brewing";
+export const CRAFT_IDS: readonly CraftId[] = ["smithing", "cooking", "brewing"];
 
 /** 装備の枠 */
 export type EquipSlot = "weapon" | "armor";
@@ -130,7 +130,7 @@ export function newPlayerSave(name: string): PlayerSave {
     equipment: starterEquipment(),
     gear: [],
     enhanceFails: 0,
-    crafts: { smithing: { level: 1, exp: 0 }, cooking: { level: 1, exp: 0 } },
+    crafts: { smithing: { level: 1, exp: 0 }, cooking: { level: 1, exp: 0 }, brewing: { level: 1, exp: 0 } },
     buff: null,
     recipes: [],
     steles: [HOME_STELE],

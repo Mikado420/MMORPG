@@ -11,6 +11,7 @@ import type {
   LeaveCaveMessage,
   StruggleMessage,
 } from "./caveNet.js";
+import type { BrewFinishMessage, BrewResultMessage, BrewStartMessage, BrewStartedMessage } from "./brewNet.js";
 import type {
   ChangeJobMessage,
   CookFinishMessage,
@@ -204,7 +205,9 @@ export type ClientMessage =
   | CraftStartMessage
   | CraftFinishMessage
   | CookStartMessage
-  | CookFinishMessage;
+  | CookFinishMessage
+  | BrewStartMessage
+  | BrewFinishMessage;
 
 // ---- server → client ----
 
@@ -285,7 +288,9 @@ export type ServerMessage =
   | CraftStartedMessage
   | CraftResultMessage
   | CookStartedMessage
-  | CookResultMessage;
+  | CookResultMessage
+  | BrewStartedMessage
+  | BrewResultMessage;
 
 /** client から見た部屋全体の状態（キーは id） */
 export interface WorldStateView {

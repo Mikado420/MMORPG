@@ -3,6 +3,7 @@
 import { ENHANCE_RANGE_SLACK } from "./equipment.js";
 import type { BaseItemId, ItemId } from "./items.js";
 import { DISH_ITEM_IDS, parseDishItem, type DishId, type DishItemId } from "./dish.js";
+import { POTION_HIGH_ITEM_IDS, parsePotionItem, type PotionItemId } from "./potion.js";
 import { nearestPoi } from "./poi.js";
 import { FOREST_NPCS } from "./forest.js";
 import { LAKE_NPCS } from "./lake.js";
@@ -20,9 +21,6 @@ export function enemyGold(kind: EnemyKind, level: number): number {
   const exp = enemyExp(kind, level);
   return exp > 0 ? Math.max(1, Math.ceil(exp * ENEMY_GOLD_PER_EXP)) : 0;
 }
-
-/** 回復薬で回復する HP */
-export const POTION_HEAL_HP = 60;
 
 /** 1回の売り買いで頼める最大の個数 */
 export const SHOP_MAX_COUNT = 99;
@@ -69,6 +67,8 @@ const BASE_SELL_PRICES: Record<BaseItemId, number> = {
   fish_big: 22,
   potion: 15,
   antidote: 12,
+  mp_potion: 20,
+  hi_potion: 45,
   old_gold_coin: 30,
   ghost_cloth: 26,
   old_straw: 14,
@@ -89,6 +89,13 @@ export const SELL_PRICES: Record<ItemId, number> = {
       return [id, Math.round(DISH_SELL_BASE[d.dish] * (1 + (d.quality - 1) * 0.5))];
     }),
   ) as Record<DishItemId, number>),
+  // 調合した薬は★が1つ増えるごとに半分ずつ高く売れる（★1は店の薬と同じ値段）
+  ...(Object.fromEntries(
+    POTION_HIGH_ITEM_IDS.map((id) => {
+      const p = parsePotionItem(id)!;
+      return [id, Math.round(BASE_SELL_PRICES[p.potion] * (1 + (p.quality - 1) * 0.5))];
+    }),
+  ) as Record<PotionItemId, number>),
 };
 
 export type ShopId = "market" | "rest" | "tackle" | "herbalist";
