@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { PLAYER_HEIGHT, PLAYER_WALK_SPEED, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type JobId, type SkillId, type WorldStateView, isDashing, isMeleeJob } from "@mmorpg/shared";
+import { PLAYER_HEIGHT, PLAYER_WALK_SPEED, RAPID_INTERVAL, RAPID_SHOTS, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type JobId, type SkillId, type WorldStateView, isDashing, isMeleeJob } from "@mmorpg/shared";
 import { SwingEffect } from "./attackFx";
 import { MeleeEffects } from "./meleeFx";
 import { SkillEffects } from "./skillFx";
@@ -119,6 +119,7 @@ export class RemotePlayers {
         remote.avatar.anim.playAttack(a.job);
         if (isMeleeJob(a.job)) remote.meleeFx.attack(a.job, foot.x, foot.y, foot.z, a.facing);
         else if (a.job === "mage") this.magic.fire("bolt", foot.x, foot.z, a.facing);
+        else if (a.job === "hunter") this.magic.fire("arrow", foot.x, foot.z, a.facing);
         else remote.swing.play(foot.x, foot.y, foot.z, a.facing);
       }
       if (a.skillCount !== remote.shownSkillCount) {
@@ -126,7 +127,10 @@ export class RemotePlayers {
         mesh.rotation.y = a.facing;
         remote.avatar.anim.playSkill(a.job, a.lastSkill);
         if (isMeleeJob(a.job)) remote.meleeFx.skill(a.job, a.lastSkill, foot.x, foot.y, foot.z, a.facing);
-        else if (a.job !== "mage") remote.skillFx.play(a.lastSkill, foot.x, foot.y, foot.z, a.facing);
+        else if (a.job === "hunter") {
+          if (a.lastSkill === 1) this.magic.fireVolley("rapid", foot.x, foot.z, a.facing, RAPID_SHOTS, RAPID_INTERVAL);
+          else this.magic.fire("backstep", foot.x, foot.z, a.facing);
+        } else if (a.job !== "mage") remote.skillFx.play(a.lastSkill, foot.x, foot.y, foot.z, a.facing);
         else if (a.lastSkill === 1) this.magic.fire("fireball", foot.x, foot.z, a.facing);
         else this.magic.blink(remote.last.x, remote.last.z, a.x, a.z);
       }

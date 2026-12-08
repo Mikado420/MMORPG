@@ -35,6 +35,8 @@ export class MagicFx {
   private shots: Flying[] = [];
   private flashes: Flash[] = [];
   private mats = new Map<string, StandardMaterial>();
+  /** あとで撃つ矢（速射の2本目以降） */
+  private queued: { wait: number; kind: ShotKind; x: number; z: number; facing: number }[] = [];
   /** 入れない場所の判定（server と同じ式） */
   private walkable = (x: number, z: number): boolean => this.ground.walkable(x, z);
 
@@ -51,9 +53,19 @@ export class MagicFx {
     const mesh = CreateSphere(`magic-${kind}`, { diameter: look.size, segments: 8 }, this.scene);
     mesh.material = this.glow(look.color);
     mesh.isPickable = false;
+    if ("stretch" in look) {
+      mesh.scaling.z = look.stretch;
+      mesh.rotation.y = facing;
+    }
     const state = launchShot(x, z, facing, SHOT_DEFS[kind].range);
     this.place(mesh, state.x, state.z, look.height);
     this.shots.push({ kind, state, mesh });
+  }
+
+  /** 同じ向きに count 本を interval 秒おきに撃つ（1本目はすぐ。速射） */
+  fireVolley(kind: ShotKind, x: number, z: number, facing: number, count: number, interval: number): void {
+    this.fire(kind, x, z, facing);
+    for (let i = 1; i < count; i++) this.queued.push({ wait: interval * i, kind, x, z, facing });
   }
 
   /** 瞬間移動：行く前の場所と、着いた場所に光の柱を立てる */
@@ -69,6 +81,15 @@ export class MagicFx {
   }
 
   update(dt: number): void {
+    if (this.queued.length > 0) {
+      const waiting = [];
+      for (const q of this.queued) {
+        q.wait -= dt;
+        if (q.wait <= 0) this.fire(q.kind, q.x, q.z, q.facing);
+        else waiting.push(q);
+      }
+      this.queued = waiting;
+    }
     if (this.shots.length > 0) {
       const targets = [...this.targets()];
       const rest: Flying[] = [];
@@ -110,6 +131,7 @@ export class MagicFx {
     }
     this.shots = [];
     this.flashes = [];
+    this.queued = [];
   }
 
   /** 当たった・飛びきった場所の光。火球は爆発の半径まで広がる */

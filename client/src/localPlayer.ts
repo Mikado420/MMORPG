@@ -14,6 +14,8 @@ import {
   moveDirection,
   stepMovement,
   isMeleeJob,
+  RAPID_INTERVAL,
+  RAPID_SHOTS,
   tryStartJobAttack,
   tryStartJobSkill,
   type CombatTarget,
@@ -186,6 +188,7 @@ export class LocalPlayer {
     this.avatar.anim.playAttack(this.job);
     if (isMeleeJob(this.job)) this.meleeFx.attack(this.job, x, this.terrain.standHeight(x, z), z, facing);
     else if (this.job === "mage") this.magic.fire("bolt", x, z, facing);
+    else if (this.job === "hunter") this.magic.fire("arrow", x, z, facing);
     else this.swing.play(x, this.terrain.standHeight(x, z), z, facing);
   }
 
@@ -197,6 +200,13 @@ export class LocalPlayer {
       this.meleeFx.skill(this.job, skill, x, this.terrain.standHeight(x, z), z, facing);
       // 跳躍斬り・回り込みは、補間でゆっくり動かさず、すぐ着いたことにする
       if (skill === 2) {
+        this.prev.x = x;
+        this.prev.z = z;
+      }
+    } else if (this.job === "hunter") {
+      if (skill === 1) this.magic.fireVolley("rapid", x, z, facing, RAPID_SHOTS, RAPID_INTERVAL);
+      else {
+        this.magic.fire("backstep", x, z, facing);
         this.prev.x = x;
         this.prev.z = z;
       }

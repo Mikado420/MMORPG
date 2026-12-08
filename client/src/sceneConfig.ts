@@ -130,6 +130,10 @@ export const COMBAT_UI = {
 export const MAGIC_FX = {
   bolt: { color: "#9FE8FF", size: 0.36, height: 1.1 },
   fireball: { color: "#FF8A2A", size: 0.8, height: 1.1, glow: "#FFD27A" },
+  /** 矢（細長く見せる。stretch は進む向きの長さの倍率） */
+  arrow: { color: "#F2E2B0", size: 0.16, height: 1.2, stretch: 7 },
+  rapid: { color: "#F2E2B0", size: 0.16, height: 1.2, stretch: 7 },
+  backstep: { color: "#BFE8A0", size: 0.18, height: 1.2, stretch: 7 },
   /** 弾が当たった・飛びきったときの光が出ている時間（秒） */
   burstSec: 0.35,
   /** 瞬間移動の光の柱が出ている時間（秒）・太さ・高さ（m） */
