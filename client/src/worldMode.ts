@@ -35,6 +35,8 @@ import { moveToRoom } from "./net/roomUrl";
 import { PoiMeshes } from "./poi/poiMeshes";
 import { PoiUi } from "./poi/poiUi";
 import { ShopUi } from "./poi/shopUi";
+import { ShardView } from "./shards/shardView";
+import { receptionLines } from "./shards/receptionLines";
 import { createSteleMeshes } from "./steleMesh";
 import { SteleUi } from "./steleUi";
 import { loadHeightmap } from "./terrain/heightmap";
@@ -103,6 +105,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const steles = new SteleUi();
   const shop = new ShopUi();
   const poiUi = new PoiUi(new PoiMeshes(scene, terrain), shop);
+  const shards = new ShardView(scene, terrain);
   npcs.onShop = (id) => shop.open(id);
   const gate = new GatePrompt("ゴブリンの洞窟に入る", "洞窟に入る");
   // 古樹の根元の、根の迷宮の入口
@@ -117,9 +120,11 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const altarGate = new GatePrompt("守護獣の祭壇に触れる", "祭壇に触れる");
   // 王都の港の船頭：守護獣を倒した記録があると、第2大陸への航路の話をする
   let bosses: readonly DungeonId[] = [];
-  npcs.linesFor = (def) => (def.id === HARBOR_BOATMAN_ID ? harborLines(bosses.includes("d4")) : def.lines);
+  npcs.linesFor = (def) =>
+    def.id === HARBOR_BOATMAN_ID ? harborLines(bosses.includes("d4")) : def.role === "receptionist" ? receptionLines(def.lines, shards.collected.size, shards.rewards) : def.lines;
   npcs.onTalkTo = (role) => {
     if (role === "boatman") ferryOffered = true;
+    if (role === "receptionist") shards.claim();
   };
   let online = false;
 
@@ -141,6 +146,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       occluders.update(player.x, player.y, player.z, camera.x, camera.y, camera.z);
       steles.update(player.x, player.z);
       poiUi.update(player.x, player.z);
+      shards.update(dt, player.x, player.z, online);
       shop.update(player.x, player.z);
       const near = Math.hypot(player.x - CAVE_ENTRANCE_X, player.z - CAVE_ENTRANCE_Z) <= CAVE_ENTER_RANGE;
       gate.update(online && near);
@@ -194,7 +200,15 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       poiUi.onFinish = () => net.poiFinish();
       net.onPoiStarted = (m) => poiUi.showStarted(m);
       net.onPoiResult = (m) => poiUi.showResult(m);
-      net.onPoiState = (m) => poiUi.setState(m);
+      net.onPoiState = (m) => {
+        poiUi.setState(m);
+        shards.setState(m);
+      };
+      shards.notify = (text, big) => notices.show(text, big);
+      shards.onPick = (id) => net.shardPick(id);
+      shards.claim = () => net.shardClaim();
+      net.onShardResult = (m) => shards.showResult(m);
+      net.onShardClaimResult = (m) => shards.showClaim(m);
       shop.onBuy = (item, count) => net.shopBuy(item, count);
       shop.onSell = (item, count) => net.shopSell(item, count);
       net.onShopResult = (m) => shop.showResult(m);
@@ -237,6 +251,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     onStatus(status) {
       online = status === "online";
       poiUi.setOnline(online);
+      if (!online) shards.reset();
       if (status === "moving") return;
       for (const g of [gate, ferryGate, rootGate, altarGate]) g.setBusy(false);
       if (!online) {
