@@ -41,6 +41,7 @@ import { loadHeightmap } from "./terrain/heightmap";
 import { Terrain } from "./terrain/terrain";
 import { createTown } from "./town/buildingMesh";
 import { createHarbor } from "./town/harbor";
+import { createCityLights } from "./town/cityLights";
 import { createHouses } from "./town/houseMeshes";
 import { createCapitalDecor } from "./decor/capitalDecorMesh";
 import { NpcView } from "./town/npcView";
@@ -95,6 +96,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   createHarbor(scene, terrain);
   const dayBadge = new DayBadge();
   const townNight = createTownLights(scene, terrain, decorQuality());
+  const cityNight = createCityLights(scene, terrain, graphicsLevel());
   const npcs = new NpcView(scene, terrain, labels, decorQuality());
   const steles = new SteleUi();
   const shop = new ShopUi();
@@ -149,6 +151,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       ambience.night = night;
       landmarkNight(night);
       townNight(night);
+      cityNight(night, dt);
       ambience.update(dt, player.x, player.z);
       lighting.update(dt, player.x, terrain.standHeight(player.x, player.z), player.z, ambience);
       lake.mist.update(dt, ambience.lake, player.x, player.z);
