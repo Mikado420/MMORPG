@@ -1,8 +1,9 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { PLAYER_HEIGHT, PLAYER_WALK_SPEED, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type JobId, type SkillId, type WorldStateView, isDashing } from "@mmorpg/shared";
+import { PLAYER_HEIGHT, PLAYER_WALK_SPEED, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type JobId, type SkillId, type WorldStateView, isDashing, isMeleeJob } from "@mmorpg/shared";
 import { SwingEffect } from "./attackFx";
+import { MeleeEffects } from "./meleeFx";
 import { SkillEffects } from "./skillFx";
 import type { Ground } from "./ground";
 import type { MagicFx } from "./magicFx";
@@ -37,6 +38,7 @@ interface Remote {
   job: JobId;
   swing: SwingEffect;
   skillFx: SkillEffects;
+  meleeFx: MeleeEffects;
   /** スキルの動きを見せ終わった回数 */
   shownSkillCount: number;
   /** 攻撃の動きを見せ終わった回数 */
@@ -82,6 +84,7 @@ export class RemotePlayers {
         remote.mesh.dispose();
         remote.swing.dispose();
         remote.skillFx.dispose();
+        remote.meleeFx.dispose();
         this.remotes.delete(id);
       }
     }
@@ -114,19 +117,22 @@ export class RemotePlayers {
         remote.shownAttackCount = a.attackCount;
         mesh.rotation.y = a.facing;
         remote.avatar.anim.playAttack(a.job);
-        if (a.job === "mage") this.magic.fire("bolt", foot.x, foot.z, a.facing);
+        if (isMeleeJob(a.job)) remote.meleeFx.attack(a.job, foot.x, foot.y, foot.z, a.facing);
+        else if (a.job === "mage") this.magic.fire("bolt", foot.x, foot.z, a.facing);
         else remote.swing.play(foot.x, foot.y, foot.z, a.facing);
       }
       if (a.skillCount !== remote.shownSkillCount) {
         remote.shownSkillCount = a.skillCount;
         mesh.rotation.y = a.facing;
         remote.avatar.anim.playSkill(a.job, a.lastSkill);
-        if (a.job !== "mage") remote.skillFx.play(a.lastSkill, foot.x, foot.y, foot.z, a.facing);
+        if (isMeleeJob(a.job)) remote.meleeFx.skill(a.job, a.lastSkill, foot.x, foot.y, foot.z, a.facing);
+        else if (a.job !== "mage") remote.skillFx.play(a.lastSkill, foot.x, foot.y, foot.z, a.facing);
         else if (a.lastSkill === 1) this.magic.fire("fireball", foot.x, foot.z, a.facing);
         else this.magic.blink(remote.last.x, remote.last.z, a.x, a.z);
       }
       remote.swing.update(dt);
       remote.skillFx.update(dt);
+      remote.meleeFx.update(dt);
     }
   }
 
@@ -144,6 +150,7 @@ export class RemotePlayers {
       remote.mesh.dispose();
       remote.swing.dispose();
       remote.skillFx.dispose();
+      remote.meleeFx.dispose();
     }
     this.remotes.clear();
   }
@@ -154,7 +161,8 @@ export class RemotePlayers {
     this.place(mesh, snap.x, snap.z, snap.facing);
     const swing = new SwingEffect(this.scene, `remoteSwing-${id}`);
     const skillFx = new SkillEffects(this.scene, `remote-${id}`);
-    return { mesh, avatar, buf: [snap], last: snap, job: snap.job, swing, skillFx, shownSkillCount: snap.skillCount, shownAttackCount: snap.attackCount };
+    const meleeFx = new MeleeEffects(this.scene, `remote-${id}m`);
+    return { mesh, avatar, buf: [snap], last: snap, job: snap.job, swing, skillFx, meleeFx, shownSkillCount: snap.skillCount, shownAttackCount: snap.attackCount };
   }
 
   /** 位置と向きを決める。高さは地面に合わせる */

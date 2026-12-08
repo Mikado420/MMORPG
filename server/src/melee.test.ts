@@ -10,7 +10,6 @@ import {
   SIM_DT,
   THIEF_ATTACK_HITS,
   isWalkable,
-  migrateSave,
   newPlayerSave,
   type JobId,
 } from "@mmorpg/shared";
@@ -24,10 +23,10 @@ const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHT
 const TICK_MS = SIM_DT * 1000;
 
 function setup(job: JobId, dx: number, dz: number): { sim: WorldSim; step: (a?: boolean, s?: 1 | 2, mx?: number, mz?: number) => void } {
-  const save = newPlayerSave();
+  const save = newPlayerSave("テスト");
   save.job = job;
   const sim = new WorldSim(heights);
-  sim.addPlayer("a", { x: SCARECROW_X + dx, z: SCARECROW_Z + dz }, new PlayerProgress(migrateSave(save)));
+  sim.addPlayer("a", { x: SCARECROW_X + dx, z: SCARECROW_Z + dz }, new PlayerProgress(save));
   let seq = 0;
   const step = (attack = false, skill?: 1 | 2, mx = 0, mz = 0) => {
     sim.receiveInputs("a", [{ seq: ++seq, mx, mz, dodge: false, attack, skill, aim: true }]);

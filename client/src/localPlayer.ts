@@ -13,6 +13,7 @@ import {
   jobMaxMp,
   moveDirection,
   stepMovement,
+  isMeleeJob,
   tryStartJobAttack,
   tryStartJobSkill,
   type CombatTarget,
@@ -23,6 +24,7 @@ import {
 } from "@mmorpg/shared";
 import { isAutoAim } from "./settings";
 import { SwingEffect } from "./attackFx";
+import { MeleeEffects } from "./meleeFx";
 import { SkillEffects } from "./skillFx";
 import type { InputState } from "./input";
 import type { MagicFx } from "./magicFx";
@@ -50,6 +52,7 @@ export class LocalPlayer {
   private offsetZ = 0;
   private swing: SwingEffect;
   private skillFx: SkillEffects;
+  private meleeFx: MeleeEffects;
   private avatar: PlayerAvatar;
   /** 今の職業（サーバーから届いた値。つながっていないときは剣士）。攻撃・スキルの動きと見た目が変わる */
   job: JobId = "swordsman";
@@ -105,6 +108,7 @@ export class LocalPlayer {
     this.mesh = this.avatar.model.root;
     this.swing = new SwingEffect(scene, "selfSwing");
     this.skillFx = new SkillEffects(scene, "self");
+    this.meleeFx = new MeleeEffects(scene, "self");
   }
 
   /** 足元の位置（表示上） */
@@ -173,13 +177,15 @@ export class LocalPlayer {
     this.avatar.anim.update(dt, { speed: Math.min(moved, this.cur.speed), dashing: this.dashing, dodging: this.cur.dodgeTimeLeft > 0, down: this.hp <= 0 });
     this.swing.update(dt);
     this.skillFx.update(dt);
+    this.meleeFx.update(dt);
   }
 
   /** 通常攻撃の動きをすぐ見せる（剣士は斬撃、魔道士は魔力弾） */
   private showAttack(): void {
     const { x, z, facing } = this.cur;
     this.avatar.anim.playAttack(this.job);
-    if (this.job === "mage") this.magic.fire("bolt", x, z, facing);
+    if (isMeleeJob(this.job)) this.meleeFx.attack(this.job, x, this.terrain.standHeight(x, z), z, facing);
+    else if (this.job === "mage") this.magic.fire("bolt", x, z, facing);
     else this.swing.play(x, this.terrain.standHeight(x, z), z, facing);
   }
 
@@ -187,7 +193,14 @@ export class LocalPlayer {
   private showSkill(skill: 1 | 2, fromX: number, fromZ: number): void {
     const { x, z, facing } = this.cur;
     this.avatar.anim.playSkill(this.job, skill);
-    if (this.job !== "mage") this.skillFx.play(skill, x, this.terrain.standHeight(x, z), z, facing);
+    if (isMeleeJob(this.job)) {
+      this.meleeFx.skill(this.job, skill, x, this.terrain.standHeight(x, z), z, facing);
+      // 跳躍斬り・回り込みは、補間でゆっくり動かさず、すぐ着いたことにする
+      if (skill === 2) {
+        this.prev.x = x;
+        this.prev.z = z;
+      }
+    } else if (this.job !== "mage") this.skillFx.play(skill, x, this.terrain.standHeight(x, z), z, facing);
     else if (skill === 1) this.magic.fire("fireball", x, z, facing);
     else {
       this.magic.blink(fromX, fromZ, x, z);

@@ -145,6 +145,15 @@ export const SKILL_FX = {
   thrustColor: "#FFD27A",
 } as const;
 
+/** 剣闘士・盗賊の斬撃の色と、回り込みの輪の大きさ（m） */
+export const MELEE_FX = {
+  gladiator: "#FFB36B",
+  gladiatorLeap: "#FF8A4A",
+  thief: "#C9B6FF",
+  thiefFlank: "#8F7BFF",
+  flankRingRadius: 1.2,
+} as const;
+
 /** 敵の色 */
 export const ENEMY_LOOK = {
   slime: { body: "#6ED8A8", shine: "#F0FFF6", eye: "#1E2A24" },
