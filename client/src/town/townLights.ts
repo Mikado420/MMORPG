@@ -1,7 +1,7 @@
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { Scene } from "@babylonjs/core/scene";
-import { BUILDINGS, FOUNTAIN_RADIUS, PLAZA_X, PLAZA_Z, pickByQuality } from "@mmorpg/shared";
+import { BUILDINGS, FOUNTAIN_RADIUS, PLAZA_X, PLAZA_Z } from "@mmorpg/shared";
 import { NIGHT_LIGHTS as L } from "../daynight/dayConfig";
 import { NightGlow } from "../daynight/nightGlow";
 import type { Terrain } from "../terrain/terrain";
@@ -15,10 +15,10 @@ import { TOWN_COLORS as C } from "./townConfig";
 export function createTownLights(scene: Scene, terrain: Terrain, quality: number): (night: number) => void {
   const glow = new NightGlow(scene, "townLights");
   const halo = new NightGlow(scene, "townHalo", 0.35, true, false);
-  for (const b of pickByQuality(BUILDINGS, quality)) {
+  for (const b of BUILDINGS) {
     const x = PLAZA_X + b.dx;
     const z = PLAZA_Z + b.dz;
-    const rot = Math.atan2(PLAZA_X - x, PLAZA_Z - z);
+    const rot = b.yaw;
     const hw = b.w / 2;
     const hd = b.d / 2;
     const ground = Math.max(terrain.standHeight(x - hw, z - hd), terrain.standHeight(x + hw, z - hd), terrain.standHeight(x - hw, z + hd), terrain.standHeight(x + hw, z + hd));

@@ -31,6 +31,13 @@ useLocalWorker();
 const WATCH_X = 0;
 const WATCH_Z = -600;
 
+/** 王都の広場から、噴水の東・北の大通り・凱旋門の真ん中を通って北門の外へ出る（建物や門の柱には当たるため） */
+async function leaveCapital(c: TestClient): Promise<void> {
+  await c.walkTo(SPAWN_X + 9, SPAWN_Z + 6);
+  await c.walkTo(SPAWN_X + 2, SPAWN_Z + 90);
+  await c.walkTo(SPAWN_X, SPAWN_Z + 116);
+}
+
 describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
   it("2人が入ると、お互いの位置が見え、動きが相手に届き、抜けると消える", async () => {
     const a = await TestClient.connect();
@@ -113,12 +120,14 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     // （出現位置のゆらぎがあっても、送り続ける距離 VIEW_RADIUS_M + VIEW_HYSTERESIS_M より確実に遠くなる所まで行く）
     const farZ = SCARECROW_Z + 10;
     expect(Math.hypot(SCARECROW_X + 2 - SPAWN_X, farZ - SPAWN_Z)).toBeGreaterThan(VIEW_RADIUS_M + VIEW_HYSTERESIS_M + SPAWN_RADIUS);
+    await leaveCapital(b);
     await b.walkTo(SCARECROW_X + 2, farZ);
     await waitFor(() => b.scarecrowHp === SCARECROW_MAX_HP && b.see(a.id) === undefined);
     await waitFor(() => a.see(b.id) === undefined);
     expect(a.scarecrowHp).toBeUndefined();
 
     // A も近づく（南）と、A にもかかしと B が見えるようになる。B はかかしのすぐ東へ戻る
+    await leaveCapital(a);
     await a.walkTo(SCARECROW_X, SCARECROW_Z - 2);
     await b.walkTo(SCARECROW_X + 2, SCARECROW_Z);
     await waitFor(() => a.scarecrowHp === SCARECROW_MAX_HP && a.see(b.id) !== undefined && b.see(a.id) !== undefined);
@@ -156,6 +165,7 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     expect(a.inventory).toEqual([]);
 
     // 2人とも、かかしの先の草原（スライムと角兎が見える所）へ歩く
+    await Promise.all([leaveCapital(a), leaveCapital(b)]);
     await Promise.all([a.walkTo(SCARECROW_X, SCARECROW_Z - 2), b.walkTo(SCARECROW_X + 2, SCARECROW_Z)]);
     await Promise.all([a.walkTo(WATCH_X, WATCH_Z), b.walkTo(WATCH_X + 2, WATCH_Z)]);
 

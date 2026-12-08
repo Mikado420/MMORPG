@@ -206,7 +206,8 @@ export class WorldSim extends RoomSim {
   private nearNpc(role: NpcRole, x: number, z: number): boolean {
     const npc = NPCS.find((n) => n.role === role);
     if (!npc) return false;
-    return Math.hypot(PLAZA_X + npc.dx - x, PLAZA_Z + npc.dz - z) <= NPC_CONFIG.talkRange + ENHANCE_RANGE_SLACK;
+    const s = npcSpot(npc);
+    return Math.hypot(s.x - x, s.z - z) <= NPC_CONFIG.talkRange + ENHANCE_RANGE_SLACK;
   }
 
   /**

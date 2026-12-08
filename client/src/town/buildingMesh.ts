@@ -1,6 +1,6 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { BUILDINGS, STELE_X, STELE_Z, FOUNTAIN_RADIUS, PLAZA_X, PLAZA_Z, pickByQuality, type BuildingDef, type BuildingKind } from "@mmorpg/shared";
+import { BUILDINGS, STELE_X, STELE_Z, FOUNTAIN_RADIUS, PLAZA_X, PLAZA_Z, type BuildingDef, type BuildingKind } from "@mmorpg/shared";
 import type { Terrain } from "../terrain/terrain";
 import { Parts, pick } from "./parts";
 import { TOWN_COLORS as C } from "./townConfig";
@@ -74,13 +74,6 @@ const SHAPES: Record<BuildingKind, Shape> = {
     for (let i = 0; i < 4; i++) p.sphere(pick(C.goods, v + i), 0.6, -1.8 + i * 1.2, 1.35, 0);
     p.box(C.crate, 1, 1, 1, b.w / 2 + 0.8, 0.5, 1);
   },
-  // 民家：小さな家。壁と屋根の色は番号で変える
-  house: (p, b, v) => {
-    p.box(pick(C.houseWalls, v), b.w, b.h, b.d, 0, b.h / 2, 0);
-    p.roof(pick(C.houseRoofs, v), b.w, b.d, 3.2, b.h);
-    door(p, C.door, 1.6, 2.8, b.d / 2);
-    p.box(C.window, 1.3, 1.2, 0.3, 2.3, 2.8, b.d / 2 + 0.05);
-  },
 };
 
 /** 建物の名前を頭の上に出すための情報 */
@@ -111,19 +104,19 @@ function createFountain(scene: Scene, terrain: Terrain): void {
   }
 }
 
-/** 王都の広場（噴水）と建物を置く。建物の名前の情報を返す。quality で民家や屋台を減らす */
-export function createTown(scene: Scene, terrain: Terrain, quality: number): TownLabel[] {
+/** 王都の広場（噴水）と名前のある建物・露店を置く。建物の名前の情報を返す（当たり判定があるので、画質では減らさない） */
+export function createTown(scene: Scene, terrain: Terrain): TownLabel[] {
   createFountain(scene, terrain);
   const labels: TownLabel[] = [];
   const meshes: Mesh[] = [];
-  pickByQuality(BUILDINGS, quality).forEach((b, i) => {
+  BUILDINGS.forEach((b, i) => {
     const x = PLAZA_X + b.dx;
     const z = PLAZA_Z + b.dz;
     const p = new Parts(scene);
     SHAPES[b.kind](p, b, i);
     const mesh = p.build(`bld-${b.id}`);
-    // 正面（+z）を広場の中心へ向ける。地面は4隅の最も高い所に合わせる
-    mesh.rotation.y = Math.atan2(PLAZA_X - x, PLAZA_Z - z);
+    // 正面（+z）を決めた向きへ。地面は4隅の最も高い所に合わせる
+    mesh.rotation.y = b.yaw;
     const hw = b.w / 2;
     const hd = b.d / 2;
     const ground = Math.max(terrain.standHeight(x - hw, z - hd), terrain.standHeight(x + hw, z - hd), terrain.standHeight(x - hw, z + hd), terrain.standHeight(x + hw, z + hd));

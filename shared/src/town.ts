@@ -1,8 +1,9 @@
 import { SPAWN_X, SPAWN_Z } from "./constants.js";
 import { harborLines } from "./guardian.js";
 
-// 王都の広場・建物・NPC のデータ（B3）。位置は広場の中心からの差（m）で書く。
-// 建物と NPC は見た目だけで、当たり判定はない。NPC の文章もここにまとめる。
+// 王都の広場・名前のある建物・NPC のデータ。位置は広場の中心からの差（m）で書く。
+// 建物の配置は capitalLayout.ts の街の作りに合わせる。建物・露店・城壁の当たり判定は capitalCollision.ts。
+// NPC の文章もここにまとめる。
 
 /** 広場の中心（噴水の位置）。出現位置・転移の石碑のすぐ北 */
 export const PLAZA_X = SPAWN_X;
@@ -11,12 +12,12 @@ export const PLAZA_Z = SPAWN_Z + 18;
 export const FOUNTAIN_RADIUS = 4.5;
 
 /** 建物の種類（形・色で見分ける） */
-export type BuildingKind = "guild" | "smithy" | "kitchen" | "alchemy" | "market" | "temple" | "house";
+export type BuildingKind = "guild" | "smithy" | "kitchen" | "alchemy" | "market" | "temple";
 
 export interface BuildingDef {
   id: string;
   kind: BuildingKind;
-  /** 建物の名前（近づくと頭の上に出す。民家は出さない） */
+  /** 建物の名前（近づくと頭の上に出す。露店は最初の1軒だけ出す） */
   name: string;
   /** 広場の中心からの位置（m） */
   dx: number;
@@ -25,34 +26,39 @@ export interface BuildingDef {
   w: number;
   d: number;
   h: number;
-  /** 設定で減らすとき、小さい番号ほど残す（0 は必ず置く） */
-  priority: number;
+  /** 正面の向き（ラジアン。0 が北、π/2 が東） */
+  yaw: number;
 }
 
+const NORTH = 0;
+const EAST = Math.PI / 2;
+const SOUTH = Math.PI;
+const WEST = -Math.PI / 2;
+/** 王都の中心からの差（capitalLayout.ts の書き方）を、広場の中心からの差に直す */
+const PZ = PLAZA_Z - SPAWN_Z;
+
+/** 市場の露店（北の列は南向き、南の列は北向きに5軒ずつ） */
+const STALLS: BuildingDef[] = [-112, -100, -88, -76, -64].flatMap((x, i) => [
+  { id: `stall${i * 2 + 1}`, kind: "market" as const, name: i === 4 ? "市場" : "", dx: x, dz: 20 - PZ, w: 6, d: 4, h: 3, yaw: SOUTH },
+  { id: `stall${i * 2 + 2}`, kind: "market" as const, name: "", dx: x, dz: -6 - PZ, w: 6, d: 4, h: 3, yaw: NORTH },
+]);
+
 export const BUILDINGS: readonly BuildingDef[] = [
-  { id: "guild", kind: "guild", name: "冒険者ギルド", dx: -46, dz: 14, w: 16, d: 12, h: 8, priority: 0 },
-  { id: "smithy", kind: "smithy", name: "鍛冶場", dx: 46, dz: 14, w: 14, d: 11, h: 6, priority: 0 },
-  { id: "kitchen", kind: "kitchen", name: "調理場", dx: -34, dz: 42, w: 11, d: 9, h: 5.5, priority: 0 },
-  { id: "alchemy", kind: "alchemy", name: "調合室", dx: 34, dz: 42, w: 11, d: 9, h: 6, priority: 0 },
-  { id: "temple", kind: "temple", name: "転職所", dx: 44, dz: -26, w: 12, d: 12, h: 8, priority: 0 },
-  { id: "stall1", kind: "market", name: "市場", dx: -26, dz: -24, w: 6, d: 4, h: 3, priority: 0 },
-  { id: "stall2", kind: "market", name: "", dx: -15, dz: -32, w: 6, d: 4, h: 3, priority: 1 },
-  { id: "stall3", kind: "market", name: "", dx: 15, dz: -32, w: 6, d: 4, h: 3, priority: 1 },
-  { id: "stall4", kind: "market", name: "", dx: 26, dz: -24, w: 6, d: 4, h: 3, priority: 2 },
-  { id: "house1", kind: "house", name: "", dx: -62, dz: -6, w: 8, d: 7, h: 4.5, priority: 1 },
-  { id: "house2", kind: "house", name: "", dx: 62, dz: -4, w: 8, d: 7, h: 4.5, priority: 2 },
-  { id: "house3", kind: "house", name: "", dx: -58, dz: 38, w: 8, d: 7, h: 4.5, priority: 2 },
-  { id: "house4", kind: "house", name: "", dx: 58, dz: 40, w: 8, d: 7, h: 4.5, priority: 3 },
-  { id: "house5", kind: "house", name: "", dx: -20, dz: 62, w: 8, d: 7, h: 4.5, priority: 3 },
-  { id: "house6", kind: "house", name: "", dx: 22, dz: 64, w: 8, d: 7, h: 4.5, priority: 3 },
-  { id: "house7", kind: "house", name: "", dx: -66, dz: 16, w: 8, d: 7, h: 4.5, priority: 4 },
-  { id: "house8", kind: "house", name: "", dx: -44, dz: -30, w: 8, d: 7, h: 4.5, priority: 4 },
+  // 広場に面した冒険者ギルド（西）と転職所の神殿（東）
+  { id: "guild", kind: "guild", name: "冒険者ギルド", dx: -42, dz: 24 - PZ, w: 18, d: 14, h: 12, yaw: EAST },
+  { id: "temple", kind: "temple", name: "転職所", dx: 42, dz: 24 - PZ, w: 16, d: 16, h: 11, yaw: WEST },
+  // 東の職人街
+  { id: "smithy", kind: "smithy", name: "鍛冶場", dx: 70, dz: 24 - PZ, w: 15, d: 11, h: 7, yaw: SOUTH },
+  { id: "kitchen", kind: "kitchen", name: "調理場", dx: 98, dz: 24 - PZ, w: 12, d: 10, h: 6.5, yaw: SOUTH },
+  { id: "alchemy", kind: "alchemy", name: "調合室", dx: 84, dz: -8 - PZ, w: 12, d: 10, h: 7, yaw: NORTH },
+  // 西の市場
+  ...STALLS,
 ];
 
-/** 王都の港の船頭の id と、立つ場所（王都の南の砂浜。桟橋の陸の端） */
+/** 王都の港の船頭の id と、立つ場所（城の丘の崖の下の浜。港への坂道の下の端で、桟橋の陸の端） */
 export const HARBOR_BOATMAN_ID = "harbor_boatman";
-export const HARBOR_X = SPAWN_X + 4;
-export const HARBOR_Z = SPAWN_Z - 136;
+export const HARBOR_X = SPAWN_X + 140;
+export const HARBOR_Z = SPAWN_Z - 133;
 
 /**
  * NPC の役割（見た目の違いに使う）。fisher は湖畔の村の釣り具の店、boatman は桟橋の船頭、
@@ -73,33 +79,35 @@ export interface NpcDef {
   wander: number;
   /** 設定で減らすとき、小さい番号ほど残す（0 は必ず置く） */
   priority: number;
+  /** 立っているときの向き（ラジアン。0 が北）。なければ広場・村の中心を向く */
+  yaw?: number;
   /** 話しかけたときの言葉（順番に出る） */
   lines: readonly string[];
 }
 
 export const NPCS: readonly NpcDef[] = [
   {
-    id: "receptionist", name: "ギルドの受付 ミーナ", role: "receptionist", dx: -38, dz: 6, wander: 0, priority: 0,
+    id: "receptionist", name: "ギルドの受付 ミーナ", role: "receptionist", dx: -31, dz: 24 - PZ, wander: 0, priority: 0,
     lines: ["冒険者ギルドへようこそ！ご用があれば、いつでもお声がけくださいね。", "草原の外れに、スライムや角兎がたくさん出ています。まずは腕試しをどうぞ。"],
   },
   {
-    id: "smith", name: "鍛冶屋の親方 ガルド", role: "smith", dx: 38, dz: 6, wander: 0, priority: 0,
+    id: "smith", name: "鍛冶屋の親方 ガルド", role: "smith", dx: 70, dz: 14 - PZ, wander: 0, priority: 0, yaw: SOUTH,
     lines: ["おう、新入りか。武器も防具も、ここで鍛えてやるぜ。", "いい鉄は、いい素材から生まれる。魔物の落とし物を集めてきな。"],
   },
   {
-    id: "cook", name: "調理場の料理人 ベル", role: "cook", dx: -34, dz: 34, wander: 0, priority: 0,
+    id: "cook", name: "調理場の料理人 ベル", role: "cook", dx: 98, dz: 14 - PZ, wander: 0, priority: 0, yaw: SOUTH,
     lines: ["いらっしゃい！ここは王都の調理場よ。素材を持ってきたら、おいしく仕上げてあげる。", "食べると少しのあいだ強くなれるのよ。火加減がコツね。"],
   },
   {
-    id: "alchemist", name: "調合室の調合師 ミルラ", role: "alchemist", dx: 34, dz: 34, wander: 0, priority: 0,
+    id: "alchemist", name: "調合室の調合師 ミルラ", role: "alchemist", dx: 84, dz: 2 - PZ, wander: 0, priority: 0, yaw: NORTH,
     lines: ["ようこそ、王都の調合室へ。薬草を持ってきたら、薬に仕上げてあげるわ。", "色をよく見て、ちょうどいい瞬間に止めるのがコツよ。腕が上がるほど、よく効く薬になるの。"],
   },
   {
-    id: "priest", name: "転職所の神官 セラ", role: "priest", dx: 36, dz: -20, wander: 0, priority: 0,
+    id: "priest", name: "転職所の神官 セラ", role: "priest", dx: 31, dz: 24 - PZ, wander: 0, priority: 0,
     lines: ["迷える旅人よ。いつか、別の道を選ぶ日が来るでしょう。", "剣を極めるも、魔の道を歩むも、あなたの自由です。"],
   },
   {
-    id: "merchant", name: "市場の商人 ロッタ", role: "merchant", dx: -24, dz: -18, wander: 0, priority: 0,
+    id: "merchant", name: "市場の商人 ロッタ", role: "merchant", dx: -64, dz: 14 - PZ, wander: 0, priority: 0, yaw: SOUTH,
     lines: ["いらっしゃい！回復薬はいかが？", "魔物の落とし物や、採ってきた素材は、いい値で買い取るよ。"],
   },
   {
@@ -116,7 +124,7 @@ export const NPCS: readonly NpcDef[] = [
     lines: ["市場の果物は、朝がいちばん新鮮よ。", "転移の石碑に触れておくと、遠くの街からも戻ってこられるんですって。"],
   },
   {
-    id: "citizen3", name: "町の人 ヨハン", role: "citizen", dx: 4, dz: 34, wander: 18, priority: 2,
+    id: "citizen3", name: "町の人 ヨハン", role: "citizen", dx: 4, dz: 60 - PZ, wander: 8, priority: 2,
     lines: ["北の門を出て街道を進めば、陽だまりの草原だ。", "最近、街道の近くでも魔物を見かけるらしい。気をつけなよ。"],
   },
   {
@@ -124,7 +132,7 @@ export const NPCS: readonly NpcDef[] = [
     lines: ["ぼくも大きくなったら、冒険者になるんだ！", "鬼ごっこしてるの。つかまえてみる？"],
   },
   {
-    id: "citizen5", name: "町の人 マルタ", role: "citizen", dx: 24, dz: 26, wander: 12, priority: 4,
+    id: "citizen5", name: "町の人 マルタ", role: "citizen", dx: 44, dz: 6 - PZ, wander: 8, priority: 4,
     lines: ["調合室から、いい香りがしてくるでしょう？", "薬草は、森の村のほうがよく採れるって聞いたわ。"],
   },
 ];

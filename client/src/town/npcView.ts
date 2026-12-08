@@ -66,7 +66,7 @@ export class NpcView {
       const oz = def.origin?.z ?? PLAZA_Z;
       const model = createNpcModel(scene, def);
       // 広場・村の中心を向いて立つ（船頭は桟橋の先＝湖のほうを背に、陸を向く）
-      const yaw = Math.atan2(ox - x, oz - z);
+      const yaw = def.yaw ?? Math.atan2(ox - x, oz - z);
       const npc: Npc = { def, model, anim: new CharAnimator(model), homeX: x, homeZ: z, x, z, yaw, targetX: x, targetZ: z, pause: Math.random() * NPC_CONFIG.pauseMax, moving: false };
       model.root.position.set(x, terrain.standHeight(x, z) + model.halfHeight, z);
       model.root.rotation.y = npc.yaw;
@@ -203,12 +203,21 @@ export class NpcView {
     n.anim.update(dt, { speed: n.moving ? NPC_CONFIG.walkSpeed : 0, dashing: false, dodging: false, down: false });
   }
 
-  /** 家の近くのランダムな点へ向かう（広場の外へ出すぎない） */
+  /** 家の近くのランダムな点へ向かう（広場の外へ出すぎない）。建物の中や、途中で建物を通り抜ける点は選ばない */
   private pickTarget(n: Npc): void {
-    const r = n.def.wander * Math.sqrt(Math.random());
-    const t = Math.random() * Math.PI * 2;
-    n.targetX = n.homeX + Math.cos(t) * r;
-    n.targetZ = n.homeZ + Math.sin(t) * r;
+    for (let k = 0; k < 6; k++) {
+      const r = n.def.wander * Math.sqrt(Math.random());
+      const t = Math.random() * Math.PI * 2;
+      const x = n.homeX + Math.cos(t) * r;
+      const z = n.homeZ + Math.sin(t) * r;
+      const clear = [0.25, 0.5, 0.75, 1].every((f) => this.terrain.walkable(n.x + (x - n.x) * f, n.z + (z - n.z) * f));
+      if (!clear) continue;
+      n.targetX = x;
+      n.targetZ = z;
+      return;
+    }
+    n.targetX = n.x;
+    n.targetZ = n.z;
   }
 
   /** 頭の上の名前を出す（近い NPC と近い建物）。nameTags.begin() と end() のあいだで呼ぶ */

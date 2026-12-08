@@ -80,7 +80,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const ambience = new Ambience(scene, (x, z) => terrain.standHeight(x, z));
   const lighting = new WorldLighting(scene, graphicsLevel());
   const labels = [
-    ...createTown(scene, terrain, decorQuality()),
+    ...createTown(scene, terrain),
     ...hills.labels,
     ...lake.labels,
     ...forest.labels,
