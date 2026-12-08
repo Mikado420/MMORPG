@@ -42,6 +42,7 @@ import { Terrain } from "./terrain/terrain";
 import { createTown } from "./town/buildingMesh";
 import { createHarbor } from "./town/harbor";
 import { createCityLights } from "./town/cityLights";
+import { Townsfolk } from "./town/townsfolk";
 import { createHouses } from "./town/houseMeshes";
 import { createCapitalDecor } from "./decor/capitalDecorMesh";
 import { NpcView } from "./town/npcView";
@@ -96,6 +97,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   createHarbor(scene, terrain);
   const dayBadge = new DayBadge();
   const townNight = createTownLights(scene, terrain, decorQuality());
+  const folk = new Townsfolk(scene, terrain, graphicsLevel());
   const cityNight = createCityLights(scene, terrain, graphicsLevel());
   const npcs = new NpcView(scene, terrain, labels, decorQuality());
   const steles = new SteleUi();
@@ -135,6 +137,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     },
     update(dt, player, camera) {
       npcs.update(dt, player);
+      folk.update(dt, player.x, player.z);
       occluders.update(player.x, player.y, player.z, camera.x, camera.y, camera.z);
       steles.update(player.x, player.z);
       poiUi.update(player.x, player.z);
