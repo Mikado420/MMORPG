@@ -71,7 +71,14 @@ const SHAPES: Record<BuildingKind, Shape> = {
       p.box(i % 2 ? c : a, b.w / stripes + 0.02, 0.18, b.d + 1.4, -b.w / 2 + (i + 0.5) * (b.w / stripes), b.h + 0.4, 0.2);
     }
     p.box(C.counter, b.w - 1, 1.1, 1.4, 0, 0.55, 0);
-    for (let i = 0; i < 4; i++) p.sphere(pick(C.goods, v + i), 0.6, -1.8 + i * 1.2, 1.35, 0);
+    // 品物：果物の山・並べた魚・たたんだ布（露店ごとに順に変える）
+    const kind = v % 3;
+    for (let i = 0; i < 4; i++) {
+      const x = -1.8 + i * 1.2;
+      if (kind === 0) for (const [dx, dy] of [[-0.2, 0], [0.2, 0], [0, 0.3]] as const) p.sphere(pick(C.goods, v + i), 0.45, x + dx, 1.3 + dy, 0);
+      else if (kind === 1) p.sphere(C.fish, 0.42, x, 1.25, 0, 0.45).scaling.x = 2.3;
+      else for (let k = 0; k < 3; k++) p.box(pick(C.cloths, i + k), 0.95, 0.18, 0.8, x, 1.2 + k * 0.19, 0);
+    }
     p.box(C.crate, 1, 1, 1, b.w / 2 + 0.8, 0.5, 1);
   },
 };

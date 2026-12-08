@@ -31,6 +31,8 @@ export const TOWN_COLORS = {
   counter: "#B88A55",
   awnings: [["#D8403A", "#FFFFFF"], ["#2F6FC0", "#FFFFFF"], ["#3F9A4A", "#FFFFFF"], ["#E0A030", "#FFFFFF"]],
   goods: ["#E04A3A", "#F0C040", "#7AC24A", "#B060D8"],
+  fish: "#9FB6C8",
+  cloths: ["#C8413A", "#3F6FB8", "#E8C85A", "#5A9A5A", "#F2EEE4"],
   houseWalls: ["#EFE2C4", "#E6C9A4", "#D8DCE6", "#EAD8D0"],
   houseRoofs: ["#B5543E", "#4F7FB8", "#7A9A48", "#8A5A9A"],
 } as const;
