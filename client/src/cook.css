@@ -1,0 +1,155 @@
+/* 調理場の料理人の「作る」の画面（鍛冶の画面 craft.css と同じ見た目）と、火加減のミニゲーム、効き目の印 */
+#cook-box {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: min(480px, 60vw);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 8px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 10px;
+  background: rgba(50, 26, 14, 0.9);
+  color: #fff;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+#cook-box[hidden],
+#cook-game[hidden] {
+  display: none;
+}
+
+#cook-box button,
+#cook-game button {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(120, 70, 30, 0.9);
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+}
+
+#cook-box button:disabled {
+  opacity: 0.4;
+}
+
+#cook-game {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 14, 6, 0.8);
+  color: #fff;
+  font: bold 18px system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ck-row {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.ck-bar {
+  position: relative;
+  width: 44px;
+  height: 200px;
+  border: 3px solid #fff;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.ck-zone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(120, 230, 120, 0.45);
+  border-top: 2px solid #8f8;
+  border-bottom: 2px solid #8f8;
+}
+
+.ck-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30%;
+  background: linear-gradient(to top, #ff5a2a, #ffb02a);
+  opacity: 0.85;
+}
+
+#cook-game .ck-fire,
+#cook-game .ck-add {
+  width: 130px;
+  min-height: 200px;
+  font-size: 17px;
+  font-weight: bold;
+  border-width: 3px;
+  white-space: pre-line;
+}
+
+#cook-game .ck-fire.on {
+  background: #d4561e;
+}
+
+#cook-game .ck-add.cue {
+  background: #3a9a3a;
+  border-color: #ffe066;
+  animation: ck-pulse 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes ck-pulse {
+  to {
+    transform: scale(1.06);
+  }
+}
+
+#cook-game .cg-info {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  font-size: 16px;
+  color: #ffd9a0;
+}
+
+#cook-game .cg-label {
+  min-height: 1.6em;
+  margin-top: 10px;
+  text-align: center;
+  color: #ffe066;
+  font-size: 15px;
+}
+
+#cook-game .cg-cancel {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+}
+
+/* 効いている料理の印（昼夜の印のとなり） */
+#buff-badge {
+  position: fixed;
+  top: 8px;
+  left: calc(50% + 26px);
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 14px;
+  background: rgba(60, 36, 16, 0.85);
+  color: #ffe9b8;
+  font: bold 13px/28px system-ui, sans-serif;
+  pointer-events: none;
+  z-index: 5;
+  white-space: nowrap;
+}
+
+#buff-badge[hidden] {
+  display: none;
+}

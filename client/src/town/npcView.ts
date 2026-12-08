@@ -8,6 +8,7 @@ import type { TownLabel } from "./buildingMesh";
 import { CharAnimator } from "../character/charAnim";
 import type { CharModel } from "../character/charModel";
 import { createNpcModel } from "./npcMesh";
+import { CookUi } from "./cookUi";
 import { CraftUi } from "./craftUi";
 import { EnhanceUi } from "./enhanceUi";
 import { JobUi } from "./jobUi";
@@ -44,6 +45,8 @@ export class NpcView {
   readonly enhance = new EnhanceUi();
   /** 同じ親方の、装備を作る（鍛冶のミニゲーム）の画面。強化の画面と切り替える */
   readonly craft = new CraftUi();
+  /** 調理場の料理人に話しかけると開く、料理を作る画面 */
+  readonly cook = new CookUi();
   /** 市場の商人・釣り具屋・薬草屋に話しかけたとき呼ばれる（店の画面を開く） */
   onShop: (shop: ShopId) => void = () => {};
   /** 転職所の神官に話しかけると開く、転職の画面 */
@@ -115,6 +118,9 @@ export class NpcView {
       this.job.hide();
       this.craft.hide();
       this.enhance.show();
+    } else if (n.def.role === "cook") {
+      this.enhanceNpc = n;
+      this.cook.show();
     } else if (SHOP_OF[n.def.role]) {
       this.onShop(SHOP_OF[n.def.role]!);
     } else if (n.def.role === "priest") {
@@ -146,6 +152,7 @@ export class NpcView {
     if (e && (e.x - player.x) ** 2 + (e.z - player.z) ** 2 > NPC_CONFIG.closeRange ** 2) {
       this.enhance.hide();
       this.craft.hide();
+      this.cook.hide();
       this.job.hide();
       this.enhanceNpc = null;
     }

@@ -24,6 +24,7 @@ function palette(npc: NpcDef): { robe: string; trim: string; hair: string } {
     case "fisher": return { robe: "#3E6A7A", trim: "#E8D8A8", hair: "#3A2A20" };
     case "boatman": return { robe: "#5A4A3A", trim: "#C8B890", hair: "#8A8478" };
     case "herbalist": return { robe: "#4E7A3E", trim: "#E8E0B0", hair: "#B87A3A" };
+    case "cook": return { robe: "#F2EEE4", trim: "#C8452E", hair: "#4A2E1C" };
     case "alchemist": return { robe: "#5A3E6E", trim: "#D8C070", hair: "#C8C4CC" };
     default: return { robe: pick(CLOTHES, h), trim: "#F4F0E0", hair: pick(HAIR, h >> 3) };
   }
@@ -53,7 +54,12 @@ export function createNpcModel(scene: Scene, npc: NpcDef): CharModel {
 
 /** 役割ごとの道具や帽子 */
 function extras(p: Parts, npc: NpcDef, c: { robe: string; trim: string; hair: string }): void {
-  if (npc.role === "smith") {
+  if (npc.role === "cook") {
+    p.cyl("#FFFFFF", 0.3, 0.38, 0.5, 0, 1.98, 0, 10); // コック帽
+    p.box("#FFFFFF", 0.46, 0.6, 0.06, 0, 0.95, 0.16); // エプロン
+    p.cyl("#8A8E96", 0.2, 0.2, 0.1, 0.5, 0.95, 0.24, 10); // フライパン
+    p.box("#4A3A2A", 0.5, 0.06, 0.06, 0.78, 0.95, 0.24);
+  } else if (npc.role === "smith") {
     p.box("#3A2A22", 0.4, 0.7, 0.06, 0, 0.95, 0.16); // 前掛け
     p.box("#6B4426", 0.08, 0.9, 0.08, 0.5, 0.95, 0.2); // ハンマーの柄
     p.box("#3A3D44", 0.36, 0.2, 0.2, 0.5, 1.42, 0.2);

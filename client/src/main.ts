@@ -27,6 +27,7 @@ import { SkillButtons } from "./skillButtons";
 import { setupTouchControls } from "./touchControls";
 import { showTitleScreen } from "./titleScreen";
 import { createWorldMode } from "./worldMode";
+import { BuffBadge } from "./buffBadge";
 
 // 読み込み中の表示（index.html にある）。最初の1フレームを描いたら消す
 let loading: HTMLElement | null = document.getElementById("loading");
@@ -127,6 +128,7 @@ net.onInventory = (items, gold) => {
   if (lastGold !== null && gold > lastGold) notices.show(`+${gold - lastGold} G`);
   lastGold = gold;
 };
+const buffBadge = new BuffBadge();
 // 解毒薬は毒のときだけ使う
 inventory.onUse = (item) => {
   if (item === "antidote" && selfPoison <= 0) {
@@ -136,6 +138,7 @@ inventory.onUse = (item) => {
   net.useItem(item);
 };
 net.onEquipment = (view) => {
+  buffBadge.set(view.buff);
   inventory.equipment.set(view);
   mode.onEquipment(view);
 };

@@ -14,9 +14,12 @@ import {
   type CaveStatusMessage,
   type ChestMessage,
   type ClientMessage,
+  type CookResultMessage,
+  type CookStartedMessage,
   type CraftResultMessage,
   type CraftStartedMessage,
   type EnhanceResultMessage,
+  type DishId,
   type RecipeId,
   type EquipmentView,
   type EquipSlot,
@@ -69,6 +72,8 @@ export class Network {
   onEnhanceResult: (result: EnhanceResultMessage) => void = () => {};
   onCraftStarted: (result: CraftStartedMessage) => void = () => {};
   onCraftResult: (result: CraftResultMessage) => void = () => {};
+  onCookStarted: (result: CookStartedMessage) => void = () => {};
+  onCookResult: (result: CookResultMessage) => void = () => {};
   /** 触れた石碑の一覧と、石碑での移動の結果が届いたときに呼ばれる */
   onSteles: (msg: StelesMessage) => void = () => {};
   onWarpResult: (result: WarpResultMessage) => void = () => {};
@@ -147,6 +152,10 @@ export class Network {
         this.onCraftStarted(msg);
       } else if (msg.type === "craftResult") {
         this.onCraftResult(msg);
+      } else if (msg.type === "cookStarted") {
+        this.onCookStarted(msg);
+      } else if (msg.type === "cookResult") {
+        this.onCookResult(msg);
       } else if (msg.type === "steles") {
         this.onSteles(msg);
       } else if (msg.type === "warpResult") {
@@ -218,6 +227,15 @@ export class Network {
 
   craftFinish(scores: number[]): void {
     if (this.online) this.send({ type: "craftFinish", scores });
+  }
+
+  /** 料理を始める・ミニゲームの成績を送る。品質を決めるのは server */
+  cookStart(recipe: DishId, count: number): void {
+    if (this.online) this.send({ type: "cookStart", recipe, count });
+  }
+
+  cookFinish(scores: number[]): void {
+    if (this.online) this.send({ type: "cookFinish", scores });
   }
 
   /** 場所（採取・採掘・釣り・宝箱・女神像）を使う・採取や釣りを終える。何が手に入るかは server が決める */
