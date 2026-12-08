@@ -18,6 +18,16 @@ export class EquipmentList {
   onEquip: (index: number) => void = () => {};
   onUnequip: (slot: EquipSlot) => void = () => {};
 
+  private view: EquipmentView | null = null;
+  private level = 1;
+
+  /** 今の職業のレベル（戦うと変わるので、状態のメッセージの値を渡す）。変わったら、強さの表示を直す */
+  setLevel(level: number): void {
+    if (level === this.level) return;
+    this.level = level;
+    this.set(this.view);
+  }
+
   constructor() {
     this.el.className = "equip-list";
     this.set(null);
@@ -25,6 +35,7 @@ export class EquipmentList {
 
   /** server から装備が届いたら呼ぶ（null ならオフライン＝最初の装備のまま） */
   set(view: EquipmentView | null): void {
+    this.view = view;
     this.el.replaceChildren();
     if (!view) {
       this.el.hidden = true;
@@ -36,10 +47,10 @@ export class EquipmentList {
     title.textContent = "装備";
     this.el.appendChild(title);
 
-    const stats = withEquipBonus(jobStats(view.job), totalEquipBonus(view.equipment));
+    const stats = withEquipBonus(jobStats(view.job, this.level), totalEquipBonus(view.equipment));
     const sum = document.createElement("div");
     sum.className = "equip-stats";
-    sum.textContent = `${JOB_DEFS[view.job].name}　攻撃 ${stats.attack}　防御 ${stats.defense}`;
+    sum.textContent = `${JOB_DEFS[view.job].name} Lv ${this.level}　最大HP ${stats.maxHp}　攻撃 ${stats.attack}　防御 ${stats.defense}`;
     this.el.appendChild(sum);
 
     for (const slot of EQUIP_SLOTS) {

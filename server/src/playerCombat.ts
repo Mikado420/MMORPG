@@ -37,7 +37,7 @@ import type { Enemies, EnemySim } from "./enemies.js";
 import { actOf } from "./enemyAi.js";
 import { startFlee } from "./enemyNightAi.js";
 import { markCombat } from "./playerVitals.js";
-import type { PlayerSim } from "./playerSim.js";
+import { statsWithEquipment, type PlayerSim } from "./playerSim.js";
 
 /** 飛んでいる魔法の弾（魔道士が撃ったもの） */
 interface LiveShot {
@@ -300,6 +300,13 @@ export class PlayerCombat {
     this.enemies.provoke(enemy, id);
   }
 
+  /** レベルが上がったあとの強さに直す。増えた最大HPのぶんだけ、今のHPも増やす（倒れているときは増やさない） */
+  private refreshStats(sim: PlayerSim): void {
+    const oldMax = sim.stats.maxHp;
+    sim.stats = statsWithEquipment(sim.progress);
+    if (sim.hp > 0) sim.hp = Math.min(sim.stats.maxHp, sim.hp + Math.max(0, sim.stats.maxHp - oldMax));
+  }
+
   /**
    * プレイヤーの攻撃1回ぶんを敵に当てる。倒したら、アイテムを落とし、経験値を配る。
    * 弱点（遺跡の番人の背中）が出ているときに背中側から当てると、ダメージが増える
@@ -336,7 +343,9 @@ export class PlayerCombat {
     for (const pid of enemy.attackers) {
       const progress = this.players.get(pid)?.progress;
       if (!progress) continue;
-      progress.gainExp(exp);
+      const ups = progress.gainExp(exp);
+      const sim = this.players.get(pid);
+      if (ups > 0 && sim) this.refreshStats(sim);
       if (gold > 0) {
         progress.addGold(gold);
         this.onGold(pid);

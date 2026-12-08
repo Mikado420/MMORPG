@@ -2,6 +2,7 @@
 // 転職してよいか・装備の入れ替えを決めるのは server。client は表示にだけ使う
 
 import type { CombatStats } from "./combat.js";
+import { levelStatScale } from "./level.js";
 import {
   CLERIC_ATTACK,
   CLERIC_DEFENSE,
@@ -102,9 +103,11 @@ export const JOB_DEFS: Record<JobId, JobDef> = {
   },
 };
 
-/** その職業の、装備を着ける前の強さ（渡したものを書き換えないよう、写しを返す） */
-export function jobStats(job: JobId): CombatStats {
-  return { ...JOB_DEFS[job].stats };
+/** その職業の、装備を着ける前の強さ。レベルで最大HP・攻撃・防御が上がる（渡したものを書き換えないよう、写しを返す） */
+export function jobStats(job: JobId, level = 1): CombatStats {
+  const base = JOB_DEFS[job].stats;
+  const k = levelStatScale(level);
+  return { ...base, maxHp: Math.round(base.maxHp * k), attack: Math.round(base.attack * k), defense: Math.round(base.defense * k) };
 }
 
 /** その職業の、MP の最大値 */

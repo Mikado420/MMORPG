@@ -199,6 +199,7 @@ engine.runRenderLoop(() => {
   hud.showDeath(player.respawnLeft);
   hud.showMp(player.mp, player.maxMp);
   hud.showLevel(JOB_DEFS[player.job].name, player.level, player.exp);
+  inventory.equipment.setLevel(player.level);
   skillButtons.update(player.job, player.slashCooldownLeft, player.thrustCooldownLeft, player.mp);
   scene.render();
   // 描いたあとのカメラで、HP のバーとダメージの数字の位置を合わせる

@@ -59,7 +59,7 @@ export interface PlayerSim {
 
 /** 今の職業の強さに、装備が足す攻撃力・防御力と、効いている料理の効き目を足した強さ */
 export function statsWithEquipment(progress: PlayerProgress): CombatStats {
-  return withBuff(withEquipBonus(jobStats(progress.job), progress.equipBonus()), progress.currentBuff());
+  return withBuff(withEquipBonus(jobStats(progress.job, progress.level), progress.equipBonus()), progress.currentBuff());
 }
 
 /** (x, z) に立つプレイヤーを作る（職業は progress の今の職業）。progress は保存されていた記録（なければ、はじめての人） */

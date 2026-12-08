@@ -1,6 +1,6 @@
 // レベルと経験値の計算。経験値を与えるのは server
 
-import { LEVEL_EXP_BASE, LEVEL_EXP_GROWTH, MAX_LEVEL } from "./constants.js";
+import { LEVEL_EXP_BASE, LEVEL_EXP_GROWTH, LEVEL_STAT_GROWTH, MAX_LEVEL } from "./constants.js";
 
 /** そのレベルから次のレベルに上がるのに必要な経験値。最大レベルでは 0 */
 export function expToNext(level: number): number {
@@ -29,4 +29,10 @@ export function gainExp(state: LevelState, amount: number): number {
   }
   if (state.level >= MAX_LEVEL) state.exp = 0;
   return ups;
+}
+
+/** そのレベルの、基本の強さ（最大HP・攻撃・防御）にかける倍率。Lv1 が 1 倍 */
+export function levelStatScale(level: number): number {
+  const lv = Math.min(MAX_LEVEL, Math.max(1, Math.floor(level)));
+  return 1 + (LEVEL_STAT_GROWTH * (lv - 1)) / (MAX_LEVEL - 1);
 }

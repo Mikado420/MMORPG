@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MAX_LEVEL, expToNext, gainExp } from "./index.js";
+import { JOB_DEFS, JOB_IDS, MAX_LEVEL, expToNext, gainExp, jobStats, levelStatScale } from "./index.js";
+import { SANCTUARY_ENEMY_DEFS } from "./sanctuaryEnemies.js";
 
 describe("レベルと経験値", () => {
   it("必要な経験値は、レベルが上がるほど増える", () => {
@@ -21,5 +22,33 @@ describe("レベルと経験値", () => {
     expect(s.level).toBe(3);
     gainExp(s, 1e9);
     expect(s).toEqual({ level: MAX_LEVEL, exp: 0 });
+  });
+
+  it("最大レベルは35。Lv20 で止まっていた人も、経験値をためて Lv21 に上がれる", () => {
+    expect(MAX_LEVEL).toBe(35);
+    const s = { level: 20, exp: 0 };
+    expect(gainExp(s, expToNext(20))).toBe(1);
+    expect(s).toEqual({ level: 21, exp: 0 });
+  });
+
+  it("聖域の敵（Lv35）を数体倒せば、Lv34 から Lv35 に届く", () => {
+    const per = SANCTUARY_ENEMY_DEFS.moss_guardian.exp + SANCTUARY_ENEMY_DEFS.moss_guardian.expPerLevel * 34;
+    expect(expToNext(MAX_LEVEL - 1) / per).toBeLessThanOrEqual(6);
+  });
+});
+
+describe("レベルでの成長", () => {
+  it("Lv1 は 1 倍、最大レベルで約 1.5 倍。レベルが上がるほど強くなる", () => {
+    expect(levelStatScale(1)).toBe(1);
+    expect(levelStatScale(MAX_LEVEL)).toBeCloseTo(1.5, 5);
+    for (const job of JOB_IDS) {
+      const base = JOB_DEFS[job].stats;
+      expect(jobStats(job)).toEqual(base);
+      const top = jobStats(job, MAX_LEVEL);
+      expect(top.maxHp).toBe(Math.round(base.maxHp * 1.5));
+      expect(top.attack).toBeGreaterThanOrEqual(base.attack);
+      expect(jobStats(job, 20).maxHp).toBeGreaterThan(base.maxHp);
+      expect(jobStats(job, 20).maxHp).toBeLessThan(top.maxHp);
+    }
   });
 });

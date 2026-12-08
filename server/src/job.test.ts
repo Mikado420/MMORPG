@@ -122,7 +122,7 @@ describe("転職（WorldSim・server が決める）", () => {
     // 読み込んだ記録で入った部屋でも、魔道士の強さ
     const again = new WorldSim(heights, { spawns: [] });
     again.addPlayer("b", PRIEST_SPOT, loaded);
-    expect(again.stats("b")!.maxHp).toBe(MAGE_MAX_HP);
+    expect(again.stats("b")!.maxHp).toBe(jobStats("mage", loaded.level).maxHp);
     expect(again.snapshot()[0]).toMatchObject({ job: "mage", maxMp: MAGE_MAX_MP });
   });
 
