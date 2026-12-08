@@ -41,6 +41,7 @@ import { loadHeightmap } from "./terrain/heightmap";
 import { Terrain } from "./terrain/terrain";
 import { createTown } from "./town/buildingMesh";
 import { createHarbor } from "./town/harbor";
+import { createHouses } from "./town/houseMeshes";
 import { NpcView } from "./town/npcView";
 
 /** 洞窟に入れなかった理由の表示 */
@@ -69,6 +70,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const terrain = new Terrain(scene, heights, lodParam > 0 ? lodParam : 1);
 
   createDecor(scene, terrain);
+  createHouses(scene, terrain, graphicsLevel());
   const landmarkNight = createLandmarks(scene, terrain);
   createSteleMeshes(scene, terrain);
   const hills = createHills(scene, terrain, decorQuality());
