@@ -1,5 +1,7 @@
 /* 見た目の入口。中身は styles/ に分けてある（読み込む順番が、重なったときの優先順になる） */
+@import "./styles/theme.css"; /* 見た目の統一（変数と共通の部品） */
 @import "./styles/base.css"; /* 基本（画面全体・HUD の土台） */
+@import "./styles/hud.css"; /* 画面の左上 */
 @import "./styles/skills.css"; /* スキルのボタン・レベル・敵の名前 */
 @import "./styles/inventory.css"; /* 持ち物・お知らせ */
 @import "./styles/world.css"; /* 倒れた画面・名前表示・NPC・装備・鍛冶 */

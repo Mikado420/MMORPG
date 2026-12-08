@@ -1,0 +1,176 @@
+/* 見た目の統一（金の縁飾りと革）。色・枠・文字の大きさはここの変数にまとめ、全部の画面がこれを使う。
+   共通の部品：.ui-panel（革の枠）／.ui-parchment（メニューの羊皮紙）／.ui-btn（ボタン）／.ui-bar（バー）／.ui-tab／.ui-band（知らせの帯） */
+:root {
+  --ui-font: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", "Source Han Serif", serif;
+  --ui-leather-1: #54361f;
+  --ui-leather-2: #2c1a0f;
+  --ui-leather-3: #1a0f08;
+  --ui-gold-1: #f7e39a;
+  --ui-gold-2: #d4a73c;
+  --ui-gold-3: #7d5a16;
+  --ui-text: #f6ead0;
+  --ui-text-dim: #c9b58c;
+  --ui-text-gold: #f2d37a;
+  --ui-text-bad: #ff9a8a;
+  --ui-parchment-1: #f6ebc9;
+  --ui-parchment-2: #dcc48c;
+  --ui-ink: #3a2412;
+  --ui-hp-1: #f26a5e;
+  --ui-hp-2: #a8231c;
+  --ui-mp-1: #6fb0ff;
+  --ui-mp-2: #2559b8;
+  --ui-exp-1: #f7e39a;
+  --ui-exp-2: #c99a22;
+  --ui-fs-s: 12px;
+  --ui-fs-m: 14px;
+  --ui-fs-l: 17px;
+  --ui-spacing: 0.08em;
+  --ui-radius: 6px;
+  --ui-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M7 1L13 7L7 13L1 7Z' fill='%23f7e39a' stroke='%237d5a16' stroke-width='1.4'/%3E%3C/svg%3E");
+  --ui-frame: linear-gradient(var(--ui-gold-1), var(--ui-gold-3) 55%, var(--ui-gold-2));
+}
+
+/* 革の地を、金の二重の枠で囲み、四隅に金のひし形を付けた枠 */
+.ui-panel {
+  box-sizing: border-box;
+  border: 2px solid var(--ui-gold-2);
+  border-radius: var(--ui-radius);
+  background:
+    var(--ui-diamond) left -5px top -5px / 14px 14px no-repeat,
+    var(--ui-diamond) right -5px top -5px / 14px 14px no-repeat,
+    var(--ui-diamond) left -5px bottom -5px / 14px 14px no-repeat,
+    var(--ui-diamond) right -5px bottom -5px / 14px 14px no-repeat,
+    linear-gradient(var(--ui-leather-1), var(--ui-leather-2) 70%, var(--ui-leather-3));
+  box-shadow:
+    inset 0 0 0 2px var(--ui-leather-3),
+    inset 0 0 0 3px var(--ui-gold-3),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+  color: var(--ui-text);
+  font-family: var(--ui-font);
+}
+
+/* メニューの中：羊皮紙のページを金の枠で囲む */
+.ui-parchment {
+  box-sizing: border-box;
+  border: 2px solid var(--ui-gold-2);
+  border-radius: 4px;
+  background: radial-gradient(ellipse at center, var(--ui-parchment-1) 55%, var(--ui-parchment-2));
+  box-shadow: inset 0 0 14px rgba(120, 80, 30, 0.55), 0 0 0 1px var(--ui-gold-3);
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+}
+
+/* 金の輪で囲んだ革のボタン */
+.ui-btn,
+.ui-panel button,
+#craft-game button,
+#cook-game button,
+#brew-game button {
+  padding: 3px 10px;
+  border: 2px solid var(--ui-gold-2);
+  border-radius: 8px;
+  background: linear-gradient(var(--ui-leather-1), var(--ui-leather-3));
+  box-shadow: inset 0 0 0 1px var(--ui-gold-3), 0 1px 2px rgba(0, 0, 0, 0.6);
+  color: var(--ui-text);
+  font-family: var(--ui-font);
+  font-size: var(--ui-fs-m);
+  letter-spacing: var(--ui-spacing);
+  cursor: pointer;
+}
+
+.ui-btn:active,
+.ui-panel button:active,
+#craft-game button:active,
+#cook-game button:active,
+#brew-game button:active {
+  filter: brightness(1.3);
+}
+
+.ui-btn:disabled,
+.ui-panel button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 画面に浮かぶ、押すと動くボタン（話す・調べる など） */
+.ui-btn.ui-pill {
+  padding: 8px 18px;
+  border-radius: 22px;
+  font-weight: bold;
+  font-size: 15px;
+}
+
+/* 見出し・名前は少し字間を空ける */
+.ui-title {
+  color: var(--ui-text-gold);
+  font-weight: bold;
+  letter-spacing: 0.12em;
+}
+
+/* バー（HP・MP・経験値） */
+.ui-bar {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--ui-gold-3);
+  border-radius: 4px;
+  background: rgba(10, 5, 2, 0.8);
+  pointer-events: none;
+}
+
+.ui-bar-fill {
+  height: 100%;
+}
+
+.ui-bar-text {
+  position: absolute;
+  inset: 0;
+  padding-right: 6px;
+  color: #fff;
+  font: bold 11px/16px var(--ui-font);
+  text-align: right;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+}
+
+/* タブ */
+.ui-tab {
+  padding: 4px 10px;
+  border: 1px solid var(--ui-gold-3);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: var(--ui-leather-3);
+  color: var(--ui-text-dim);
+  font: var(--ui-fs-m) var(--ui-font);
+  letter-spacing: var(--ui-spacing);
+}
+
+.ui-tab.on {
+  background: linear-gradient(var(--ui-leather-1), var(--ui-leather-2));
+  border-color: var(--ui-gold-2);
+  color: var(--ui-text-gold);
+}
+
+/* 知らせの帯：上下を金の線ではさんだ横長の帯 */
+.ui-band {
+  padding: 4px 28px;
+  border-top: 2px solid var(--ui-gold-2);
+  border-bottom: 2px solid var(--ui-gold-2);
+  background: linear-gradient(90deg, transparent, rgba(34, 20, 10, 0.88) 18%, rgba(34, 20, 10, 0.88) 82%, transparent);
+  color: var(--ui-text);
+  font-family: var(--ui-font);
+  letter-spacing: var(--ui-spacing);
+  text-shadow: 0 1px 2px #000;
+}
+
+/* 小さな印（毒・祝福・行進曲など） */
+.ui-chip {
+  padding: 2px 10px;
+  border: 1px solid var(--ui-gold-2);
+  border-radius: 12px;
+  color: var(--ui-text);
+  font: bold 12px var(--ui-font);
+}
+
+.ui-chip {
+  background: linear-gradient(var(--ui-leather-1), var(--ui-leather-3));
+}
