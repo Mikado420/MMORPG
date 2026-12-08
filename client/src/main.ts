@@ -24,6 +24,7 @@ import { NameTags } from "./nameTags";
 import { Notices } from "./notices";
 import { createEmptyScene } from "./scene";
 import { SkillButtons } from "./skillButtons";
+import { SkillTreePanel } from "./skillTreePanel";
 import { setupTouchControls } from "./touchControls";
 import { showTitleScreen } from "./titleScreen";
 import { createWorldMode } from "./worldMode";
@@ -65,6 +66,7 @@ const followCamera = new FollowCamera(scene, player.position, mode.camera, mode.
 const hud = new Hud();
 hud.respawnPlace = mode.respawnPlace;
 const skillButtons = new SkillButtons(input);
+const skillTree = new SkillTreePanel();
 const inventory = new InventoryPanel();
 const nameTags = new NameTags(overlay);
 const notices = new Notices();
@@ -139,10 +141,14 @@ inventory.onUse = (item) => {
 };
 net.onEquipment = (view) => {
   buffBadge.set(view.buff);
+  player.skills = view.skills;
   inventory.equipment.set(view);
   mode.onEquipment(view);
 };
 inventory.equipment.onEquip = (i) => net.equip(i);
+skillTree.onUp = (id) => net.skillUp(id);
+skillTree.onSlot = (slot, id) => net.skillSlot(slot, id);
+net.onSkillResult = (r) => skillTree.showResult(r);
 inventory.equipment.onUnequip = (slot) => net.unequip(slot);
 net.onNames = () => inventory.setName(net.selfName, net.online);
 inventory.onRename = (name) => net.rename(name);
@@ -154,6 +160,7 @@ net.onStatusChange = (status) => {
   mode.onStatus(status);
   if (status !== "online") {
     lastGold = null;
+    player.skills = null;
     inventory.equipment.set(null);
     remotes.clear();
     magic.clear();
@@ -200,7 +207,8 @@ engine.runRenderLoop(() => {
   hud.showMp(player.mp, player.maxMp);
   hud.showLevel(JOB_DEFS[player.job].name, player.level, player.exp);
   inventory.equipment.setLevel(player.level);
-  skillButtons.update(player.job, player.slashCooldownLeft, player.thrustCooldownLeft, player.mp);
+  skillButtons.update(player.job, player.activeSkills(), player.slashCooldownLeft, player.thrustCooldownLeft, player.mp);
+  skillTree.set(player.job, player.level, player.skills);
   scene.render();
   // 描いたあとのカメラで、HP のバーとダメージの数字の位置を合わせる
   overlay.begin();

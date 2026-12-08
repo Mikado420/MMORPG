@@ -1,3 +1,6 @@
+/** スキルの枠 1〜4 を使うキー */
+const SKILL_KEYS = ["Digit1", "Digit2", "Digit3", "Digit4"];
+
 /** キーボード・マウス・画面ボタンの入力をまとめて持つ */
 export class InputState {
   private keys = new Set<string>();
@@ -9,7 +12,7 @@ export class InputState {
   attackHeld = false;
   /** 押してすぐ離しても1回は攻撃するよう、押したことを覚えておく */
   private attackQueued = false;
-  /** 押されたスキルの番号（1・2）。なければ 0 */
+  /** 押されたスキルの枠の番号（1〜4）。なければ 0 */
   private skillQueued = 0;
   /** カメラ回転の未処理ぶん（px） */
   private dragX = 0;
@@ -23,8 +26,9 @@ export class InputState {
         e.preventDefault();
         if (!e.repeat) this.dodgeQueued = true;
       }
-      if (!e.repeat && e.code === "Digit1") this.skillQueued = 1;
-      if (!e.repeat && e.code === "Digit2") this.skillQueued = 2;
+      // 1〜4 キーで、その番号の枠のスキルを使う
+      const slot = SKILL_KEYS.indexOf(e.code);
+      if (!e.repeat && slot >= 0) this.skillQueued = slot + 1;
       this.keys.add(e.code);
     });
     window.addEventListener("keyup", (e) => this.keys.delete(e.code));
@@ -78,13 +82,13 @@ export class InputState {
   }
 
   /** スキルを使いたい（キー・画面のボタン） */
-  queueSkill(skill: 1 | 2): void {
-    this.skillQueued = skill;
+  queueSkill(slot: number): void {
+    this.skillQueued = slot;
   }
 
-  /** 押されたスキルの番号（1・2。なければ 0。読むと消える） */
-  consumeSkill(): 0 | 1 | 2 {
-    const s = this.skillQueued as 0 | 1 | 2;
+  /** 押されたスキルの枠の番号（1〜4。なければ 0。読むと消える） */
+  consumeSkill(): number {
+    const s = this.skillQueued;
     this.skillQueued = 0;
     return s;
   }

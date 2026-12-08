@@ -30,6 +30,7 @@ import {
   type InventoryEntry,
   type JobId,
   type JobResultMessage,
+  type SkillResultMessage,
   type PlayerInput,
   type PoiResultMessage,
   type PoiStartedMessage,
@@ -84,6 +85,9 @@ export class Network {
   onWarpResult: (result: WarpResultMessage) => void = () => {};
   /** 転職の結果が届いたときに呼ばれる */
   onJobResult: (result: JobResultMessage) => void = () => {};
+  /** スキルの操作（上げる・枠・振り直し）の結果が届いたときに呼ばれる。振り直しは onSkillReset にも届く */
+  onSkillResult: (result: SkillResultMessage) => void = () => {};
+  onSkillReset: (result: SkillResultMessage) => void = () => {};
   /** 洞窟に入れたか・洞窟の様子・宝箱の中身・洞窟から出られたか・洞窟に入れない、が届いたときに呼ばれる */
   onCaveEnter: (result: CaveEnterMessage) => void = () => {};
   onCaveStatus: (status: CaveStatusMessage) => void = () => {};
@@ -169,6 +173,9 @@ export class Network {
         this.onSteles(msg);
       } else if (msg.type === "warpResult") {
         this.onWarpResult(msg);
+      } else if (msg.type === "skillResult") {
+        this.onSkillResult(msg);
+        if (msg.action === "reset") this.onSkillReset(msg);
       } else if (msg.type === "jobResult") {
         this.onJobResult(msg);
       } else if (msg.type === "caveEnter") {
@@ -284,6 +291,21 @@ export class Network {
   }
 
   /** 転職所の神官の近くで、職業を変えたいと伝える。変えてよいかは server が決める */
+  /** 今の職業のスキルを1つ上げる */
+  skillUp(id: string): void {
+    if (this.online) this.send({ type: "skillUp", id });
+  }
+
+  /** slot 番目（0 から）の枠にスキルをセットする（null なら外す） */
+  skillSlot(slot: number, id: string | null): void {
+    if (this.online) this.send({ type: "skillSlot", slot, id });
+  }
+
+  /** 転職所の神官に、スキルの振り直しを頼む */
+  skillReset(): void {
+    if (this.online) this.send({ type: "skillReset" });
+  }
+
   changeJob(job: JobId): void {
     if (this.online) this.send({ type: "changeJob", job });
   }

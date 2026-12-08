@@ -1,11 +1,10 @@
-/* スキルのボタン：PC は画面下の真ん中に並べる */
+/* スキルのボタン：PC は画面の右下に並べる（真ん中に置くとキャラに重なって見えにくいため） */
 #skill-bar {
   position: fixed;
-  left: 50%;
+  right: 16px;
   bottom: 16px;
-  transform: translateX(-50%);
   display: flex;
-  gap: 10px;
+  gap: 8px;
   z-index: 5;
 }
 
@@ -20,6 +19,14 @@
   overflow: hidden;
   touch-action: none;
   font: bold 12px system-ui, sans-serif;
+}
+
+.skill-btn.empty {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.25);
+  color: rgba(255, 255, 255, 0.5);
+  font-weight: normal;
 }
 
 .skill-btn.lacking {
@@ -68,19 +75,30 @@
 
 #skill-bar.touch .skill-btn {
   position: fixed;
-  width: 64px;
-  height: 64px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
 }
 
+/* 攻撃ボタンの中心から同じ距離の弧の上に、左（回避ボタンの上）から上へ並べる */
 #skill-bar.touch .skill-1 {
-  right: 140px;
-  bottom: 104px;
+  right: 164px;
+  bottom: 92px;
 }
 
 #skill-bar.touch .skill-2 {
-  right: 44px;
-  bottom: 150px;
+  right: 128px;
+  bottom: 143px;
+}
+
+#skill-bar.touch .skill-3 {
+  right: 72px;
+  bottom: 169px;
+}
+
+#skill-bar.touch .skill-4 {
+  right: 10px;
+  bottom: 164px;
 }
 
 #skill-bar.touch .skill-key {
@@ -88,12 +106,14 @@
 }
 
 #skill-bar.touch .skill-name {
-  inset: auto 0 22px 0;
-  font-size: 11px;
+  inset: auto 0 20px 0;
+  font-size: 9px;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
 }
 
 #skill-bar.touch .skill-time {
-  line-height: 64px;
+  line-height: 58px;
 }
 
 /* 自分のレベルと経験値 */

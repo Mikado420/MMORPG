@@ -1,0 +1,133 @@
+/* スキルツリーの画面（スマホの横画面でも、列を横に並べて見られるように） */
+#skill-tree-btn {
+  position: fixed;
+  top: 8px;
+  right: 92px;
+  z-index: 6;
+  padding: 6px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+  background: rgba(20, 40, 70, 0.6);
+  color: #fff;
+  font: bold 14px system-ui, sans-serif;
+  touch-action: none;
+}
+
+#skill-tree-btn.has-points {
+  border-color: #ffe066;
+  color: #ffe066;
+}
+
+#skill-tree {
+  position: fixed;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  box-sizing: border-box;
+  width: min(760px, 96vw);
+  max-height: calc(100% - 56px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 8px 10px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 10px;
+  background: rgba(14, 22, 38, 0.92);
+  color: #fff;
+  font: 13px/1.35 system-ui, sans-serif;
+}
+
+#skill-tree[hidden] {
+  display: none;
+}
+
+.st-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: bold;
+  font-size: 15px;
+}
+
+.st-head button {
+  min-height: 36px;
+  padding: 0 14px;
+}
+
+.st-msg {
+  min-height: 18px;
+  color: #ff9a8a;
+}
+
+.st-cols {
+  display: flex;
+  gap: 8px;
+}
+
+.st-col {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.st-group {
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  color: #b9d4ff;
+  font-weight: bold;
+}
+
+.st-card {
+  margin-bottom: 6px;
+  padding: 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.st-card.learned {
+  border-color: rgba(255, 224, 102, 0.7);
+}
+
+.st-top {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+}
+
+.st-sub {
+  color: #bbb;
+  font-size: 11px;
+}
+
+.st-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+/* 指で押しやすい大きさ */
+.st-up,
+.st-slot {
+  min-width: 40px;
+  min-height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(40, 70, 120, 0.8);
+  color: #fff;
+  font: bold 15px system-ui, sans-serif;
+}
+
+.st-slot {
+  min-width: 32px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.st-slot.on {
+  border-color: #ffe066;
+  background: rgba(150, 120, 20, 0.8);
+}
+
+.st-up:disabled {
+  opacity: 0.35;
+}

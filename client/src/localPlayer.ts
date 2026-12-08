@@ -11,6 +11,10 @@ import {
   createMoveState,
   isDashing,
   jobMaxMp,
+  allImplementedSkills,
+  slotSkill,
+  type JobSkillSave,
+  type SkillId,
   moveDirection,
   stepMovement,
   isMeleeJob,
@@ -58,6 +62,8 @@ export class LocalPlayer {
   private avatar: PlayerAvatar;
   /** 今の職業（サーバーから届いた値。つながっていないときは剣士）。攻撃・スキルの動きと見た目が変わる */
   job: JobId = "swordsman";
+  /** 今の職業のスキルの育て方（server から届く。null なら server につながっていないので、今ある技を全部使える） */
+  skills: JobSkillSave | null = null;
   /** 持っている武器の段階（見た目） */
   weaponTier = 0;
   /** HP（サーバーから届いた値。つながっていないときは最大値のまま） */
@@ -146,9 +152,11 @@ export class LocalPlayer {
       this.cur.autoAim = aim;
       const fromX = this.cur.x;
       const fromZ = this.cur.z;
-      if (!dead && !held && skill !== 0 && tryStartJobSkill(this.job, this.cur, skill, this.targets(), this.walkable)) {
+      // 送るのは枠の番号。動きは枠にあるスキルで決まる（server も同じ）
+      const impl = skill !== 0 ? this.slotImpl(skill) : null;
+      if (!dead && !held && impl && tryStartJobSkill(this.job, this.cur, impl, this.targets(), this.walkable)) {
         cmd.skill = skill;
-        this.showSkill(skill, fromX, fromZ);
+        this.showSkill(impl, fromX, fromZ);
         this.prev.facing = this.cur.facing;
       }
       // 攻撃できるときだけ攻撃を送る（待ち時間はサーバーと同じ計算なので、ふつうは食い違わない）
@@ -195,8 +203,22 @@ export class LocalPlayer {
     else this.swing.play(x, this.terrain.standHeight(x, z), z, facing);
   }
 
+  /** slot 番目（1 から）の枠にあるスキルの動き。空き・使えないなら null */
+  slotImpl(slot: number): SkillId | null {
+    return slotSkill(this.job, this.activeSkills(), slot - 1)?.impl ?? null;
+  }
+
+  private offline: { job: JobId; skills: JobSkillSave } | null = null;
+
+  /** 今使う育て方（server につながっていないときは、今ある技を全部） */
+  activeSkills(): JobSkillSave {
+    if (this.skills) return this.skills;
+    if (this.offline?.job !== this.job) this.offline = { job: this.job, skills: allImplementedSkills(this.job) };
+    return this.offline.skills;
+  }
+
   /** スキルの動きをすぐ見せる（剣士は斬撃、魔道士は火球・瞬間移動。fromX・fromZ は使う前の位置） */
-  private showSkill(skill: 1 | 2, fromX: number, fromZ: number): void {
+  private showSkill(skill: SkillId, fromX: number, fromZ: number): void {
     const { x, z, facing } = this.cur;
     this.avatar.anim.playSkill(this.job, skill);
     if (isMeleeJob(this.job)) {
@@ -247,7 +269,8 @@ export class LocalPlayer {
     for (const cmd of this.pending) {
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
       this.cur.autoAim = cmd.aim !== false;
-      if (cmd.skill) tryStartJobSkill(this.job, this.cur, cmd.skill, this.targets(), this.walkable);
+      const impl = cmd.skill ? this.slotImpl(cmd.skill) : null;
+      if (impl) tryStartJobSkill(this.job, this.cur, impl, this.targets(), this.walkable);
       if (cmd.attack) tryStartJobAttack(this.job, this.cur, this.targets());
     }
 
