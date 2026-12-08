@@ -4,7 +4,8 @@
 
 ## まず見るもの
 
-- delta-plan.md：第5段階の進め方（今の作業はこれに従う）
+- epsilon-plan.md：第6段階の進め方（今の作業はこれに従う）
+- delta-plan.md：第5段階の進め方（完了）
 - polish-plan.md：見た目と操作感の改善（完了）
 - gamma-plan.md：第4段階の進め方（完了）
 - beta-plan.md：第3段階の進め方（完了）
