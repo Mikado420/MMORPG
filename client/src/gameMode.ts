@@ -13,6 +13,8 @@ import type { Notices } from "./notices";
 export interface GameMode {
   /** キャラが立つ地面 */
   ground: Ground;
+  /** 大陸の高さデータ（地図の絵を作るのに使う。洞窟の中にはない） */
+  heights?: Float32Array;
   /** server の位置が届くまで立っておく場所 */
   start: { x: number; z: number };
   /** 倒れたあとに復活する場所の名前（倒れたときの表示に使う） */

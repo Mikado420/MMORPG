@@ -5,4 +5,5 @@
 @import "./styles/skills.css"; /* スキルのボタン・レベル・敵の名前 */
 @import "./styles/inventory.css"; /* お知らせ */
 @import "./styles/menu.css"; /* メニュー（タブ・持ち物・装備・設定） */
+@import "./styles/map.css"; /* ミニマップ・大きな地図・昼夜の印 */
 @import "./styles/world.css"; /* 倒れた画面・名前表示・NPC・装備・鍛冶 */

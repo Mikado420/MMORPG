@@ -15,6 +15,9 @@ import { Hud } from "./hud";
 import { InputState } from "./input";
 import { EquipmentList } from "./equipmentList";
 import { InventoryPanel } from "./inventoryPanel";
+import { MapData } from "./map/mapData";
+import { Minimap } from "./map/minimap";
+import { WorldMapPage } from "./map/worldMapPage";
 import { MenuPanel } from "./menu/menuPanel";
 import { SettingsPage } from "./menu/settingsPage";
 import { LocalPlayer } from "./localPlayer";
@@ -76,13 +79,17 @@ const equipment = new EquipmentList();
 const settings = new SettingsPage(menu.page("settings"));
 menu.page("equip").classList.add("equip-page");
 menu.page("equip").appendChild(equipment.el);
-for (const [id, text] of [["map", "大きな地図はこのあと追加されます"], ["log", "冒険の記録はこのあと追加されます"]] as const) {
-  menu.page(id).classList.add("soon-page");
-  menu.page(id).innerHTML = `<p class="menu-hint">${text}</p>`;
-}
+menu.page("log").classList.add("soon-page");
+menu.page("log").innerHTML = `<p class="menu-hint">冒険の記録はこのあと追加されます</p>`;
+// ミニマップと大きな地図（外の大陸だけ。洞窟の中では出さない）
+const mapData = mode.heights ? new MapData(mode.heights) : null;
+const worldMap = new WorldMapPage(menu.page("map"), mapData);
+const minimap = mapData ? new Minimap(mapData, { enemies: () => enemies.targets(), players: () => remotes.positions() }) : null;
+if (minimap) minimap.onTap = () => menu.show("map");
 skillButtons.onEmptyTap = () => menu.show("skill");
 skillTree.onPoints = (left) => menu.setBadge(left > 0);
 menu.onTab = (id) => {
+  if (id === "map") worldMap.refresh();
   if (id === "skill") skillTree.reset();
 };
 const nameTags = new NameTags(overlay);
@@ -175,6 +182,18 @@ settings.onRename = (name) => net.rename(name);
 settings.transfer.onIssue = () => net.issueTransfer();
 net.onTransferCode = (msg) => settings.transfer.set(msg);
 mode.attach(net, notices);
+if (mapData) {
+  // 見つけた場所の記録（石碑の知らせと同じ message で届く）。新しく見つけたら知らせる
+  const onSteles = net.onSteles;
+  let firstFound = true;
+  net.onSteles = (m) => {
+    onSteles(m);
+    if (m.found) mapData.setFound(m.found, firstFound);
+    firstFound = false;
+    if (menu.open && menu.tab === "map") worldMap.refresh();
+  };
+  mapData.onFound = (fresh) => notices.show(`見つけた：${fresh.map((p) => p.name).join("、")}`, true);
+}
 net.onStatusChange = (status) => {
   settings.setName(net.selfName, status === "online");
   hud.setName(net.selfName);
@@ -221,6 +240,8 @@ engine.runRenderLoop(() => {
   runFx.update(dt, footOf(net.selfId) ?? player.position, player.mesh.rotation.y, player.speed, player.dashing, player.dodging);
   mode.setMist?.(enemies.mistLevel(player.position.x, player.position.z));
   mode.update(dt, player.position, followCamera.camera.position);
+  minimap?.update(realDt, player.position.x, player.position.z, player.mesh.rotation.y);
+  worldMap.setSelf(player.position.x, player.position.z, player.mesh.rotation.y);
   // 部屋にいる人数（近くにいない人も含む。名前の一覧は全員ぶん届く）
   hud.show(net.status, Math.max(1, net.names.size));
   hud.showHp(player.hp, player.maxHp);

@@ -117,6 +117,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
 
   return {
     ground: terrain,
+    heights,
     start: { x: SPAWN_X, z: SPAWN_Z },
     respawnPlace: "王都",
     prepare: (x, z) => {

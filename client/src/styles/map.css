@@ -1,0 +1,106 @@
+/* 画面の右上：丸いミニマップ（金の輪・北東南西の文字）と、その下の昼夜の印。
+   「メニュー」ボタンはミニマップの左（menu.css）。メニューの「地図」のタブの中身もここ */
+#minimap {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  box-sizing: border-box;
+  width: 128px;
+  height: 128px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--ui-frame);
+  box-shadow: inset 0 0 0 2px var(--ui-leather-3), 0 2px 6px rgba(0, 0, 0, 0.6);
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#minimap canvas {
+  display: block;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--ui-leather-3);
+}
+
+/* 輪の上の方角の文字 */
+.mm-dir {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ui-leather-2);
+  color: var(--ui-text-gold);
+  font: bold 9px/14px var(--ui-font);
+  text-align: center;
+  pointer-events: none;
+}
+
+.mm-dir.n { top: -3px; left: 57px; }
+.mm-dir.s { bottom: -3px; left: 57px; }
+.mm-dir.e { right: -3px; top: 57px; }
+.mm-dir.w { left: -3px; top: 57px; }
+
+#day-badge {
+  position: fixed;
+  top: 56px;
+  right: 144px;
+  z-index: 6;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--ui-gold-2);
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 26px;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+/* 大きな地図：左に大陸の絵（高さに合わせた正方形）、右に名前の一覧 */
+.map-page {
+  gap: 12px;
+}
+
+.map-canvas {
+  flex: none;
+  height: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--ui-gold-3);
+  border-radius: 4px;
+  background: #2f6c9a;
+}
+
+.map-side {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-count {
+  flex: none;
+  color: var(--ui-ink);
+  font-size: var(--ui-fs-l);
+}
+
+.map-list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--ui-ink);
+}
+
+.map-row {
+  padding: 5px 4px 5px 20px;
+  border-bottom: 1px solid rgba(125, 90, 22, 0.35);
+  background: var(--ui-diamond) left 2px center / 12px 12px no-repeat;
+}
+
+.map-row.town {
+  font-weight: bold;
+}

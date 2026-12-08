@@ -163,6 +163,11 @@ export class RemotePlayers {
     return new Vector3(p.x, p.y - PLAYER_HEIGHT / 2, p.z);
   }
 
+  /** 見えている人の位置（ミニマップの点に使う） */
+  *positions(): Iterable<{ x: number; z: number }> {
+    for (const r of this.remotes.values()) yield { x: r.mesh.position.x, z: r.mesh.position.z };
+  }
+
   /** 全員を消す（切断したとき） */
   clear(): void {
     for (const remote of this.remotes.values()) {
