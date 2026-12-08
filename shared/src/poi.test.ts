@@ -35,9 +35,15 @@ describe("場所の一覧（POI）", () => {
     expect(count("gather")).toBe(8);
     expect(count("mine")).toBe(2);
     expect(count("fish")).toBe(3);
-    expect(count("chest")).toBe(17);
-    expect(count("sight")).toBe(16);
-    for (const p of POIS) expect(p.id).toBe(`${p.kind}_${p.col}_${p.row}`);
+    // 隠し宝箱12個（H7）・見張り塔と石の環の宝箱2個（H8）を足したぶん
+    expect(count("chest")).toBe(19);
+    // 見張り塔・石の環・石柱4本・石碑（H8）を足したぶん
+    expect(count("sight")).toBe(23);
+    // 地形図の場所はマスの番号で決まる。草原の新しい場所（H8）は名前で決まる
+    for (const p of POIS) {
+      if (/_\d+_\d+$/.test(p.id)) expect(p.id).toBe(`${p.kind}_${p.col}_${p.row}`);
+      else expect(p.id.startsWith(`${p.kind}_`)).toBe(true);
+    }
   });
 
   it("地形図の位置から大きくずれていない（ずらしたものも 25m 以内。崖の上の精霊の泉だけ 30m 以内）", () => {

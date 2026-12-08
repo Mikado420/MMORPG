@@ -3,6 +3,7 @@
 import { inCapitalObstacle } from "./capitalCollision.js";
 import { MAX_WALK_SLOPE_DEG, WORLD_HALF_SIZE } from "./constants.js";
 import { onSuspensionBridge } from "./gorge.js";
+import { inTowerCore } from "./plainsSites.js";
 import { isDeepWater } from "./rivers.js";
 import { groundHeight, waterLevel } from "./terrain.js";
 
@@ -24,6 +25,7 @@ export function slopeAngleDeg(data: Float32Array, x: number, z: number): number 
  * - 急な斜面（MAX_WALK_SLOPE_DEG より急）
  * - 川の深い所（湖や海に近い下流。浅い所は歩いて渡れる）
  * - 王都の建物・露店・城・城壁の中
+ * - 崩れた見張り塔の胴の中（外側の坂は歩ける）
  * ただし、霧の渓谷の吊り橋の上は（谷の上でも）入れる
  */
 export function isWalkable(data: Float32Array, x: number, z: number): boolean {
@@ -32,5 +34,6 @@ export function isWalkable(data: Float32Array, x: number, z: number): boolean {
   if (groundHeight(data, x, z) < waterLevel(x, z)) return false;
   if (isDeepWater(x, z)) return false;
   if (inCapitalObstacle(x, z)) return false;
+  if (inTowerCore(x, z)) return false;
   return slopeAngleDeg(data, x, z) <= MAX_WALK_SLOPE_DEG;
 }

@@ -26,6 +26,19 @@ import {
   CAVE_RETURN_X,
   CAVE_RETURN_Z,
 } from "./cave.js";
+import {
+  PLAINS_CAVE_BACK_EXIT,
+  PLAINS_CAVE_CAMPS,
+  PLAINS_CAVE_CHEST,
+  PLAINS_CAVE_CHEST_LOOT,
+  PLAINS_CAVE_EXIT,
+  PLAINS_CAVE_MAP,
+  PLAINS_CAVE_RETURN_X,
+  PLAINS_CAVE_RETURN_Z,
+  PLAINS_CAVE_START,
+  PLAINS_CAVE_X,
+  PLAINS_CAVE_Z,
+} from "./plainsCave.js";
 import type { RecipeId } from "./craft.js";
 import type { DropRule } from "./enemyDefs.js";
 import type { EnemyCamp } from "./enemySpawns.js";
@@ -59,14 +72,20 @@ import {
 } from "./guardian.js";
 import { RUIN_BOSS_EXIT, RUIN_CAMPS, RUIN_CHEST, RUIN_CHEST_LOOT, RUIN_EXIT, RUIN_MAP, RUIN_RECIPE_BOOKS, RUIN_START } from "./ruinMap.js";
 
-/** ダンジョンの種類（d4 は大ボス「森の守護獣」の戦いの場。聖域の祭壇から入る） */
-export type DungeonId = "d1" | "d2" | "d3" | "d4";
+/** ボスのいるダンジョン（d4 は大ボス「森の守護獣」の戦いの場。聖域の祭壇から入る） */
+export type BossDungeonId = "d1" | "d2" | "d3" | "d4";
 
-/** すべてのダンジョン（決まった並び順） */
-export const DUNGEON_IDS: readonly DungeonId[] = ["d1", "d2", "d3", "d4"];
+/** ダンジョンの種類（d5 は草原の小さな洞穴。ボスはいない） */
+export type DungeonId = BossDungeonId | "d5";
+
+/** ボスのいるダンジョン（決まった並び順。倒した記録に使う） */
+export const DUNGEON_IDS: readonly BossDungeonId[] = ["d1", "d2", "d3", "d4"];
+
+/** 入れるすべてのダンジョン（決まった並び順） */
+export const ALL_DUNGEON_IDS: readonly DungeonId[] = [...DUNGEON_IDS, "d5"];
 
 /** 中ボスがいるダンジョン（聖域の結界は、この3体を倒した記録で通れる） */
-export const MIDBOSS_DUNGEONS: readonly DungeonId[] = ["d1", "d2", "d3"];
+export const MIDBOSS_DUNGEONS: readonly BossDungeonId[] = ["d1", "d2", "d3"];
 
 /** そのダンジョンに一緒に入れる人数（守護獣の戦いの場は6人まで） */
 export function dungeonMaxPlayers(dungeon: DungeonId): number {
@@ -74,11 +93,11 @@ export function dungeonMaxPlayers(dungeon: DungeonId): number {
 }
 
 export function isDungeonId(v: unknown): v is DungeonId {
-  return typeof v === "string" && (DUNGEON_IDS as readonly string[]).includes(v);
+  return typeof v === "string" && (ALL_DUNGEON_IDS as readonly string[]).includes(v);
 }
 
 /** ダンジョンごとの中ボスの名前（倒した記録の表示に使う） */
-export const DUNGEON_BOSS_NAMES: Record<DungeonId, string> = {
+export const DUNGEON_BOSS_NAMES: Record<BossDungeonId, string> = {
   d1: "ゴブリン族長",
   d2: "遺跡の番人",
   d3: "茸の王",
@@ -100,6 +119,15 @@ export interface DungeonEntrance {
 }
 
 export const DUNGEON_ENTRANCES: Record<DungeonId, DungeonEntrance> = {
+  d5: {
+    name: "草原の小さな洞穴",
+    x: PLAINS_CAVE_X,
+    z: PLAINS_CAVE_Z,
+    enterRange: 5,
+    groupRange: 15,
+    returnX: PLAINS_CAVE_RETURN_X,
+    returnZ: PLAINS_CAVE_RETURN_Z,
+  },
   d1: {
     name: "ゴブリンの洞窟",
     x: CAVE_ENTRANCE_X,
@@ -142,6 +170,8 @@ export const DUNGEON_ENTRANCES: Record<DungeonId, DungeonEntrance> = {
 export interface DungeonLayout {
   /** どのダンジョンか（中ボスを倒した記録に使う） */
   id: DungeonId;
+  /** ボスがいるか（いないダンジョンは、入ったときから宝箱を開けられ、倒した記録は付かない） */
+  boss: boolean;
   map: DungeonMap;
   /** 入ったとき・倒れて復活するときに立つ場所と、そのまわりの散らばり（m） */
   start: { x: number; z: number; radius: number };
@@ -157,8 +187,21 @@ export interface DungeonLayout {
 }
 
 export const DUNGEON_LAYOUTS: Record<DungeonId, DungeonLayout> = {
+  d5: {
+    id: "d5",
+    boss: false,
+    map: PLAINS_CAVE_MAP,
+    start: PLAINS_CAVE_START,
+    exit: PLAINS_CAVE_EXIT,
+    chest: PLAINS_CAVE_CHEST,
+    bossExit: PLAINS_CAVE_BACK_EXIT,
+    camps: PLAINS_CAVE_CAMPS,
+    chestLoot: PLAINS_CAVE_CHEST_LOOT,
+    recipeBooks: [],
+  },
   d1: {
     id: "d1",
+    boss: true,
     map: CAVE_MAP,
     start: { x: CAVE_START_X, z: CAVE_START_Z, radius: CAVE_START_RADIUS },
     exit: { x: CAVE_EXIT_X, z: CAVE_EXIT_Z },
@@ -170,6 +213,7 @@ export const DUNGEON_LAYOUTS: Record<DungeonId, DungeonLayout> = {
   },
   d2: {
     id: "d2",
+    boss: true,
     map: RUIN_MAP,
     start: RUIN_START,
     exit: RUIN_EXIT,
@@ -181,6 +225,7 @@ export const DUNGEON_LAYOUTS: Record<DungeonId, DungeonLayout> = {
   },
   d3: {
     id: "d3",
+    boss: true,
     map: ROOT_MAP,
     start: ROOT_START,
     exit: ROOT_EXIT,
@@ -192,6 +237,7 @@ export const DUNGEON_LAYOUTS: Record<DungeonId, DungeonLayout> = {
   },
   d4: {
     id: "d4",
+    boss: true,
     map: GUARDIAN_MAP,
     start: GUARDIAN_START,
     exit: GUARDIAN_EXIT,
@@ -203,10 +249,10 @@ export const DUNGEON_LAYOUTS: Record<DungeonId, DungeonLayout> = {
   },
 };
 
-/** 洞窟の番号から、どのダンジョンの部屋か（「d2-」で始まれば D2、「d3-」なら D3、「d4-」なら D4。何も付かなければ D1） */
+/** 洞窟の番号から、どのダンジョンの部屋か（「d2-」で始まれば D2、「d3-」なら D3、「d4-」なら D4、「d5-」なら D5。何も付かなければ D1） */
 export function dungeonOfCaveId(id: string | null | undefined): DungeonId {
   const head = id?.slice(0, 3);
-  return DUNGEON_IDS.find((d) => d !== "d1" && head === `${d}-`) ?? "d1";
+  return ALL_DUNGEON_IDS.find((d) => d !== "d1" && head === `${d}-`) ?? "d1";
 }
 
 /** そのダンジョンの、新しい洞窟の番号（uuid は server が作る） */

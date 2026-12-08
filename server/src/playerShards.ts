@@ -19,6 +19,19 @@ export class ShardProgress extends BrewingProgress {
     return true;
   }
 
+  /** 石の環を解いたことにする（はじめてなら true） */
+  markRingSolved(): boolean {
+    if (this.ringSolved) return false;
+    this.ringSolved = true;
+    this.dirty = true;
+    return true;
+  }
+
+  /** 石の環を解いたか */
+  isRingSolved(): boolean {
+    return this.ringSolved;
+  }
+
   /** 拾った数 */
   get shardCount(): number {
     return this.shards.size;

@@ -30,7 +30,7 @@ import { createCaveScene } from "./caveScene";
 const label = (p: { x: number; z: number }, y: number) => new Vector3(p.x, y - COMBAT_UI.nameTagHeight, p.z);
 
 /** ダンジョンごとの景色の色とカメラ */
-const LOOKS = { d1: CAVE_LOOK, d2: RUIN_LOOK, d3: ROOT_LOOK, d4: GUARDIAN_LOOK } as const;
+const LOOKS = { d1: CAVE_LOOK, d2: RUIN_LOOK, d3: ROOT_LOOK, d4: GUARDIAN_LOOK, d5: CAVE_LOOK } as const;
 
 /**
  * ダンジョン（ゴブリンの洞窟・湖底の遺跡・古樹の根の迷宮）の中（入った人たちだけの部屋）。床は平らで、入れる場所は server と同じ式。
@@ -102,7 +102,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
       // この洞窟に記録が預けられていない（出たあとに読み込み直したなど）：外の大陸へ戻る
       net.onCaveDenied = () => moveToRoom(null);
       net.onCaveStatus = (s) => {
-        if (s.cleared && !cleared) {
+        if (s.cleared && !cleared && text.clearNotice) {
           notices.show(text.clearNotice, true);
           if (s.bosses) notices.show(bossRecordText(s.bosses));
         }

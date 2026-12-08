@@ -325,7 +325,7 @@ export class WorldSim extends RoomSim {
       const sim = this.players.get(id);
       if (!sim) continue;
       const { progress } = sim;
-      list.push([id, { type: "poi", opened: progress.openedChests(), cooldowns: progress.cooldownsLeft(now), bless: Math.ceil(sim.blessLeft), shards: progress.collectedShards(), shardRewards: progress.claimedShardRewards() }]);
+      list.push([id, { type: "poi", opened: progress.openedChests(), cooldowns: progress.cooldownsLeft(now), bless: Math.ceil(sim.blessLeft), shards: progress.collectedShards(), shardRewards: progress.claimedShardRewards(), ring: progress.isRingSolved() }]);
     }
     return list;
   }

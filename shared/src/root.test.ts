@@ -62,7 +62,8 @@ describe("古樹の根の迷宮の入口", () => {
     expect(dungeonOfCaveId(`d2-${uuid}`)).toBe("d2");
     expect(dungeonOfCaveId(uuid)).toBe("d1");
     expect(DUNGEON_IDS.every(isDungeonId)).toBe(true);
-    expect(isDungeonId("d5")).toBe(false);
+    expect(isDungeonId("d5")).toBe(true);
+    expect(isDungeonId("d6")).toBe(false);
   });
 });
 

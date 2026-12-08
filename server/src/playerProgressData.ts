@@ -63,6 +63,8 @@ export class ProgressData {
   protected shards: Set<string>;
   /** もらった風の欠片のごほうび（10・20・30） */
   protected shardRewards: Set<number>;
+  /** 古い石の環を解いたか（地下への階段が開いている） */
+  protected ringSolved: boolean;
   /** 効いている料理（同時に1つ。残り時間は部屋にいるあいだだけ減る） */
   protected buff: BuffSave | null;
   /** 職業ごとのスキルの育て方 */
@@ -88,6 +90,7 @@ export class ProgressData {
     this.found = new Set(save.found);
     this.shards = new Set(save.shards);
     this.shardRewards = new Set(save.shardRewards);
+    this.ringSolved = save.ringSolved;
     this.buff = save.buff ? { ...save.buff } : null;
     this.skills = Object.fromEntries(JOB_IDS.map((j) => [j, copyJobSkills(save.skills[j])])) as Record<JobId, JobSkillSave>;
   }
@@ -218,6 +221,7 @@ export class ProgressData {
     save.found = this.foundPlaces();
     save.shards = this.collectedShards();
     save.shardRewards = this.claimedShardRewards();
+    save.ringSolved = this.ringSolved;
     save.buff = this.buff ? { ...this.buff } : null;
     for (const j of JOB_IDS) save.skills[j] = copyJobSkills(this.skills[j]);
     for (const p of POIS) {

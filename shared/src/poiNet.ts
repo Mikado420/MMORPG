@@ -1,5 +1,6 @@
 import type { InventoryEntry, ItemId } from "./items.js";
 import type { PoiFailReason } from "./poi.js";
+import type { RingTouchResult } from "./plainsSites.js";
 
 /** 風の欠片を拾えなかった・ごほうびをもらえなかった理由 */
 export type ShardFailReason = "dead" | "far" | "unknown" | "taken" | "none" | "bag";
@@ -58,9 +59,9 @@ export type PoiStartedMessage = { type: "poiStarted"; poi: string } & (
   | { ok: false; reason: PoiFailReason }
 );
 
-/** 場所を使った結果（頼んだ人にだけ届く）。bless は祈ったときの強化の残り時間（秒）、mp は精霊の泉で回復した MP */
+/** 場所を使った結果（頼んだ人にだけ届く）。bless は祈ったときの強化の残り時間（秒）、mp は精霊の泉で回復した MP、ring は石の環の石柱に触れた結果 */
 export type PoiResultMessage = { type: "poiResult"; poi: string } & (
-  | { ok: true; kind: "gather" | "mine" | "fish" | "chest" | "sight"; items: InventoryEntry[]; gold: number; bless?: number; mp?: number }
+  | { ok: true; kind: "gather" | "mine" | "fish" | "chest" | "sight"; items: InventoryEntry[]; gold: number; bless?: number; mp?: number; ring?: RingTouchResult }
   | { ok: false; reason: PoiFailReason }
 );
 
@@ -86,6 +87,8 @@ export interface PoiStateMessage {
   shards: string[];
   /** もらった風の欠片のごほうび（10・20・30） */
   shardRewards: number[];
+  /** 古い石の環を解いたか（地下への階段が開いているか） */
+  ring: boolean;
 }
 
 /** 店の売り買いの結果（頼んだ人にだけ届く） */

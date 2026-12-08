@@ -31,6 +31,7 @@ const FAIL_TEXT: Record<PoiFailReason, string> = {
   nothing: "何もなさそうだ。",
   bag: "持ちきれません。",
   sleeping: "祭壇は静まり返っている。守護獣が眠っている…",
+  locked: "宝箱は見えない。どこかに入口があるはずだ…",
 };
 
 const ACTION: Record<PoiDef["kind"], string> = { gather: "採取する", mine: "採掘する", fish: "釣りをする", chest: "宝箱を開ける", sight: "祈る" };

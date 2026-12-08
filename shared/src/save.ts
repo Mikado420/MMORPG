@@ -13,7 +13,7 @@ import { CAVE_RECIPE_BOOKS } from "./cave.js";
 import { isRecipeId, type RecipeId } from "./craft.js";
 import { COOK_BUFF_SEC, type BuffSave } from "./cook.js";
 import { DISH_MAX_STAR, isDishId } from "./dish.js";
-import { DUNGEON_IDS, isDungeonId, type DungeonId } from "./dungeons.js";
+import { DUNGEON_IDS, isDungeonId, type BossDungeonId, type DungeonId } from "./dungeons.js";
 import {
   EQUIP_DEFS,
   EQUIP_SLOTS,
@@ -36,7 +36,7 @@ import { HOME_STELE, STELE_IDS, isSteleId, type SteleId } from "./steles.js";
 import { emptyJobSkills, legacyJobSkills, readJobSkills, type JobSkillSave } from "./skillTree.js";
 
 /** 今の保存データの版 */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /** 職業（剣士・魔道士のあと、E1 で4つ増えた。古い保存データには新しい職業がないので、Lv1 で始める） */
 export type JobId = "swordsman" | "mage" | "gladiator" | "thief" | "hunter" | "cleric";
@@ -102,6 +102,8 @@ export interface PlayerSave {
   shards: string[];
   /** もらった風の欠片のごほうび（10・20・30。1回だけ。版9 から） */
   shardRewards: number[];
+  /** 古い石の環の石柱を、正しい順に触れ終えたか（地下への階段が開いている。shared/plainsSites.ts。版10 から。古い保存データは false から始まる） */
+  ringSolved: boolean;
 }
 
 /** 合言葉の形（base64url の文字だけ。長さは決まっている） */
@@ -153,6 +155,7 @@ export function newPlayerSave(name: string): PlayerSave {
     found: [],
     shards: [],
     shardRewards: [],
+    ringSolved: false,
   };
 }
 
@@ -202,7 +205,7 @@ function fromV4(data: Obj, fallbackName: string): PlayerSave {
  */
 function fromV5(data: Obj, fallbackName: string): PlayerSave {
   const save = fromV6(data, fallbackName);
-  const books: Record<DungeonId, readonly RecipeId[]> = { d1: CAVE_RECIPE_BOOKS, d2: RUIN_RECIPE_BOOKS, d3: ROOT_RECIPE_BOOKS, d4: GUARDIAN_RECIPE_BOOKS };
+  const books: Record<BossDungeonId, readonly RecipeId[]> = { d1: CAVE_RECIPE_BOOKS, d2: RUIN_RECIPE_BOOKS, d3: ROOT_RECIPE_BOOKS, d4: GUARDIAN_RECIPE_BOOKS };
   save.bosses = DUNGEON_IDS.filter((d) => save.bosses.includes(d) || books[d].some((r) => save.recipes.includes(r)));
   return save;
 }
@@ -224,8 +227,13 @@ function fromV8(data: Obj, fallbackName: string): PlayerSave {
   return fromV9(data, fallbackName);
 }
 
-/** 版9 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+/** 版9 を読む。版10 との違いは石の環を解いたかだけで、なければ false（まだ解いていない）になる */
 function fromV9(data: Obj, fallbackName: string): PlayerSave {
+  return fromV10(data, fallbackName);
+}
+
+/** 版10 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+function fromV10(data: Obj, fallbackName: string): PlayerSave {
   const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
   if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
   const jobs = isObj(data.jobs) ? data.jobs : {};
@@ -275,6 +283,7 @@ function fromV9(data: Obj, fallbackName: string): PlayerSave {
   save.shards = WIND_SHARDS.filter((s) => shards.has(s.id)).map((s) => s.id);
   const rewards = Array.isArray(data.shardRewards) ? data.shardRewards : [];
   save.shardRewards = SHARD_REWARDS.filter((r) => rewards.includes(r.count)).map((r) => r.count);
+  save.ringSolved = data.ringSolved === true;
   return save;
 }
 
@@ -295,6 +304,7 @@ export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerS
   if (version === 7) return fromV7(raw, fallbackName);
   if (version === 8) return fromV8(raw, fallbackName);
   if (version === 9) return fromV9(raw, fallbackName);
+  if (version === 10) return fromV10(raw, fallbackName);
   return null;
 }
 

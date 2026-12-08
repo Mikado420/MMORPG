@@ -3,7 +3,8 @@
 
 import { HIDDEN_CHESTS } from "./hiddenChests.js";
 import type { ItemId } from "./items.js";
-import { colToWorld, rowToWorld } from "./terrain.js";
+import { RING, RING_PILLARS, RING_TABLET, RING_VAULT_DEPTH, RING_VAULT_LOOT, TOWER, TOWER_CHEST, TOWER_CHEST_LOOT } from "./plainsSites.js";
+import { colToWorld, rowToWorld, worldToCol, worldToRow } from "./terrain.js";
 
 /** 場所の種類：見どころ・採取・採掘・釣り・宝箱 */
 export type PoiKind = "sight" | "gather" | "mine" | "fish" | "chest";
@@ -25,7 +26,11 @@ export type SightLook =
   | "cape"
   | "spring"
   | "altar"
-  | "grave";
+  | "grave"
+  | "tower"
+  | "ring"
+  | "pillar"
+  | "tablet";
 
 /** 採れるもの1種類ぶん（min〜max 個） */
 export interface PoiYield {
@@ -57,6 +62,12 @@ export interface PoiDef {
   yields?: PoiYield[];
   /** 宝箱の中身 */
   loot?: ChestLoot;
+  /** 開けるのに必要な仕掛け（ring：古い石の環の石柱を順に触れて、地下への階段を開けた人だけ） */
+  lock?: "ring";
+  /** 宝箱を地面より深く置く量（m。見た目だけ。地下の小部屋） */
+  sink?: number;
+  /** 石の環の石柱の番号（RING_PILLARS の番号） */
+  pillar?: number;
 }
 
 // ---- 数値（仮） ----
@@ -109,6 +120,11 @@ function def(kind: PoiKind, col: number, row: number, name: string, extra: Parti
   const x = colToWorld(col) + shift[0];
   const z = rowToWorld(row) + shift[1];
   return { id: `${kind}_${col}_${row}`, kind, name: name || KIND_NAME[kind], col, row, x, z, ...extra };
+}
+
+/** 地形図のマスの番号でなく、位置（m）で置く場所（草原の新しい場所。H8）。id は名前で決める */
+function site(kind: PoiKind, id: string, name: string, x: number, z: number, extra: Partial<PoiDef> = {}): PoiDef {
+  return { id: `${kind}_${id}`, kind, name, col: Math.round(worldToCol(x)), row: Math.round(worldToRow(z)), x, z, ...extra };
 }
 
 const sight = (col: number, row: number, name: string, look: SightLook, shift?: readonly [number, number]): PoiDef =>
@@ -167,6 +183,13 @@ export const POIS: readonly PoiDef[] = [
   sight(700, 130, "古い墓所", "grave"),
   // 隠し宝箱（H7。hiddenChests.ts）。草原・風車の丘・王都のまわり
   ...HIDDEN_CHESTS.map((c) => chest(c.col, c.row, c.loot)),
+  // 草原の新しい場所（H8。plainsSites.ts）：崩れた見張り塔（頂上の宝箱）と、古い石の環（石柱・石碑・地下の宝箱）
+  site("sight", "tower", "崩れた見張り塔", TOWER.x, TOWER.z, { look: "tower" }),
+  site("chest", "tower_top", "見張り塔の宝箱", TOWER_CHEST.x, TOWER_CHEST.z, { loot: TOWER_CHEST_LOOT }),
+  site("sight", "ring", "古い石の環", RING.x, RING.z, { look: "ring" }),
+  ...RING_PILLARS.map((p, i) => site("sight", `ring_pillar_${i}`, p.name, p.x, p.z, { look: "pillar", pillar: i })),
+  site("sight", "ring_tablet", "古い石碑", RING_TABLET.x, RING_TABLET.z, { look: "tablet" }),
+  site("chest", "ring_vault", "地下の小部屋の宝箱", RING.x, RING.z, { loot: RING_VAULT_LOOT, lock: "ring", sink: RING_VAULT_DEPTH }),
 ];
 
 const BY_ID = new Map(POIS.map((p) => [p.id, p]));
@@ -192,7 +215,7 @@ export function nearestPoi(x: number, z: number, range = POI_USE_RANGE, filter?:
 
 /** その場所で何かできるか（眺めるだけの見どころは false） */
 export function isUsablePoi(p: PoiDef): boolean {
-  return p.kind !== "sight" || p.look === "statue" || p.look === "spring";
+  return p.kind !== "sight" || p.look === "statue" || p.look === "spring" || p.look === "pillar";
 }
 
 /** 取ったあと、その人が次に使えるまでの時間（秒）。宝箱は一度きりなので 0 */
@@ -237,4 +260,4 @@ export function fishCaught(reactionSec: number): boolean {
 }
 
 /** 使えなかった理由 */
-export type PoiFailReason = "dead" | "far" | "unknown" | "cooldown" | "opened" | "busy" | "no_session" | "too_fast" | "expired" | "missed" | "early" | "nothing" | "bag" | "sleeping";
+export type PoiFailReason = "dead" | "far" | "unknown" | "cooldown" | "opened" | "busy" | "no_session" | "too_fast" | "expired" | "missed" | "early" | "nothing" | "bag" | "sleeping" | "locked";

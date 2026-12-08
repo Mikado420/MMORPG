@@ -3,6 +3,8 @@ import {
   POI_MIN_TIME_RATIO,
   POI_SERVER_RANGE,
   POI_SESSION_MAX_SEC,
+  RING_SEQ_TIMEOUT_SEC,
+  ringTouch,
   fishCaught,
   poiById,
   poiRespawnSec,
@@ -14,6 +16,7 @@ import {
   type InventoryEntry,
   type PoiDef,
   type PoiFailReason,
+  type RingTouchResult,
 } from "@mmorpg/shared";
 import type { PlayerSim } from "./playerSim.js";
 
@@ -24,7 +27,7 @@ export type PoiStartOutcome =
 
 /** 場所を使った結果 */
 export type PoiResultOutcome =
-  | { ok: true; poi: string; kind: PoiDef["kind"]; items: InventoryEntry[]; gold: number; bless?: number; mp?: number }
+  | { ok: true; poi: string; kind: PoiDef["kind"]; items: InventoryEntry[]; gold: number; bless?: number; mp?: number; ring?: RingTouchResult }
   | { ok: false; poi: string; reason: PoiFailReason };
 
 /** 場所を使う頼みへの返事（始まった・結果が出た） */
@@ -47,6 +50,8 @@ const fail = (poi: string, reason: PoiFailReason): PoiReply => ({ result: { ok: 
  */
 export class PoiSessions {
   private sessions = new Map<string, Session>();
+  /** 石の環：その人がここまで正しく触れた石柱の番号と、最後に触れた時刻（ミリ秒）。保存はしない */
+  private rings = new Map<string, { seq: number[]; at: number }>();
 
   constructor(
     private now: () => number,
@@ -63,8 +68,11 @@ export class PoiSessions {
     const progress = sim.progress;
     // 聖域の祭壇：D4 で大ボスの入口になるまでは、眠っていると知らせるだけ
     if (poi.look === "altar") return fail(poi.id, "sleeping");
+    if (poi.look === "pillar") return this.touchPillar(id, sim, poi);
     if (poi.kind === "sight" && poi.look !== "statue" && poi.look !== "spring") return fail(poi.id, "nothing");
     if (poi.kind === "chest") {
+      // 地下の小部屋の宝箱は、石の環を解いた人だけが開けられる
+      if (poi.lock === "ring" && !progress.isRingSolved()) return fail(poi.id, "locked");
       if (!progress.markChestOpened(poi)) return fail(poi.id, "opened");
       const items = (poi.loot?.items ?? []).map((i) => ({ ...i }));
       for (const i of items) progress.addItem(i.item, i.count);
@@ -90,6 +98,20 @@ export class PoiSessions {
     const wait = poi.kind === "fish" ? rollFishWait(this.rng) : 0;
     this.sessions.set(id, { poi, startedAt: now, wait });
     return { started: { ok: true, poi: poi.id, kind: poi.kind as "gather" | "mine" | "fish", sec: poiWorkSec(poi), wait } };
+  }
+
+  /** 石の環の石柱に触れる。正しい順なら続き、間違えたら最初から。全部正しく触れたら、地下への階段が開く（保存される） */
+  private touchPillar(id: string, sim: PlayerSim, poi: PoiDef): PoiReply {
+    const progress = sim.progress;
+    const done = (ring: RingTouchResult): PoiReply => ({ result: { ok: true, poi: poi.id, kind: "sight", items: [], gold: 0, ring } });
+    if (progress.isRingSolved()) return done({ state: "solved" });
+    const now = this.now();
+    const prev = this.rings.get(id);
+    const seq = prev && now - prev.at <= RING_SEQ_TIMEOUT_SEC * 1000 ? prev.seq : [];
+    const out = ringTouch(seq, poi.pillar ?? -1);
+    this.rings.set(id, { seq: out.seq, at: now });
+    if (out.result.state === "solved") progress.markRingSolved();
+    return done(out.result);
   }
 
   /**
@@ -123,6 +145,7 @@ export class PoiSessions {
 
   cancel(id: string): void {
     this.sessions.delete(id);
+    this.rings.delete(id);
   }
 }
 

@@ -47,6 +47,8 @@ export class CaveSim extends RoomSim {
   ) {
     super(walkable, options, expandCamps(layout.camps), false);
     this.enemies.setScale(this.scaleFor(1));
+    // ボスのいないダンジョン（草原の小さな洞穴）は、入ったときから宝箱を開けられる
+    this.cleared = !layout.boss;
   }
 
   /** 人数に合わせた敵の強さの倍率（守護獣の戦いの場は guardianScale） */
@@ -103,7 +105,7 @@ export class CaveSim extends RoomSim {
     if (Math.hypot(sim.move.x - chest.x, sim.move.z - chest.z) > CAVE_CHEST_RANGE) return;
     this.opened.add(key);
     // 倒したあとに入ってきた仲間も、宝箱を開ければ倒したことになる
-    sim.progress.recordBoss(this.layout.id);
+    if (this.layout.boss) sim.progress.recordBoss(this.layout.id);
     this.chestResults.push([id, this.openChest(sim.progress)]);
     this.updates.inventoryChanged(id);
     this.updates.equipmentChanged(id);
@@ -166,7 +168,7 @@ export class CaveSim extends RoomSim {
     for (const id of this.statusDirty) {
       const key = this.keys.get(id) ?? id;
       const msg: CaveStatusMessage = { type: "cave", cleared: this.cleared, opened: this.opened.has(key), ...this.statusExtra() };
-      if (this.cleared) msg.bosses = this.players.get(id)?.progress.defeatedBosses() ?? [];
+      if (this.cleared && this.layout.boss) msg.bosses = this.players.get(id)?.progress.defeatedBosses() ?? [];
       list.push([id, msg]);
     }
     this.statusDirty.clear();
