@@ -7,7 +7,7 @@ import type { WorldSim } from "./worldSim";
  * 外の大陸と洞窟のどちらでも受け付ける、遊びのメッセージ（入力・装備・名前）を部屋の計算に渡す。
  * 受け付けたら true
  */
-export function routeCommon(sim: RoomSim, id: string, msg: RawMessage): boolean {
+export function routeCommon(sim: RoomSim, id: string, msg: RawMessage, reply: (m: ServerMessage) => void): boolean {
   switch (msg?.type) {
     case "input":
       sim.receiveInputs(id, msg.inputs);
@@ -24,6 +24,16 @@ export function routeCommon(sim: RoomSim, id: string, msg: RawMessage): boolean 
     case "useItem":
       sim.useItem(id, msg.item);
       return true;
+    case "skillUp": {
+      const out = sim.skillUp(id, msg.id);
+      if (out) reply({ type: "skillResult", ...out });
+      return true;
+    }
+    case "skillSlot": {
+      const out = sim.skillSlot(id, msg.slot, msg.id);
+      if (out) reply({ type: "skillResult", ...out });
+      return true;
+    }
     case "rename": {
       const name = sanitizeName(msg.name);
       if (name) sim.rename(id, name);
@@ -38,7 +48,7 @@ export function routeCommon(sim: RoomSim, id: string, msg: RawMessage): boolean 
  * 結果を本人に返すものは reply で送る
  */
 export function routeMessage(sim: WorldSim, id: string, msg: RawMessage, reply: (m: ServerMessage) => void): void {
-  if (routeCommon(sim, id, msg)) return;
+  if (routeCommon(sim, id, msg, reply)) return;
   switch (msg?.type) {
     case "enhance": {
       const out = sim.enhance(id, msg.slot);
@@ -73,6 +83,11 @@ export function routeMessage(sim: WorldSim, id: string, msg: RawMessage, reply: 
     case "brewFinish": {
       const out = sim.brewFinish(id, msg.scores);
       if (out) reply({ type: "brewResult", ...out });
+      return;
+    }
+    case "skillReset": {
+      const out = sim.skillReset(id);
+      if (out) reply({ type: "skillResult", ...out });
       return;
     }
     case "changeJob": {

@@ -17,6 +17,8 @@ import {
   calcDamage,
   isWalkable,
 } from "@mmorpg/shared";
+import { learnSkills } from "../test/skilled.js";
+import { PlayerProgress } from "./playerProgress.js";
 import { WorldSim } from "./worldSim.js";
 
 const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url));
@@ -145,7 +147,7 @@ describe("剣士のスキル（server の判定）", () => {
 
   it("斬り払いは2回斬り、待ち時間中は使えない", () => {
     const sim = new WorldSim(heights);
-    sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 2 });
+    sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 2 }, new PlayerProgress(learnSkills()));
     const a = new Driver(sim, "a");
     a.step(0, 0, false, 1);
     expect(scarecrowHp(sim)).toBe(SCARECROW_MAX_HP - dmg(SLASH_POWER));
@@ -160,7 +162,7 @@ describe("剣士のスキル（server の判定）", () => {
 
   it("踏み込み斬りは離れた敵に近づいて斬り、MP を使う", () => {
     const sim = new WorldSim(heights);
-    sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 4 });
+    sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 4 }, new PlayerProgress(learnSkills()));
     const a = new Driver(sim, "a");
     a.step(0, 0, false, 2);
     expect(scarecrowHp(sim)).toBe(SCARECROW_MAX_HP - dmg(THRUST_POWER));
@@ -173,7 +175,7 @@ describe("剣士のスキル（server の判定）", () => {
 describe("攻撃の自動追従（server）", () => {
   it("入のとき、背を向けていても近くの敵へ向いて当たる", () => {
     const sim = new WorldSim(heights);
-    sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 2 });
+    sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 2 }, new PlayerProgress(learnSkills()));
     new Driver(sim, "a").step(0, -0.01, true);
     expect(scarecrowHp(sim)).toBe(SCARECROW_MAX_HP - HIT);
   });

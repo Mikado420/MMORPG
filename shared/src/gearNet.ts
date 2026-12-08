@@ -6,6 +6,7 @@ import type { JobChangeOutcome } from "./jobs.js";
 import type { EquipSave, EquipSlot, JobId, LevelSave } from "./save.js";
 import type { DungeonId } from "./dungeons.js";
 import type { SteleId, WarpFailReason } from "./steles.js";
+import type { JobSkillSave } from "./skillTree.js";
 
 // 装備・鍛冶・転職・転移の石碑のメッセージ（net.ts の ClientMessage・ServerMessage に含まれる）
 
@@ -93,6 +94,8 @@ export interface EquipmentView {
   dishes: DishId[];
   /** 使える調合のレシピ */
   potions: PotionId[];
+  /** 今の職業のスキルの育て方（残りのポイントは、レベルから client が計算する） */
+  skills: JobSkillSave;
 }
 
 export interface EquipmentMessage extends EquipmentView {

@@ -196,3 +196,15 @@ export function legacyJobSkills(job: JobId, level: number): JobSkillSave {
   for (const id of LEGACY_LEARN_ORDER[job]) raiseSkill(job, level, out, id);
   return out;
 }
+
+/** テスト用：今ある技（動きのあるアクティブ）をすべてスキルレベル1で覚え、枠にセットした形（解放レベル・前提・ポイントは見ない） */
+export function implementedSkillsForTest(job: JobId): JobSkillSave {
+  const out = emptyJobSkills();
+  for (const node of SKILL_TREES[job]) {
+    if (node.kind !== "active" || node.impl === undefined) continue;
+    out.levels[node.id] = 1;
+    const free = out.slots.indexOf(null);
+    if (free >= 0) out.slots[free] = node.id;
+  }
+  return out;
+}

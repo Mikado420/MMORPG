@@ -17,6 +17,7 @@ describe("聖職者の演奏（通信）", () => {
     const far = await TestClient.connect();
     const dead = await TestClient.connect();
     await a.teleport(PX, PZ);
+    a.sendRaw({ type: "test", op: "skills" });
     a.sendRaw({ type: "changeJob", job: "cleric" });
     await waitFor(() => a.see(a.id)?.job === "cleric");
 

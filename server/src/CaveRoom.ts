@@ -136,7 +136,7 @@ export class CaveRoom extends GameRoom<CaveSim> {
       void this.issueTransfer(ws, id);
       return;
     }
-    routeCommon(this.sim, id, msg);
+    routeCommon(this.sim, id, msg, (reply) => this.send(ws, reply));
   }
 
   /** 引き継ぎコードの発行を外の部屋（記録の持ち主）に頼み、本人にだけ知らせる */

@@ -21,6 +21,7 @@ import {
   totalEquipBonus,
   type EquipSave,
 } from "@mmorpg/shared";
+import { learnSkills } from "../test/skilled.js";
 import { PlayerProgress } from "./playerProgress.js";
 import { WorldSim } from "./worldSim.js";
 
@@ -36,7 +37,7 @@ const PRIEST_SPOT = { x: PLAZA_X + priest.dx, z: PLAZA_Z + priest.dz + 1 };
 const sword = (quality = 1, plus = 0): EquipSave => ({ id: "wood_sword", quality, plus });
 const staff = (quality = 1, plus = 0): EquipSave => ({ id: "apprentice_staff", quality, plus });
 
-function setup(progress = new PlayerProgress()): { sim: WorldSim; progress: PlayerProgress } {
+function setup(progress = new PlayerProgress(learnSkills())): { sim: WorldSim; progress: PlayerProgress } {
   const sim = new WorldSim(heights, { spawns: [] });
   sim.addPlayer("a", PRIEST_SPOT, progress);
   sim.takeEquipmentUpdates();

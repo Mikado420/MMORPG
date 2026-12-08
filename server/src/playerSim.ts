@@ -41,6 +41,8 @@ export interface PlayerSim {
   /** これまでにスキルを使った回数と、最後に使ったスキル */
   skillCount: number;
   lastSkill: SkillId;
+  /** 最後に使ったスキルの、スキルレベルでの威力の倍率（続けて斬る・撃つぶんにも使う） */
+  skillScale: number;
   /** 斬り払いの、まだ斬っていない回数と、次に斬るまでの残り時間（秒） */
   slashHitsLeft: number;
   slashTimer: number;
@@ -57,9 +59,9 @@ export interface PlayerSim {
   progress: PlayerProgress;
 }
 
-/** 今の職業の強さに、装備が足す攻撃力・防御力と、効いている料理の効き目を足した強さ */
+/** 今の職業の強さに、装備が足す攻撃力・防御力と、効いている料理の効き目と、パッシブのスキルを足した強さ */
 export function statsWithEquipment(progress: PlayerProgress): CombatStats {
-  return withBuff(withEquipBonus(jobStats(progress.job, progress.level), progress.equipBonus()), progress.currentBuff());
+  return progress.withPassives(withBuff(withEquipBonus(jobStats(progress.job, progress.level), progress.equipBonus()), progress.currentBuff()));
 }
 
 /** (x, z) に立つプレイヤーを作る（職業は progress の今の職業）。progress は保存されていた記録（なければ、はじめての人） */
@@ -79,6 +81,7 @@ export function createPlayerSim(x: number, z: number, progress = new PlayerProgr
     attackCount: 0,
     skillCount: 0,
     lastSkill: 1,
+    skillScale: 1,
     slashHitsLeft: 0,
     slashTimer: 0,
     slashAttack: false,

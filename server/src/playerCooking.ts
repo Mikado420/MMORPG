@@ -17,10 +17,10 @@ import {
   type CraftFailReason,
   type DishId,
 } from "@mmorpg/shared";
-import { ProgressData } from "./playerProgressData.js";
+import { SkillProgress } from "./playerSkills.js";
 
 /** 料理に関する記録の操作（料理を作る・食べる・効き目の時間を進める）。server だけが行う */
-export class CookingProgress extends ProgressData {
+export class CookingProgress extends SkillProgress {
   /** 使える料理のレシピ */
   knownDishes(): DishId[] {
     return DISH_IDS.filter((id) => isDishKnown(id, this.recipes));

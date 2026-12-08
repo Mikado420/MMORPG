@@ -23,6 +23,8 @@ import {
   type LevelSave,
   type PlayerSave,
   type SteleId,
+  copyJobSkills,
+  type JobSkillSave,
 } from "@mmorpg/shared";
 
 /**
@@ -54,6 +56,8 @@ export class ProgressData {
   protected bosses: Set<DungeonId>;
   /** 効いている料理（同時に1つ。残り時間は部屋にいるあいだだけ減る） */
   protected buff: BuffSave | null;
+  /** 職業ごとのスキルの育て方 */
+  protected skills: Record<JobId, JobSkillSave>;
   /** まだ保存していない変化があるか */
   dirty = false;
 
@@ -73,6 +77,7 @@ export class ProgressData {
     this.cooldowns = new Map(Object.entries(save.cooldowns));
     this.bosses = new Set(save.bosses);
     this.buff = save.buff ? { ...save.buff } : null;
+    this.skills = Object.fromEntries(JOB_IDS.map((j) => [j, copyJobSkills(save.skills[j])])) as Record<JobId, JobSkillSave>;
   }
 
   /** 中ボスを倒したダンジョン（決まった並び順） */
@@ -184,6 +189,7 @@ export class ProgressData {
     save.chests = this.openedChests();
     save.bosses = this.defeatedBosses();
     save.buff = this.buff ? { ...this.buff } : null;
+    for (const j of JOB_IDS) save.skills[j] = copyJobSkills(this.skills[j]);
     for (const p of POIS) {
       const at = this.cooldowns.get(p.id);
       if (at !== undefined) save.cooldowns[p.id] = at;

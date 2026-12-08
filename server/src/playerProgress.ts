@@ -165,6 +165,7 @@ export class PlayerProgress extends BrewingProgress {
       dishes: this.knownDishes(),
       brewing: this.craftLevel("brewing"),
       potions: this.knownPotions(),
+      skills: this.jobSkills(),
     };
   }
 

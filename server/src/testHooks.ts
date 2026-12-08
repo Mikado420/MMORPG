@@ -11,6 +11,7 @@ export function testHook(sim: RoomSim, id: string, msg: Record<string, unknown>)
   if (msg.op === "item" && isItemId(msg.item)) sim.giveItem(id, msg.item, Math.max(1, num(msg.count)));
   if (msg.op === "gold") sim.giveGold(id, Math.max(1, num(msg.amount)));
   if (msg.op === "hp") sim.setHp(id, num(msg.hp));
+  if (msg.op === "skills") sim.progressOf(id)?.learnLegacySkillsForTest();
   if (msg.op === "kill") {
     const me = sim.stateOf(id);
     if (!me) return;

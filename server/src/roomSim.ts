@@ -7,6 +7,7 @@ import {
   parseDishItem,
   stepMovement,
   type EquipSlot,
+  type SkillOutcome,
   type WalkableFn,
 } from "@mmorpg/shared";
 import { regenerate, respawn, tickDead } from "./playerVitals.js";
@@ -52,6 +53,32 @@ export abstract class RoomSim extends RoomSimBase {
     this.updates.inventoryChanged(id);
     if (parseDishItem(item)) this.equipmentChanged(id, sim);
     return true;
+  }
+
+  /** 今の職業のスキルを1つ上げる（パッシブなら強さが変わる）。結果を返す（頼んだ人にだけ知らせる） */
+  skillUp(id: string, skill: unknown): SkillOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    const out = sim.progress.raiseSkill(skill);
+    if (out.ok) this.skillsChanged(id, sim);
+    return out;
+  }
+
+  /** slot 番目（0 から）の枠に、覚えたアクティブをセットする（null なら外す）。結果を返す */
+  skillSlot(id: string, slot: unknown, skill: unknown): SkillOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    const out = sim.progress.setSkillSlot(slot, skill);
+    if (out.ok) this.updates.equipmentChanged(id);
+    return out;
+  }
+
+  /** スキルが変わった：強さを直し（増えた最大HPのぶんだけ今のHPも増やす）、本人に知らせる */
+  protected skillsChanged(id: string, sim: PlayerSim): void {
+    const oldMax = sim.stats.maxHp;
+    sim.stats = statsWithEquipment(sim.progress);
+    if (sim.hp > 0) sim.hp = Math.min(sim.stats.maxHp, sim.hp + Math.max(0, sim.stats.maxHp - oldMax));
+    this.updates.equipmentChanged(id);
   }
 
   protected equipmentChanged(id: string, sim: PlayerSim): void {
@@ -120,7 +147,9 @@ export abstract class RoomSim extends RoomSimBase {
         const held = sim.move.holdLeft > 0;
         stepMovement(sim.move, input, SIM_DT, this.walkableFor(sim));
         sim.move.autoAim = input.aim !== false;
-        if (!held && (input.skill === 1 || input.skill === 2)) this.combat.skill(id, sim, input.skill);
+        // スキルは枠の番号で届く。枠にあるスキルの動きとスキルレベルで使う
+        const slot = !held && input.skill ? sim.progress.slotSkill(input.skill - 1) : null;
+        if (slot) this.combat.skill(id, sim, slot.impl, slot.level);
         if (!held && input.attack) this.combat.attack(id, sim);
         sim.tokens -= 1;
         sim.lastSeq = input.seq;

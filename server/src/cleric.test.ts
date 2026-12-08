@@ -18,6 +18,7 @@ import {
   SONIC_RANGE,
   type JobId,
 } from "@mmorpg/shared";
+import { learnSkills } from "../test/skilled.js";
 import { PlayerProgress } from "./playerProgress.js";
 import { statsWithEquipment } from "./playerSim.js";
 import { WorldSim } from "./worldSim.js";
@@ -31,7 +32,7 @@ const TICK_MS = SIM_DT * 1000;
 function progress(job: JobId): PlayerProgress {
   const save = newPlayerSave("テスト");
   save.job = job;
-  return new PlayerProgress(save);
+  return new PlayerProgress(learnSkills(save));
 }
 
 /** 聖職者 a をかかしの南に置く。others は a からのずれ（東へ dx m）で置くほかの人 */

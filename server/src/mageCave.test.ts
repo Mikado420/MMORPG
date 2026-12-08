@@ -15,6 +15,7 @@ import {
   type EnemySnapshot,
 } from "@mmorpg/shared";
 import { CaveSim } from "./caveSim.js";
+import { learnSkills } from "../test/skilled.js";
 import { PlayerProgress } from "./playerProgress.js";
 import { RoomSim } from "./roomSim.js";
 import { WorldSim } from "./worldSim.js";
@@ -33,7 +34,7 @@ function mageProgress(): PlayerProgress {
   save.job = "mage";
   save.equipment.weapon = starterWeapon("mage");
   save.gear = [{ id: "wood_sword", quality: 1, plus: 0 }];
-  return new PlayerProgress(save);
+  return new PlayerProgress(learnSkills(save));
 }
 
 const dummies = (list: Array<[number, number]>): EnemyCamp[] =>

@@ -14,6 +14,7 @@ import {
   newPlayerSave,
   type JobId,
 } from "@mmorpg/shared";
+import { learnSkills } from "../test/skilled.js";
 import { PlayerProgress } from "./playerProgress.js";
 import { WorldSim } from "./worldSim.js";
 
@@ -27,7 +28,7 @@ function setup(job: JobId, dx: number, dz: number): { sim: WorldSim; step: (a?: 
   const save = newPlayerSave("テスト");
   save.job = job;
   const sim = new WorldSim(heights);
-  sim.addPlayer("a", { x: SCARECROW_X + dx, z: SCARECROW_Z + dz }, new PlayerProgress(save));
+  sim.addPlayer("a", { x: SCARECROW_X + dx, z: SCARECROW_Z + dz }, new PlayerProgress(learnSkills(save)));
   let seq = 0;
   const step = (attack = false, skill?: 1 | 2, mx = 0, mz = 0) => {
     sim.receiveInputs("a", [{ seq: ++seq, mx, mz, dodge: false, attack, skill, aim: true }]);

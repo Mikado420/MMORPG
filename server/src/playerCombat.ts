@@ -29,6 +29,7 @@ import {
   type ShotKind,
   type ShotState,
   type SkillId,
+  skillPowerScale,
   type WalkableFn,
 } from "@mmorpg/shared";
 import { playSupport } from "./clericSupport.js";
@@ -45,6 +46,8 @@ interface LiveShot {
   owner: string;
   kind: ShotKind;
   state: ShotState;
+  /** 威力の倍率（スキルレベル・通常攻撃と同じ名前のスキルで上がる） */
+  scale: number;
 }
 
 /**
@@ -125,13 +128,14 @@ export class PlayerCombat {
     if (sim.progress.job === "hunter") {
       // 速射の2本目以降
       sim.slashTimer += RAPID_INTERVAL;
-      this.launch(id, sim, "rapid");
+      this.launch(id, sim, "rapid", sim.skillScale);
       return;
     }
     sim.slashTimer += SLASH_HIT_INTERVAL;
     if (isMeleeJob(sim.progress.job)) {
       const job = sim.progress.job;
-      this.fanHit(id, sim, sim.slashAttack ? MELEE_ATTACK_DEFS[job] : MELEE_SKILL_DEFS[job][sim.lastSkill].fan);
+      if (sim.slashAttack) this.fanHit(id, sim, MELEE_ATTACK_DEFS[job], 1);
+      else this.fanHit(id, sim, MELEE_SKILL_DEFS[job][sim.lastSkill].fan, sim.skillScale);
       return;
     }
     this.skillHit(id, sim, 1);
@@ -139,36 +143,38 @@ export class PlayerCombat {
 
   /** 剣闘士・盗賊の攻撃：扇形に1回斬る。残りの回数があれば、時間が来たら tickSlash が斬る */
   private meleeStart(id: string, sim: PlayerSim, def: FanDef, attack: boolean): void {
-    this.fanHit(id, sim, def);
+    this.fanHit(id, sim, def, attack ? 1 : sim.skillScale);
     sim.slashAttack = attack;
     sim.slashHitsLeft = def.hits - 1;
     sim.slashTimer = def.hitInterval;
   }
 
-  private fanHit(id: string, sim: PlayerSim, def: FanDef): void {
+  /** scale は威力の倍率（スキルレベルで上がる） */
+  private fanHit(id: string, sim: PlayerSim, def: FanDef, scale: number): void {
     const { x, z, facing } = sim.move;
     const area = def.arcDeg >= CLOAK_AREA_ARC_DEG;
     for (const enemy of [...this.enemies.alive(area)]) {
-      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power, "none", false, area);
+      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power * scale, "none", false, area);
     }
   }
 
   /** 跳躍斬り：着地点の周りの敵すべてに当てる */
   private leapHit(id: string, sim: PlayerSim, power: number, radius: number): void {
     for (const enemy of inBlast(sim.move.x, sim.move.z, radius, [...this.enemies.alive(true)])) {
-      if (enemy.hp > 0) this.hitEnemy(id, sim, enemy, power, "none", false, true);
+      if (enemy.hp > 0) this.hitEnemy(id, sim, enemy, power * sim.skillScale, "none", false, true);
     }
   }
 
   /**
    * スキル（MP・待ち時間の判定と、踏み込み・瞬間移動の移動は client と同じ式。当たりとダメージは server が決める）。
-   * 剣士は斬る、魔道士は火球を撃つ（瞬間移動は移るだけ）
+   * 剣士は斬る、魔道士は火球を撃つ（瞬間移動は移るだけ）。level はスキルレベル（威力が上がる）
    */
-  skill(id: string, sim: PlayerSim, skill: SkillId): void {
+  skill(id: string, sim: PlayerSim, skill: SkillId, level = 1): void {
     const job = sim.progress.job;
     if (!tryStartJobSkill(job, sim.move, skill, this.enemies.alive(), this.walkable)) return;
     sim.skillCount++;
     sim.lastSkill = skill;
+    sim.skillScale = skillPowerScale(level);
     if (isMeleeJob(job)) {
       const def = MELEE_SKILL_DEFS[job][skill];
       if (def.kind === "fan") this.meleeStart(id, sim, def.fan, false);
@@ -176,7 +182,7 @@ export class PlayerCombat {
       return;
     }
     if (job === "mage") {
-      if (skill === 1) this.launch(id, sim, "fireball");
+      if (skill === 1) this.launch(id, sim, "fireball", sim.skillScale);
       return;
     }
     if (job === "cleric") {
@@ -187,11 +193,11 @@ export class PlayerCombat {
     if (job === "hunter") {
       if (skill === 1) {
         // 速射：1本目はすぐ、残りは tickSlash が間をあけて撃つ
-        this.launch(id, sim, "rapid");
+        this.launch(id, sim, "rapid", sim.skillScale);
         sim.slashHitsLeft = RAPID_SHOTS - 1;
         sim.slashTimer = RAPID_INTERVAL;
       } else {
-        this.launch(id, sim, "backstep");
+        this.launch(id, sim, "backstep", sim.skillScale);
       }
       return;
     }
@@ -209,7 +215,7 @@ export class PlayerCombat {
     if (!tryStartJobAttack(job, sim.move, this.enemies.alive())) return;
     sim.attackCount++;
     if (job === "mage" || job === "hunter" || job === "cleric") {
-      this.launch(id, sim, job === "mage" ? "bolt" : job === "hunter" ? "arrow" : "sonic");
+      this.launch(id, sim, job === "mage" ? "bolt" : job === "hunter" ? "arrow" : "sonic", sim.progress.attackScale());
       return;
     }
     if (isMeleeJob(job)) {
@@ -223,9 +229,9 @@ export class PlayerCombat {
   }
 
   /** 魔法の弾を、向いている方へ撃ち出す（飛ばすのは tickShots） */
-  private launch(id: string, sim: PlayerSim, kind: ShotKind): void {
+  private launch(id: string, sim: PlayerSim, kind: ShotKind, scale: number): void {
     const { x, z, facing } = sim.move;
-    this.shots.push({ owner: id, kind, state: launchShot(x, z, facing, SHOT_DEFS[kind].range) });
+    this.shots.push({ owner: id, kind, scale, state: launchShot(x, z, facing, SHOT_DEFS[kind].range) });
   }
 
   /**
@@ -250,10 +256,10 @@ export class PlayerCombat {
       }
       if (def.blast > 0) {
         for (const enemy of inBlast(end.x, end.z, def.blast, blastTargets)) {
-          if (enemy.hp > 0) this.hitEnemy(shot.owner, sim, enemy, def.power, def.element, def.magic, true);
+          if (enemy.hp > 0) this.hitEnemy(shot.owner, sim, enemy, def.power * shot.scale, def.element, def.magic, true);
         }
       } else if (end.kind === "hit") {
-        this.hitEnemy(shot.owner, sim, end.target, def.power, def.element, def.magic);
+        this.hitEnemy(shot.owner, sim, end.target, def.power * shot.scale, def.element, def.magic);
       }
     }
     this.shots = rest;
@@ -286,7 +292,7 @@ export class PlayerCombat {
     const def = SKILL_DEFS[skill];
     const { x, z, facing } = sim.move;
     for (const enemy of [...this.enemies.alive()]) {
-      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power);
+      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power * sim.skillScale);
     }
   }
 

@@ -23,6 +23,7 @@ export * from "./jobSkills.js";
 export * from "./skillConstants.js";
 export * from "./skillTrees.js";
 export * from "./skillTree.js";
+export * from "./skillNet.js";
 export * from "./items.js";
 export * from "./level.js";
 export * from "./save.js";
