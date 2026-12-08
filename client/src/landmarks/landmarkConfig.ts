@@ -18,6 +18,8 @@ export const LM_COLORS = {
   mist: "#FFFFFF",
   rainbow: ["#FF6B6B", "#FFB347", "#FFE066", "#5BD68A", "#4DABF7", "#B197FC"],
   rock: "#7A6A55",
+  rockDark: "#5E5143",
+  rockTree: "#4E8E58",
   rockGrass: "#7FC48A",
   crystal: ["#7FDCFF", "#A8EFFF", "#5CC8F0"],
   bone: "#EFE9DA",

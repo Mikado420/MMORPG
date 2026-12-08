@@ -67,20 +67,37 @@ export function addWaterfall(b: LandmarkBatch): void {
   });
 }
 
-/** 浮遊岩：草の生えた岩の塊が宙に浮かぶ（下がとがった岩と、上の草の面） */
+/** 浮遊岩：草の生えた岩の塊が宙に浮かぶ。下は大小いくつかの岩の房がぶら下がり、上は丸い草の丘と木立（ただの三角形に見えないように） */
 export function addFloatingRocks(b: LandmarkBatch): void {
   FLOATING_ROCKS.forEach(([col, row, size], i) => {
     const r = size * FLOATING.radiusPerSize;
     const x = colToWorld(col);
     const z = rowToWorld(row);
     const y = b.ground([col, row]) + FLOATING.hover + size * FLOATING.hoverPerSize;
-    const body = CreateCylinder(`float-body${i}`, { height: r * 1.5, diameterTop: r * 2, diameterBottom: 0, tessellation: 7 }, b.scene);
-    body.position.set(x, y - r * 0.75, z);
+    // 岩の本体（横に広く、下へ丸くすぼむ）
+    const body = CreateCylinder(`float-body${i}`, { height: r * 0.9, diameterTop: r * 2, diameterBottom: r * 0.9, tessellation: 9 }, b.scene);
+    body.position.set(x, y - r * 0.45, z);
     b.add(body, C.rock);
-    const grass = CreateSphere(`float-grass${i}`, { diameter: r * 2.1, segments: 4 }, b.scene);
-    grass.scaling.y = 0.2;
+    // 下にぶら下がる岩の房（とがった岩を数本、向きと長さを変えて）
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + i;
+      const len = r * (0.7 + 0.35 * ((k + i) % 3));
+      const hang = CreateCylinder(`float-hang${i}-${k}`, { height: len, diameterTop: r * 0.7, diameterBottom: 0, tessellation: 6 }, b.scene);
+      hang.position.set(x + Math.cos(a) * r * 0.45, y - r * 0.9 - len / 2 + r * 0.15, z + Math.sin(a) * r * 0.45);
+      b.add(hang, C.rockDark);
+    }
+    // 上は、丸く盛り上がる草の丘と、木立
+    const grass = CreateSphere(`float-grass${i}`, { diameter: r * 2.1, segments: 5 }, b.scene);
+    grass.scaling.y = 0.28;
     grass.position.set(x, y + 0.1, z);
     b.add(grass, C.rockGrass);
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + i * 1.7;
+      const tree = CreateSphere(`float-tree${i}-${k}`, { diameter: r * 0.45, segments: 4 }, b.scene);
+      tree.scaling.y = 1.2;
+      tree.position.set(x + Math.cos(a) * r * 0.45, y + r * 0.2, z + Math.sin(a) * r * 0.45);
+      b.add(tree, C.rockTree);
+    }
   });
 }
 
