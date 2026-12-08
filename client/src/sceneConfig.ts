@@ -136,6 +136,10 @@ export const MAGIC_FX = {
   backstep: { color: "#BFE8A0", size: 0.22, height: 1.2, stretch: 8 },
   /** 聖職者の音撃（淡い金色の音の弾） */
   sonic: { color: "#FFE58A", size: 0.5, height: 1.1, glow: "#FFF6C8" },
+  /** 聖職者の演奏：効果が届く範囲まで地面に広がる輪の色（1：癒しの調べ、2：戦いの行進曲）・出ている時間（秒）・濃さ */
+  playColors: { 1: "#7CFFA8", 2: "#FFB45E" },
+  playSec: 0.8,
+  playAlpha: 0.45,
   /** 弾が当たった・飛びきったときの光が出ている時間（秒） */
   burstSec: 0.35,
   /** 瞬間移動の光の柱が出ている時間（秒）・太さ・高さ（m） */

@@ -19,6 +19,8 @@ export class Hud {
   private hpEl: HTMLDivElement;
   private poisonEl: HTMLDivElement;
   private poisonLabel = "";
+  private marchEl: HTMLDivElement;
+  private marchLabel = "";
 
   constructor() {
     this.el = document.createElement("div");
@@ -56,6 +58,20 @@ export class Hud {
     this.poisonEl.id = "poison-badge";
     this.poisonEl.hidden = true;
     document.body.appendChild(this.poisonEl);
+
+    this.marchEl = document.createElement("div");
+    this.marchEl.id = "march-badge";
+    this.marchEl.hidden = true;
+    document.body.appendChild(this.marchEl);
+  }
+
+  /** 戦いの行進曲で攻撃力が上がっているあいだ、残りの秒数を出す（0 なら消す） */
+  showMarch(sec: number): void {
+    const text = sec > 0 ? `♪ 攻撃力アップ ${sec}秒` : "";
+    if (text === this.marchLabel) return;
+    this.marchLabel = text;
+    this.marchEl.hidden = text === "";
+    this.marchEl.textContent = text;
   }
 
   /** 毒のあいだ、HP のバーを紫にして、残りの秒数を出す（0 なら消す） */

@@ -79,12 +79,14 @@ export class CharAnimator {
 
   /** 通常攻撃の動き（剣士は振り下ろし、魔道士は杖を突き出す） */
   playAttack(job: JobId): void {
-    this.start(job === "mage" || job === "hunter" ? "cast" : "slash", CHAR_ANIM.attackSec);
+    this.start(job === "mage" || job === "hunter" || job === "cleric" ? "cast" : "slash", CHAR_ANIM.attackSec);
   }
 
   /** スキルの動き */
   playSkill(job: JobId, skill: 1 | 2): void {
-    const kind: ActionKind = job === "mage" || job === "hunter" ? (skill === 1 ? "fire" : "raise") : skill === 1 ? "sweep" : "thrust";
+    // 聖職者の演奏は、楽器を掲げる
+    const kind: ActionKind =
+      job === "cleric" ? "raise" : job === "mage" || job === "hunter" ? (skill === 1 ? "fire" : "raise") : skill === 1 ? "sweep" : "thrust";
     this.start(kind, CHAR_ANIM.skillSec);
   }
 

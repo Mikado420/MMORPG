@@ -86,6 +86,8 @@ enemies.onMyHit = (heavy) => {
 const feedback = new Feedback(overlay, notices, footOf);
 mode.prepare?.(player.position.x, player.position.z);
 
+// 戦いの行進曲で強化されている人の id
+const marching = new Set<string>();
 // 自分の毒の残り時間（秒）
 let selfPoison = 0;
 // 自分の、動きが遅くなっている残り時間（秒）
@@ -105,6 +107,12 @@ net.onState = (state, selfId) => {
   if (slow > 0 && selfSlow <= 0) notices.show("声で動きが遅くなった！");
   selfSlow = slow;
   hud.showPoison(selfPoison);
+  hud.showMarch(self?.march ?? 0);
+  // 戦いの行進曲で強化されている人（頭の上の名前に印を付ける）
+  marching.clear();
+  state.players.forEach((p, id) => {
+    if ((p.march ?? 0) > 0) marching.add(id);
+  });
   remotes.onState(state, selfId, now);
   enemies.onState(state.enemies, state.hits, selfId, now);
   drops.onState(state.drops);
@@ -198,7 +206,7 @@ engine.runRenderLoop(() => {
   nameTags.begin();
   for (const [id, name] of net.names) {
     const foot = footOf(id);
-    if (foot) nameTags.show(id, foot, name, id === net.selfId, followCamera.camera.position);
+    if (foot) nameTags.show(id, foot, marching.has(id) ? `♪${name}` : name, id === net.selfId, followCamera.camera.position);
   }
   mode.showNames(nameTags, followCamera.camera.position);
   nameTags.end();

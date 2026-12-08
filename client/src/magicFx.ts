@@ -4,7 +4,7 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder"
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { SHOT_DEFS, advanceShot, launchShot, type CombatTarget, type ShotKind, type ShotState } from "@mmorpg/shared";
+import { CLERIC_SUPPORT_RANGE, SHOT_DEFS, advanceShot, launchShot, type CombatTarget, type ShotKind, type ShotState } from "@mmorpg/shared";
 import type { Ground } from "./ground";
 import { MAGIC_FX } from "./sceneConfig";
 
@@ -66,6 +66,13 @@ export class MagicFx {
   fireVolley(kind: ShotKind, x: number, z: number, facing: number, count: number, interval: number): void {
     this.fire(kind, x, z, facing);
     for (let i = 1; i < count; i++) this.queued.push({ wait: interval * i, kind, x, z, facing });
+  }
+
+  /** 聖職者の演奏：足元から、効果が届く範囲（CLERIC_SUPPORT_RANGE）まで光の輪が広がる */
+  play(skill: 1 | 2, x: number, z: number): void {
+    const mesh = CreateCylinder("magic-play", { height: 0.06, diameter: 1, tessellation: 32 }, this.scene);
+    this.addFlash(mesh, MAGIC_FX.playColors[skill], MAGIC_FX.playSec, CLERIC_SUPPORT_RANGE * 2, MAGIC_FX.playAlpha);
+    this.place(mesh, x, z, 0.15);
   }
 
   /** 瞬間移動：行く前の場所と、着いた場所に光の柱を立てる */

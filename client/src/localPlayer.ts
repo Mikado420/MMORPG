@@ -189,6 +189,7 @@ export class LocalPlayer {
     if (isMeleeJob(this.job)) this.meleeFx.attack(this.job, x, this.terrain.standHeight(x, z), z, facing);
     else if (this.job === "mage") this.magic.fire("bolt", x, z, facing);
     else if (this.job === "hunter") this.magic.fire("arrow", x, z, facing);
+    else if (this.job === "cleric") this.magic.fire("sonic", x, z, facing);
     else this.swing.play(x, this.terrain.standHeight(x, z), z, facing);
   }
 
@@ -210,7 +211,8 @@ export class LocalPlayer {
         this.prev.x = x;
         this.prev.z = z;
       }
-    } else if (this.job !== "mage") this.skillFx.play(skill, x, this.terrain.standHeight(x, z), z, facing);
+    } else if (this.job === "cleric") this.magic.play(skill, x, z);
+    else if (this.job !== "mage") this.skillFx.play(skill, x, this.terrain.standHeight(x, z), z, facing);
     else if (skill === 1) this.magic.fire("fireball", x, z, facing);
     else {
       this.magic.blink(fromX, fromZ, x, z);

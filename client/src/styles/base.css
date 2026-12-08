@@ -168,6 +168,24 @@ body {
   display: none;
 }
 
+/* 戦いの行進曲で攻撃力が上がっている印（毒の印の下） */
+#march-badge {
+  position: fixed;
+  left: 8px;
+  top: 148px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(196, 112, 28, 0.88);
+  color: #fff;
+  font: bold 13px system-ui, sans-serif;
+  z-index: 6;
+  pointer-events: none;
+}
+
+#march-badge[hidden] {
+  display: none;
+}
+
 #self-hp-text {
   position: absolute;
   inset: 0;

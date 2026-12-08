@@ -120,6 +120,7 @@ export class RemotePlayers {
         if (isMeleeJob(a.job)) remote.meleeFx.attack(a.job, foot.x, foot.y, foot.z, a.facing);
         else if (a.job === "mage") this.magic.fire("bolt", foot.x, foot.z, a.facing);
         else if (a.job === "hunter") this.magic.fire("arrow", foot.x, foot.z, a.facing);
+        else if (a.job === "cleric") this.magic.fire("sonic", foot.x, foot.z, a.facing);
         else remote.swing.play(foot.x, foot.y, foot.z, a.facing);
       }
       if (a.skillCount !== remote.shownSkillCount) {
@@ -130,7 +131,8 @@ export class RemotePlayers {
         else if (a.job === "hunter") {
           if (a.lastSkill === 1) this.magic.fireVolley("rapid", foot.x, foot.z, a.facing, RAPID_SHOTS, RAPID_INTERVAL);
           else this.magic.fire("backstep", foot.x, foot.z, a.facing);
-        } else if (a.job !== "mage") remote.skillFx.play(a.lastSkill, foot.x, foot.y, foot.z, a.facing);
+        } else if (a.job === "cleric") this.magic.play(a.lastSkill, foot.x, foot.z);
+        else if (a.job !== "mage") remote.skillFx.play(a.lastSkill, foot.x, foot.y, foot.z, a.facing);
         else if (a.lastSkill === 1) this.magic.fire("fireball", foot.x, foot.z, a.facing);
         else this.magic.blink(remote.last.x, remote.last.z, a.x, a.z);
       }

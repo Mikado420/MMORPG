@@ -13,7 +13,7 @@ function totalExp(level: number, exp: number): number {
 
 /**
  * server から届いた知らせを、画面の表示に変える
- * - プレイヤーが受けたダメージの数字（毒で減ったぶんも）
+ * - プレイヤーが受けたダメージの数字（毒で減ったぶんも）と、回復した数字
  * - 自分がアイテムを拾ったお知らせ
  * - 入った経験値と、レベルアップ（ほかの人のレベルアップも頭の上に出す）
  */
@@ -34,6 +34,11 @@ export class Feedback {
       const pos = this.footOf(hit.targetId);
       if (!pos) continue;
       pos.y += COMBAT_UI.damageNumberHeight;
+      // 聖職者の癒しの調べで回復した（緑の数字。まわりの人にも見える）
+      if (hit.heal) {
+        this.overlay.addFloat(pos, `+${hit.damage}`, "heal");
+        continue;
+      }
       // 毒で減ったぶんは紫の数字
       this.overlay.addFloat(pos, String(hit.damage), hit.poison ? "poison" : hit.targetId === selfId ? "taken" : "other");
       // 魔晶スライムに魔法を跳ね返された
