@@ -151,9 +151,10 @@ export function aimAssistFacing(
  * 攻撃・スキルの向きを決める。自動追従が入なら、近く（剣士は8m、魔道士は弾の射程）の敵のうち
  * いちばん近い敵の方へ、横や後ろでも向く。切なら、従来の前方だけの補正。client と server で同じものを使う
  */
-export function attackFacing(state: MoveState, targets: Iterable<CombatTarget>, mage = false): number {
+export function attackFacing(state: MoveState, targets: Iterable<CombatTarget>, mage: boolean | number = false): number {
   const { x, z, facing } = state;
-  if (state.autoAim) return aimAssistFacing(x, z, facing, targets, mage ? MAGIC_BOLT_RANGE : AUTO_AIM_MELEE_RANGE, 180);
+  // mage に数を渡すと、遠距離（狩人の弓）として、その距離の中の敵に向く
+  if (state.autoAim) return aimAssistFacing(x, z, facing, targets, typeof mage === "number" ? mage : mage ? MAGIC_BOLT_RANGE : AUTO_AIM_MELEE_RANGE, 180);
   if (mage) return aimAssistFacing(x, z, facing, targets, MAGE_AIM_ASSIST_RANGE, MAGE_AIM_ASSIST_MAX_DEG);
   return aimAssistFacing(x, z, facing, targets);
 }

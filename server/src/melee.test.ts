@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   FLURRY_HITS,
+  RAPID_SHOTS,
   HEIGHTMAP_SIZE,
   LEAP_DISTANCE,
   SCARECROW_MAX_HP,
@@ -85,5 +86,33 @@ describe("盗賊", () => {
     const { sim, step } = setup("thief", 0, -4);
     step(false, 2);
     expect(sim.snapshot().find((p) => p.id === "a")!.z).toBeGreaterThan(SCARECROW_Z);
+  });
+});
+
+describe("狩人", () => {
+  const near = (sim: WorldSim) => sim.snapshot().find((p) => p.id === "a")!;
+
+  it("矢は遠くの敵に飛んで当たる", () => {
+    const { sim, step } = setup("hunter", 0, -20);
+    step(true);
+    expect(hits(sim)).toBe(0);
+    wait(() => step(), 0.8);
+    expect(hits(sim)).toBe(1);
+    expect(hp(sim)).toBeLessThan(SCARECROW_MAX_HP);
+  });
+
+  it("速射は3本が続けて当たる", () => {
+    const { sim, step } = setup("hunter", 0, -8);
+    step(false, 1);
+    wait(() => step(), 0.8);
+    expect(hits(sim)).toBe(RAPID_SHOTS);
+  });
+
+  it("後方跳びで敵から離れ、矢を1本撃つ", () => {
+    const { sim, step } = setup("hunter", 0, -4);
+    step(false, 2);
+    expect(near(sim).z).toBeLessThan(SCARECROW_Z - 4);
+    wait(() => step(), 0.5);
+    expect(hits(sim)).toBe(1);
   });
 });

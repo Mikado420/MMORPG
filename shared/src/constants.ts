@@ -384,3 +384,25 @@ export const FLANK_MP_COST = 4;
 export const FLANK_COOLDOWN = 4;
 export const FLANK_RANGE = 8;
 export const FLANK_GAP = 0.8;
+
+// --- 狩人（弓）の攻撃・スキル（仮の値。矢の数は数えない。当たりとダメージは server が決める） ---
+
+/** 矢（通常攻撃）：待ち時間（秒）、攻撃力の倍率、飛ぶ速さ（m/秒）、届く距離（m）、矢の半径（m） */
+export const ARROW_COOLDOWN = 0.7;
+export const ARROW_POWER = 1.1;
+export const ARROW_SPEED = 40;
+export const ARROW_RANGE = 30;
+export const ARROW_RADIUS = 0.2;
+/** 自動追従で向く距離（m）。矢の射程の中の敵に向く */
+export const HUNTER_AIM_RANGE = ARROW_RANGE;
+/** 速射：3本を続けて撃つ（1本ごとの攻撃力の倍率、次の矢までの時間 秒） */
+export const RAPID_MP_COST = 6;
+export const RAPID_COOLDOWN = 4;
+export const RAPID_POWER = 0.8;
+export const RAPID_SHOTS = 3;
+export const RAPID_INTERVAL = 0.14;
+/** 後方跳び：向きと反対へ跳び（壁・崖の手前で止まる）、跳んだあと矢を1本撃つ */
+export const BACKSTEP_MP_COST = 5;
+export const BACKSTEP_COOLDOWN = 5;
+export const BACKSTEP_DISTANCE = 6;
+export const BACKSTEP_POWER = 0.9;

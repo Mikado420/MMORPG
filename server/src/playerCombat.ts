@@ -12,6 +12,8 @@ import {
   calcDamage,
   enemyExp,
   inBlast,
+  RAPID_INTERVAL,
+  RAPID_SHOTS,
   isInAttackFan,
   isMeleeJob,
   isWeakPointHit,
@@ -87,6 +89,12 @@ export class PlayerCombat {
     sim.slashTimer -= dt;
     if (sim.slashTimer > 0) return;
     sim.slashHitsLeft--;
+    if (sim.progress.job === "hunter") {
+      // 速射の2本目以降
+      sim.slashTimer += RAPID_INTERVAL;
+      this.launch(id, sim, "rapid");
+      return;
+    }
     sim.slashTimer += SLASH_HIT_INTERVAL;
     if (isMeleeJob(sim.progress.job)) {
       const job = sim.progress.job;
@@ -137,6 +145,17 @@ export class PlayerCombat {
       if (skill === 1) this.launch(id, sim, "fireball");
       return;
     }
+    if (job === "hunter") {
+      if (skill === 1) {
+        // 速射：1本目はすぐ、残りは tickSlash が間をあけて撃つ
+        this.launch(id, sim, "rapid");
+        sim.slashHitsLeft = RAPID_SHOTS - 1;
+        sim.slashTimer = RAPID_INTERVAL;
+      } else {
+        this.launch(id, sim, "backstep");
+      }
+      return;
+    }
     sim.slashAttack = false;
     this.skillHit(id, sim, skill);
     if (skill === 1) {
@@ -150,8 +169,8 @@ export class PlayerCombat {
     const job = sim.progress.job;
     if (!tryStartJobAttack(job, sim.move, this.enemies.alive())) return;
     sim.attackCount++;
-    if (job === "mage") {
-      this.launch(id, sim, "bolt");
+    if (job === "mage" || job === "hunter") {
+      this.launch(id, sim, job === "mage" ? "bolt" : "arrow");
       return;
     }
     if (isMeleeJob(job)) {
@@ -190,10 +209,10 @@ export class PlayerCombat {
       }
       if (def.blast > 0) {
         for (const enemy of inBlast(end.x, end.z, def.blast, alive)) {
-          if (enemy.hp > 0) this.hitEnemy(shot.owner, sim, enemy, def.power, def.element, true);
+          if (enemy.hp > 0) this.hitEnemy(shot.owner, sim, enemy, def.power, def.element, def.magic);
         }
       } else if (end.kind === "hit") {
-        this.hitEnemy(shot.owner, sim, end.target, def.power, def.element, true);
+        this.hitEnemy(shot.owner, sim, end.target, def.power, def.element, def.magic);
       }
     }
     this.shots = rest;

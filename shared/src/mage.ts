@@ -3,6 +3,12 @@
 
 import { attackFacing, type CombatTarget } from "./combat.js";
 import {
+  ARROW_POWER,
+  ARROW_RADIUS,
+  ARROW_RANGE,
+  ARROW_SPEED,
+  BACKSTEP_POWER,
+  RAPID_POWER,
   BLINK_COOLDOWN,
   BLINK_DISTANCE,
   BLINK_MP_COST,
@@ -27,7 +33,7 @@ import type { Element } from "./combat.js";
 import type { MoveState, WalkableFn } from "./movement.js";
 
 /** 飛んでいく魔法の種類 */
-export type ShotKind = "bolt" | "fireball";
+export type ShotKind = "bolt" | "fireball" | "arrow" | "rapid" | "backstep";
 
 /** 魔法の弾1種類ぶんの決まり */
 export interface ShotDef {
@@ -40,10 +46,15 @@ export interface ShotDef {
   radius: number;
   /** 当たった（壁・飛びきった）場所で爆発する半径（m）。0 なら、当たった1体だけ */
   blast: number;
+  /** 魔法なら true（魔法を跳ね返す敵に跳ね返される）。矢は false */
+  magic: boolean;
 }
 
 export const SHOT_DEFS: Record<ShotKind, ShotDef> = {
-  bolt: { power: MAGIC_BOLT_POWER, element: "none", speed: MAGIC_BOLT_SPEED, range: MAGIC_BOLT_RANGE, radius: MAGIC_BOLT_RADIUS, blast: 0 },
+  bolt: { power: MAGIC_BOLT_POWER, element: "none", speed: MAGIC_BOLT_SPEED, range: MAGIC_BOLT_RANGE, radius: MAGIC_BOLT_RADIUS, blast: 0, magic: true },
+  arrow: { power: ARROW_POWER, element: "none", speed: ARROW_SPEED, range: ARROW_RANGE, radius: ARROW_RADIUS, blast: 0, magic: false },
+  rapid: { power: RAPID_POWER, element: "none", speed: ARROW_SPEED, range: ARROW_RANGE, radius: ARROW_RADIUS, blast: 0, magic: false },
+  backstep: { power: BACKSTEP_POWER, element: "none", speed: ARROW_SPEED, range: ARROW_RANGE, radius: ARROW_RADIUS, blast: 0, magic: false },
   fireball: {
     power: FIREBALL_POWER,
     element: "fire",
@@ -51,6 +62,7 @@ export const SHOT_DEFS: Record<ShotKind, ShotDef> = {
     range: FIREBALL_RANGE,
     radius: FIREBALL_RADIUS,
     blast: FIREBALL_BLAST_RADIUS,
+    magic: true,
   },
 };
 
