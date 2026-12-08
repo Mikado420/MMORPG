@@ -58,7 +58,7 @@ export const HARBOR_Z = SPAWN_Z - 136;
  * NPC の役割（見た目の違いに使う）。fisher は湖畔の村の釣り具の店、boatman は桟橋の船頭、
  * herbalist は森の村の薬草の店、alchemist は森の村の調合室の人
  */
-export type NpcRole = "receptionist" | "smith" | "priest" | "merchant" | "citizen" | "fisher" | "boatman" | "herbalist" | "alchemist";
+export type NpcRole = "receptionist" | "smith" | "priest" | "merchant" | "citizen" | "fisher" | "boatman" | "herbalist" | "alchemist" | "cook";
 
 export interface NpcDef {
   id: string;
@@ -85,6 +85,10 @@ export const NPCS: readonly NpcDef[] = [
   {
     id: "smith", name: "鍛冶屋の親方 ガルド", role: "smith", dx: 38, dz: 6, wander: 0, priority: 0,
     lines: ["おう、新入りか。武器も防具も、ここで鍛えてやるぜ。", "いい鉄は、いい素材から生まれる。魔物の落とし物を集めてきな。"],
+  },
+  {
+    id: "cook", name: "調理場の料理人 ベル", role: "cook", dx: -34, dz: 34, wander: 0, priority: 0,
+    lines: ["いらっしゃい！ここは王都の調理場よ。素材を持ってきたら、おいしく仕上げてあげる。", "食べると少しのあいだ強くなれるのよ。火加減がコツね。"],
   },
   {
     id: "priest", name: "転職所の神官 セラ", role: "priest", dx: 36, dz: -20, wander: 0, priority: 0,

@@ -11,6 +11,8 @@ import {
 } from "./constants.js";
 import { CAVE_RECIPE_BOOKS } from "./cave.js";
 import { isRecipeId, type RecipeId } from "./craft.js";
+import { COOK_BUFF_SEC, type BuffSave } from "./cook.js";
+import { DISH_MAX_STAR, isDishId } from "./dish.js";
 import { DUNGEON_IDS, isDungeonId, type DungeonId } from "./dungeons.js";
 import {
   EQUIP_DEFS,
@@ -38,8 +40,8 @@ export type JobId = "swordsman" | "mage" | "gladiator" | "thief" | "hunter" | "c
 export const JOB_IDS: readonly JobId[] = ["swordsman", "mage", "gladiator", "thief", "hunter", "cleric"];
 
 /** 生産の種類（鍛冶は B5 で使う） */
-export type CraftId = "smithing";
-export const CRAFT_IDS: readonly CraftId[] = ["smithing"];
+export type CraftId = "smithing" | "cooking";
+export const CRAFT_IDS: readonly CraftId[] = ["smithing", "cooking"];
 
 /** 装備の枠 */
 export type EquipSlot = "weapon" | "armor";
@@ -87,6 +89,8 @@ export interface PlayerSave {
   cooldowns: Record<string, number>;
   /** 中ボス・大ボスを倒したダンジョン（D1 族長・D2 番人・D3 茸の王は版6 から。守護獣の聖域の結界に使う。D4 森の守護獣は同じ版のまま足した。前の server は知らない番号を読み飛ばす） */
   bosses: DungeonId[];
+  /** 効いている料理（同時に1つ。なければ null。古い保存データにはない） */
+  buff: BuffSave | null;
 }
 
 /** 合言葉の形（base64url の文字だけ。長さは決まっている） */
@@ -126,7 +130,8 @@ export function newPlayerSave(name: string): PlayerSave {
     equipment: starterEquipment(),
     gear: [],
     enhanceFails: 0,
-    crafts: { smithing: { level: 1, exp: 0 } },
+    crafts: { smithing: { level: 1, exp: 0 }, cooking: { level: 1, exp: 0 } },
+    buff: null,
     recipes: [],
     steles: [HOME_STELE],
     gold: 0,
@@ -228,6 +233,7 @@ function fromV6(data: Obj, fallbackName: string): PlayerSave {
   }
   const bosses = new Set(Array.isArray(data.bosses) ? data.bosses.filter(isDungeonId) : []);
   save.bosses = DUNGEON_IDS.filter((d) => bosses.has(d));
+  save.buff = readBuff(data.buff);
   return save;
 }
 
@@ -246,6 +252,14 @@ export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerS
   if (version === 5) return fromV5(raw, fallbackName);
   if (version === 6) return fromV6(raw, fallbackName);
   return null;
+}
+
+/** 効いている料理を読む（知らない料理・残り時間のないものは捨てる） */
+function readBuff(v: unknown): BuffSave | null {
+  if (!isObj(v) || !isDishId(v.dish)) return null;
+  const left = typeof v.left === "number" && Number.isFinite(v.left) ? Math.min(COOK_BUFF_SEC, v.left) : 0;
+  if (left <= 0) return null;
+  return { dish: v.dish, quality: toInt(v.quality, 1, DISH_MAX_STAR, 1), left };
 }
 
 function readLevel(v: unknown): LevelSave {

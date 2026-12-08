@@ -1,7 +1,8 @@
 // お金（ゴールド）と店（C4）。値段・品ぞろえはここで決める。売り買いの計算と判定は server
 
 import { ENHANCE_RANGE_SLACK } from "./equipment.js";
-import type { ItemId } from "./items.js";
+import type { BaseItemId, ItemId } from "./items.js";
+import { DISH_ITEM_IDS, parseDishItem, type DishId, type DishItemId } from "./dish.js";
 import { nearestPoi } from "./poi.js";
 import { FOREST_NPCS } from "./forest.js";
 import { LAKE_NPCS } from "./lake.js";
@@ -27,7 +28,7 @@ export const POTION_HEAL_HP = 60;
 export const SHOP_MAX_COUNT = 99;
 
 /** 店で売る（店が買い取る）ときの1個の値段 */
-export const SELL_PRICES: Record<ItemId, number> = {
+const BASE_SELL_PRICES: Record<BaseItemId, number> = {
   slime_jelly: 4,
   rabbit_fur: 6,
   beast_meat: 8,
@@ -75,6 +76,19 @@ export const SELL_PRICES: Record<ItemId, number> = {
   fairy_dust: 36,
   old_bone: 30,
   rusty_sword: 40,
+};
+
+/** 料理を売るときの、★1のときの値段。★が1つ増えるごとに半分ずつ上がる */
+const DISH_SELL_BASE: Record<DishId, number> = { meat_skewer: 20, fish_soup: 22, boar_stew: 34, shell_porridge: 48 };
+
+export const SELL_PRICES: Record<ItemId, number> = {
+  ...BASE_SELL_PRICES,
+  ...(Object.fromEntries(
+    DISH_ITEM_IDS.map((id) => {
+      const d = parseDishItem(id)!;
+      return [id, Math.round(DISH_SELL_BASE[d.dish] * (1 + (d.quality - 1) * 0.5))];
+    }),
+  ) as Record<DishItemId, number>),
 };
 
 export type ShopId = "market" | "rest" | "tackle" | "herbalist";

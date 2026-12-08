@@ -13,6 +13,10 @@ import type {
 } from "./caveNet.js";
 import type {
   ChangeJobMessage,
+  CookFinishMessage,
+  CookResultMessage,
+  CookStartMessage,
+  CookStartedMessage,
   CraftFinishMessage,
   CraftResultMessage,
   CraftStartMessage,
@@ -198,7 +202,9 @@ export type ClientMessage =
   | UnequipMessage
   | EnhanceMessage
   | CraftStartMessage
-  | CraftFinishMessage;
+  | CraftFinishMessage
+  | CookStartMessage
+  | CookFinishMessage;
 
 // ---- server → client ----
 
@@ -277,7 +283,9 @@ export type ServerMessage =
   | EquipmentMessage
   | EnhanceResultMessage
   | CraftStartedMessage
-  | CraftResultMessage;
+  | CraftResultMessage
+  | CookStartedMessage
+  | CookResultMessage;
 
 /** client から見た部屋全体の状態（キーは id） */
 export interface WorldStateView {

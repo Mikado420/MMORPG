@@ -1,7 +1,9 @@
 // アイテム（素材）の種類と、地面に落ちたアイテムを拾う決まり。入手を決めるのは server
 
-/** アイテムの種類 */
-export type ItemId =
+import { DISH_ITEM_IDS, dishItemName, parseDishItem, type DishItemId } from "./dish.js";
+
+/** 素材・消耗品の種類（料理は dish.ts。品質ごとに別のアイテム） */
+export type BaseItemId =
   | "slime_jelly"
   | "rabbit_fur"
   | "beast_meat"
@@ -59,8 +61,10 @@ export type ItemId =
   | "old_bone"
   | "rusty_sword";
 
-/** アイテムの名前（持ち物の一覧や、拾ったときの表示に使う） */
-export const ITEM_NAMES: Record<ItemId, string> = {
+/** アイテムの種類 */
+export type ItemId = BaseItemId | DishItemId;
+
+const BASE_ITEM_NAMES: Record<BaseItemId, string> = {
   slime_jelly: "スライムゼリー",
   rabbit_fur: "兎の毛皮",
   beast_meat: "獣肉",
@@ -120,6 +124,17 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   fairy_dust: "妖精の粉",
   old_bone: "古い骨",
   rusty_sword: "錆びた剣",
+};
+
+/** アイテムの名前（持ち物の一覧や、拾ったときの表示に使う）。料理は「名前 ★品質」 */
+export const ITEM_NAMES: Record<ItemId, string> = {
+  ...BASE_ITEM_NAMES,
+  ...(Object.fromEntries(
+    DISH_ITEM_IDS.map((id) => {
+      const d = parseDishItem(id)!;
+      return [id, dishItemName(d.dish, d.quality)];
+    }),
+  ) as Record<DishItemId, string>),
 };
 
 /** アイテムの種類の一覧（持ち物の並び順にも使う） */

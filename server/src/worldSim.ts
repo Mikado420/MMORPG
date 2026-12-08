@@ -13,6 +13,8 @@ import {
   isWalkable,
   withBarrier,
   type WalkableFn,
+  type CookFinishOutcome,
+  type CookStartOutcome,
   type CraftFinishOutcome,
   type CraftStartOutcome,
   type EnhanceOutcome,
@@ -21,6 +23,7 @@ import {
   type NpcRole,
 } from "@mmorpg/shared";
 import { CraftSessions } from "./craftSession.js";
+import { CookSessions } from "./cookSession.js";
 import { PoiSessions, type PoiReply, type PoiResultOutcome } from "./poiActions.js";
 import { spawnPoint } from "./playerVitals.js";
 import type { SteleUpdate } from "./playerUpdates.js";
@@ -41,6 +44,7 @@ function isEquipSlot(v: unknown): v is EquipSlot {
  */
 export class WorldSim extends RoomSim {
   private crafts: CraftSessions;
+  private cooks: CookSessions;
   private pois: PoiSessions;
   /** 結界が閉じている人の判定（人ごとに作らず使い回す） */
   private closedWalkable: WalkableFn;
@@ -50,6 +54,7 @@ export class WorldSim extends RoomSim {
     super((x, z) => isWalkable(heights, x, z), options, undefined);
     this.closedWalkable = withBarrier(this.walkable, []);
     this.crafts = new CraftSessions(this.now);
+    this.cooks = new CookSessions(this.now);
     this.pois = new PoiSessions(this.now, this.rng);
   }
 
@@ -76,6 +81,7 @@ export class WorldSim extends RoomSim {
 
   protected onPlayerRemoved(id: string): void {
     this.crafts.cancel(id);
+    this.cooks.cancel(id);
     this.pois.cancel(id);
   }
 
@@ -102,9 +108,34 @@ export class WorldSim extends RoomSim {
     if (!sim) return null;
     if (sim.hp <= 0) {
       this.crafts.cancel(id);
+      this.cooks.cancel(id);
       return { ok: false, reason: "dead" };
     }
     const out = this.crafts.finish(id, sim.progress, this.nearNpc("smith", sim.move.x, sim.move.z), scores);
+    if (out.ok) {
+      this.updates.inventoryChanged(id);
+      this.equipmentChanged(id, sim);
+    }
+    return out;
+  }
+
+  /** 料理を始める（調理場の料理人の近くで）。結果を返す（頼んだ人にだけ知らせる） */
+  cookStart(id: string, recipe: unknown, count: unknown): CookStartOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    if (sim.hp <= 0) return { ok: false, reason: "dead" };
+    return this.cooks.start(id, sim.progress, this.nearNpc("cook", sim.move.x, sim.move.z), recipe, count);
+  }
+
+  /** 火加減のミニゲームの成績を受け取って作る。作ったら持ち物・経験値を送り直す */
+  cookFinish(id: string, scores: unknown): CookFinishOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    if (sim.hp <= 0) {
+      this.cooks.cancel(id);
+      return { ok: false, reason: "dead" };
+    }
+    const out = this.cooks.finish(id, sim.progress, this.nearNpc("cook", sim.move.x, sim.move.z), scores);
     if (out.ok) {
       this.updates.inventoryChanged(id);
       this.equipmentChanged(id, sim);
@@ -156,6 +187,7 @@ export class WorldSim extends RoomSim {
     const out = warp(sim, to);
     if (out.ok) {
       this.crafts.cancel(id);
+      this.cooks.cancel(id);
       this.pois.cancel(id);
     }
     return out;

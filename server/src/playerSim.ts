@@ -6,6 +6,7 @@ import {
   REGEN_IDLE_SEC,
   jobMaxMp,
   jobStats,
+  withBuff,
   withEquipBonus,
   createMoveState,
   type CombatStats,
@@ -56,9 +57,9 @@ export interface PlayerSim {
   progress: PlayerProgress;
 }
 
-/** 今の職業の強さに、装備が足す攻撃力・防御力を足した強さ */
+/** 今の職業の強さに、装備が足す攻撃力・防御力と、効いている料理の効き目を足した強さ */
 export function statsWithEquipment(progress: PlayerProgress): CombatStats {
-  return withEquipBonus(jobStats(progress.job), progress.equipBonus());
+  return withBuff(withEquipBonus(jobStats(progress.job), progress.equipBonus()), progress.currentBuff());
 }
 
 /** (x, z) に立つプレイヤーを作る（職業は progress の今の職業）。progress は保存されていた記録（なければ、はじめての人） */

@@ -1,5 +1,6 @@
 import {
   HP_REGEN_RATE_PER_SEC,
+  buffRegenMult,
   MP_REGEN_PER_SEC,
   PLAYER_RESPAWN_SEC,
   REGEN_IDLE_SEC,
@@ -58,7 +59,7 @@ export function regenerate(sim: PlayerSim, dt: number): void {
     sim.hpFrac = 0;
     return;
   }
-  sim.hpFrac += sim.stats.maxHp * HP_REGEN_RATE_PER_SEC * dt;
+  sim.hpFrac += sim.stats.maxHp * HP_REGEN_RATE_PER_SEC * buffRegenMult(sim.progress.currentBuff()) * dt;
   const whole = Math.floor(sim.hpFrac);
   sim.hpFrac -= whole;
   sim.hp = Math.min(sim.stats.maxHp, sim.hp + whole);

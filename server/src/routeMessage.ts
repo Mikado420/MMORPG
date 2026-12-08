@@ -55,6 +55,16 @@ export function routeMessage(sim: WorldSim, id: string, msg: RawMessage, reply: 
       if (out) reply({ type: "craftResult", ...out });
       return;
     }
+    case "cookStart": {
+      const out = sim.cookStart(id, msg.recipe, msg.count);
+      if (out) reply({ type: "cookStarted", ...out });
+      return;
+    }
+    case "cookFinish": {
+      const out = sim.cookFinish(id, msg.scores);
+      if (out) reply({ type: "cookResult", ...out });
+      return;
+    }
     case "changeJob": {
       const out = sim.changeJob(id, msg.job);
       if (out) reply({ type: "jobResult", ...out });

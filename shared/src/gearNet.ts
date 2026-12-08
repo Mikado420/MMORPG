@@ -1,3 +1,5 @@
+import type { BuffSave, CookFinishOutcome, CookStartOutcome } from "./cook.js";
+import type { DishId } from "./dish.js";
 import type { CraftFinishOutcome, CraftStartOutcome, RecipeId } from "./craft.js";
 import type { JobChangeOutcome } from "./jobs.js";
 import type { EquipSave, EquipSlot, JobId, LevelSave } from "./save.js";
@@ -40,6 +42,19 @@ export interface CraftFinishMessage {
   scores: number[];
 }
 
+/** 料理を始める（調理場の料理人の近くでだけ受け付ける）。素材は終わるまで減らない */
+export interface CookStartMessage {
+  type: "cookStart";
+  recipe: DishId;
+  count: number;
+}
+
+/** 火加減のミニゲームの成績を送って、作り終える（合図ごとの点数。server が品質を決める） */
+export interface CookFinishMessage {
+  type: "cookFinish";
+  scores: number[];
+}
+
 /** 転職所の神官の近くで、職業を変える（変えてよいか・装備の入れ替えは server が決める） */
 export interface ChangeJobMessage {
   type: "changeJob";
@@ -65,8 +80,14 @@ export interface EquipmentView {
   jobs: Record<JobId, LevelSave>;
   /** 鍛冶（生産）のレベルと経験値 */
   smithing: LevelSave;
+  /** 料理（生産）のレベルと経験値 */
+  cooking: LevelSave;
+  /** 効いている料理と残り時間（なければ null。残り時間は届いたときの値で、client が数える） */
+  buff: BuffSave | null;
   /** 使えるレシピ */
   recipes: RecipeId[];
+  /** 使える料理のレシピ */
+  dishes: DishId[];
 }
 
 export interface EquipmentMessage extends EquipmentView {
@@ -88,6 +109,12 @@ export type CraftStartedMessage = { type: "craftStarted" } & CraftStartOutcome;
 
 /** 鍛冶の結果（作った人にだけ届く） */
 export type CraftResultMessage = { type: "craftResult" } & CraftFinishOutcome;
+
+/** 料理を始められたか（始めた人にだけ届く。ok なら火加減のミニゲームを始める） */
+export type CookStartedMessage = { type: "cookStarted" } & CookStartOutcome;
+
+/** 料理の結果（作った人にだけ届く） */
+export type CookResultMessage = { type: "cookResult" } & CookFinishOutcome;
 
 /** 転職の結果（頼んだ人にだけ届く。転職できたら、装備は装備のメッセージで変わる） */
 export type JobResultMessage = { type: "jobResult" } & JobChangeOutcome;

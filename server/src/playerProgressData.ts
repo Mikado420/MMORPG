@@ -5,6 +5,7 @@ import {
   RECIPE_DEFS,
   isRecipeKnown,
   type RecipeId,
+  type BuffSave,
   totalEquipBonus,
   ITEM_IDS,
   POIS,
@@ -50,6 +51,8 @@ export class ProgressData {
   protected cooldowns: Map<string, number>;
   /** 中ボスを倒したダンジョン */
   protected bosses: Set<DungeonId>;
+  /** 効いている料理（同時に1つ。残り時間は部屋にいるあいだだけ減る） */
+  protected buff: BuffSave | null;
   /** まだ保存していない変化があるか */
   dirty = false;
 
@@ -68,6 +71,7 @@ export class ProgressData {
     this.chests = new Set(save.chests);
     this.cooldowns = new Map(Object.entries(save.cooldowns));
     this.bosses = new Set(save.bosses);
+    this.buff = save.buff ? { ...save.buff } : null;
   }
 
   /** 中ボスを倒したダンジョン（決まった並び順） */
@@ -173,6 +177,7 @@ export class ProgressData {
     save.gold = this.gold;
     save.chests = this.openedChests();
     save.bosses = this.defeatedBosses();
+    save.buff = this.buff ? { ...this.buff } : null;
     for (const p of POIS) {
       const at = this.cooldowns.get(p.id);
       if (at !== undefined) save.cooldowns[p.id] = at;

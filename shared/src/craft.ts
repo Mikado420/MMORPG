@@ -213,12 +213,12 @@ export function craftQuality(scores: readonly number[], level: number): { qualit
 }
 
 /** count 個ぶんの素材（1回のミニゲームでまとめて作る。素材は個数に比例して減る） */
-export function craftMaterials(def: RecipeDef, count: number): Array<{ item: ItemId; count: number }> {
+export function craftMaterials(def: { materials: RecipeDef["materials"] }, count: number): Array<{ item: ItemId; count: number }> {
   return def.materials.map((m) => ({ item: m.item, count: m.count * count }));
 }
 
 /** 作って得る生産の経験値 */
-export function craftExp(def: RecipeDef, count: number, quality: number): number {
+export function craftExp(def: { exp: number }, count: number, quality: number): number {
   return Math.round(def.exp * count * (1 + (quality - 1) * CRAFT_EXP_QUALITY_RATE));
 }
 
