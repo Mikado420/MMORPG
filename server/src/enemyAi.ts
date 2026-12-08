@@ -70,6 +70,11 @@ export function taunt(e: EnemySim, playerId: string): void {
 export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
   const d = e.def;
   if (d.aggroRange <= 0 && d.walkSpeed <= 0) return;
+  // 罠にかかっているあいだは、動きも攻撃もできない（狩人の設置罠）
+  if (e.rootLeft > 0) {
+    e.rootLeft = Math.max(0, e.rootLeft - dt);
+    return;
+  }
   e.timer -= dt;
   // 苔の番人：苔で少しずつ回復する
   if (d.regen && e.hp < e.stats.maxHp) {

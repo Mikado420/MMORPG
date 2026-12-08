@@ -69,6 +69,11 @@ function createEnemy(s: EnemySpawn, rng: () => number, summoned = false): EnemyS
     riseLeft: 0,
     carry: null,
     revealLeft: 0,
+    rootLeft: 0,
+    poisonLeft: 0,
+    poisonTimer: 0,
+    poisonScale: 1,
+    poisonOwner: null,
     cloaked: false,
     attackers: new Set(),
   };
@@ -299,6 +304,9 @@ export class Enemies {
     e.riseLeft = 0;
     e.carry = null;
     e.revealLeft = 0;
+    e.rootLeft = 0;
+    e.poisonLeft = 0;
+    e.poisonOwner = null;
     e.cloaked = false;
     e.x = e.homeX;
     e.z = e.homeZ;

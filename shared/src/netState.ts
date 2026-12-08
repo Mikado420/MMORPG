@@ -36,6 +36,7 @@ const EMPTY_PLAYER: Omit<PlayerSnapshot, "id"> = {
   respawnLeft: 0,
   poison: 0,
   march: 0,
+  stealth: 0,
   playLeft: 0,
   job: "swordsman",
   level: 1,

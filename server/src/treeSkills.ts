@@ -43,6 +43,7 @@ import {
 } from "@mmorpg/shared";
 import type { Enemies, EnemySim } from "./enemies.js";
 import { taunt } from "./enemyAi.js";
+import { RogueSkills } from "./treeRogue.js";
 import { markCombat } from "./playerVitals.js";
 import type { PlayerSim } from "./playerSim.js";
 
@@ -50,6 +51,10 @@ import type { PlayerSim } from "./playerSim.js";
 export interface HitOptions {
   /** 敵の防御力を、この割合だけ無視する（0〜1） */
   ignoreDefense?: number;
+  /** 毒のダメージ（会心・倍率・隠密・毒付けの対象にならない） */
+  dot?: boolean;
+  /** 弱点に当たったとき、会心が確定する */
+  critOnWeak?: boolean;
 }
 
 /** PlayerCombat が持っている「敵に当てる」しくみ（スキルから使う） */
@@ -66,7 +71,12 @@ export interface TreeSkillHost {
  * 待ち時間・効き目の残り時間は sim.tree に持つ
  */
 export class TreeSkills {
-  constructor(private host: TreeSkillHost) {}
+  /** 盗賊・狩人のスキル */
+  readonly rogue: RogueSkills;
+
+  constructor(private host: TreeSkillHost) {
+    this.rogue = new RogueSkills(host);
+  }
 
   /** その人のスキルの待ち時間の残り（秒） */
   cooldownLeft(sim: PlayerSim, id: ExtSkillId): number {
@@ -74,10 +84,11 @@ export class TreeSkills {
   }
 
   /** スキルを使う（MP・待ち時間は呼ぶ側が確かめて、MP を使ったあと）。level はスキルレベル、charge は溜めた段階 */
-  cast(id: string, sim: PlayerSim, ext: ExtSkillId, level: number, charge: number): void {
+  cast(id: string, sim: PlayerSim, ext: ExtSkillId, level: number, charge: number, from = { x: sim.move.x, z: sim.move.z }): void {
     const t = sim.tree;
     const scale = skillPowerScale(level);
     t.cd[ext] = EXT_SKILL_DEFS[ext].cooldown;
+    if (this.rogue.cast(id, sim, ext, level, charge, from)) return;
     switch (ext) {
       case "provoke":
         this.provoke(id, sim, level, scale);
@@ -161,6 +172,7 @@ export class TreeSkills {
   /** 時間を進める（tick ごと）。旋風斬りの続きを斬る */
   tick(id: string, sim: PlayerSim, dt: number): void {
     const t = sim.tree;
+    this.rogue.tick(id, sim, dt);
     for (const k of Object.keys(t.cd)) if (t.cd[k]! > 0) t.cd[k] = Math.max(0, t.cd[k]! - dt);
     t.tauntLeft = Math.max(0, t.tauntLeft - dt);
     t.parryLeft = Math.max(0, t.parryLeft - dt);
@@ -187,6 +199,7 @@ export class TreeSkills {
   /** 通常攻撃を始めたとき：血の昂ぶりの間は待ち時間が短くなる */
   quickenAttack(sim: PlayerSim): void {
     if (sim.tree.surgeLeft > 0) sim.move.attackCooldownLeft *= SURGE_ATTACK_COOLDOWN_MULT;
+    sim.move.attackCooldownLeft *= this.rogue.attackCooldownMult(sim);
   }
 
   /** 攻撃力にかかる倍率（血の昂ぶり・狂戦の体・見切り） */
@@ -198,7 +211,7 @@ export class TreeSkills {
     const lost = 1 - sim.hp / Math.max(1, sim.stats.maxHp);
     m *= 1 + sim.progress.passive("berserk") * Math.max(0, lost);
     if (t.foresightLeft > 0) m *= 1 + sim.progress.passive("foresight");
-    return m;
+    return m * this.rogue.attackMult(sim);
   }
 
   /** 受けるダメージにかかる倍率（挑発の構え） */

@@ -126,6 +126,7 @@ export function playerSnapshot(id: string, sim: PlayerSim): PlayerSnapshot {
     respawnLeft: sim.respawnLeft,
     poison: Math.ceil(sim.poisonLeft),
     march: Math.ceil(sim.marchLeft),
+    stealth: Math.ceil(sim.tree.rogue.stealthLeft),
     playLeft: move.playLeft,
     job: progress.job,
     weaponTier: progress.weaponTier(),

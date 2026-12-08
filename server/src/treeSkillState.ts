@@ -1,5 +1,7 @@
 // スキルツリーの新しいスキル（挑発・受け流しなど）のあいだ持っておく状態。保存しない
 
+import { createRogueState, type RogueState } from "./treeRogueState.js";
+
 /** 1人ぶんの、スキルの待ち時間と効き目の残り時間 */
 export interface TreeSkillState {
   /** スキルの id → 次に使えるまでの残り時間（秒） */
@@ -22,6 +24,8 @@ export interface TreeSkillState {
   whirlHitsLeft: number;
   whirlTimer: number;
   whirlScale: number;
+  /** 盗賊・狩人のスキルの状態 */
+  rogue: RogueState;
 }
 
 export function createTreeSkillState(): TreeSkillState {
@@ -39,6 +43,7 @@ export function createTreeSkillState(): TreeSkillState {
     whirlHitsLeft: 0,
     whirlTimer: 0,
     whirlScale: 1,
+    rogue: createRogueState(),
   };
 }
 

@@ -106,7 +106,8 @@ export abstract class RoomSim extends RoomSimBase {
     this.enemies.setNight(isNight(this.now()));
     this.enemies.tick(
       dt,
-      this.targets(),
+      // 隠密中の人は、敵に見つからない
+      this.targets().filter((p) => !this.combat.tree.rogue.isHidden(this.players.get(p.id)!)),
       this.walkable,
       (e, p, power) => {
         p.hp = this.combat.enemyHit(e, p.id, power);

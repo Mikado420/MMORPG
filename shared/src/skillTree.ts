@@ -26,6 +26,16 @@ import {
   UNYIELDING_DEFENSE_PER_LEVEL,
   VAMPIRIC_RATIO_PER_LEVEL,
 } from "./treeSkillConstants.js";
+import {
+  AGILITY_SPEED_PER_LEVEL,
+  BACKSTAB_CRIT_PER_LEVEL,
+  BEAST_DAMAGE_PER_LEVEL,
+  EAGLE_PER_LEVEL,
+  FOCUS_CRIT_PER_LEVEL,
+  RHYTHM_ATTACK_PER_LEVEL,
+  SHADOW_SEC_PER_LEVEL,
+  WILD_TRAP_POWER_PER_LEVEL,
+} from "./rogueSkillConstants.js";
 import type { ExtSkillId } from "./treeSkills.js";
 
 /** 1つの職業の、スキルの育て方（保存データとclient への知らせに入る） */
@@ -179,6 +189,14 @@ const PASSIVE_PER_LEVEL: Record<PassiveStat, number> = {
   vampiric: VAMPIRIC_RATIO_PER_LEVEL,
   foresight: FORESIGHT_ATTACK_PER_LEVEL,
   crit: CRIT_CHANCE_PER_LEVEL,
+  backstab: BACKSTAB_CRIT_PER_LEVEL,
+  shadow: SHADOW_SEC_PER_LEVEL,
+  rhythm: RHYTHM_ATTACK_PER_LEVEL,
+  agility: AGILITY_SPEED_PER_LEVEL,
+  eagle: EAGLE_PER_LEVEL,
+  focus: FOCUS_CRIT_PER_LEVEL,
+  beast: BEAST_DAMAGE_PER_LEVEL,
+  wild: WILD_TRAP_POWER_PER_LEVEL,
 };
 
 /** パッシブの効果を強さに足す（渡したものは書き換えず、写しを返す） */

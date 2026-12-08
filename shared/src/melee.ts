@@ -123,13 +123,13 @@ function inWorld(x: number, z: number): boolean {
   return Math.abs(x) <= WORLD_HALF_SIZE && Math.abs(z) <= WORLD_HALF_SIZE;
 }
 
-/** 向いている方向へ LEAP_DISTANCE まで跳ぶ。入れない場所・世界の外の手前で止まる。跳んだ距離（m）を返す */
-export function leap(state: MoveState, walkable?: WalkableFn): number {
+/** 向いている方向へ distance（ふつうは LEAP_DISTANCE）まで跳ぶ。入れない場所・世界の外の手前で止まる。跳んだ距離（m）を返す */
+export function leap(state: MoveState, walkable?: WalkableFn, distance = LEAP_DISTANCE): number {
   const dx = Math.sin(state.facing);
   const dz = Math.cos(state.facing);
   let moved = 0;
-  while (moved < LEAP_DISTANCE - 1e-9) {
-    const next = Math.min(LEAP_DISTANCE, moved + MAGIC_PATH_STEP);
+  while (moved < distance - 1e-9) {
+    const next = Math.min(distance, moved + MAGIC_PATH_STEP);
     const nx = state.x + dx * (next - moved);
     const nz = state.z + dz * (next - moved);
     if (!inWorld(nx, nz) || (walkable && !walkable(nx, nz))) break;

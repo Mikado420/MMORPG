@@ -33,7 +33,7 @@ export interface RoomSimOptions {
  * tick ごとの計算と、装備・持ち物を使うなどの操作は roomSim.ts の RoomSim で行う
  */
 export abstract class RoomSimBase {
-  protected players = new Map<string, PlayerSim>();
+  readonly players = new Map<string, PlayerSim>();
   readonly enemies: Enemies;
   readonly drops: Drops;
   /** 攻撃の当たり判定とダメージ */

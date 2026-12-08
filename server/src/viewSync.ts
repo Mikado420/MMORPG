@@ -42,6 +42,7 @@ export function publicView(p: PlayerSnapshot): PlayerPatch {
     lastSkill: p.lastSkill,
     poison: p.poison ?? 0,
     march: p.march ?? 0,
+    stealth: p.stealth ?? 0,
   };
 }
 

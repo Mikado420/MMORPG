@@ -72,6 +72,13 @@ export interface EnemySim extends CombatTarget {
   carry: { item: ItemId; victimId: string } | null;
   /** 範囲攻撃に当たって、姿が見えている残り時間（秒。いたずら妖精） */
   revealLeft: number;
+  /** 罠で動けない残り時間（秒） */
+  rootLeft: number;
+  /** 毒刃の毒：残り時間（秒）・次に削るまでの時間（秒）・威力の倍率・毒にした人の id */
+  poisonLeft: number;
+  poisonTimer: number;
+  poisonScale: number;
+  poisonOwner: string | null;
   /** 姿を消しているか（いたずら妖精。単体の攻撃が当たらない） */
   cloaked: boolean;
   /** 今の命のあいだにダメージを与えたプレイヤー（倒したときに経験値を配る） */

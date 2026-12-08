@@ -1,6 +1,6 @@
 // 職業ごとのスキルツリーの中身（解放レベル・前提・効果）。しくみは shared/skillTree.ts。
 // 剣士・剣闘士は設計資料（docs/design/skills-01〜02）の「ツリー全体」のとおり（Lv28 までの11スキル）。
-// ほかの職業は Z5〜Z6 で設計資料のとおりに作る。それまでは今あるスキルだけを置く（解放レベルは仮）
+// 盗賊・狩人も Z5 で同じ。ほかの職業は Z6 で設計資料のとおりに作る。それまでは今あるスキルだけを置く（解放レベルは仮）
 
 import type { JobId } from "./save.js";
 import type { SkillId } from "./skills.js";
@@ -15,7 +15,7 @@ export type SkillKind = "active" | "passive" | "attack";
 
 /**
  * パッシブの効果。attack・defense・maxHp は基本の強さに、スキルレベル1ごとに決まった割合を足す。
- * ほかは戦っている最中に server が見る（不屈・魔力循環・属性の理・狂戦の体・吸血の刃・見切り・会心の極み）
+ * ほかは戦っている最中に server が見る（不屈・魔力循環・属性の理・狂戦の体・吸血の刃・見切り・会心の極み・急所狙い・影の心得・舞の拍子・軽業・鷹の目・集中・獣狩り・野生の勘）
  */
 export type PassiveStat =
   | "attack"
@@ -27,7 +27,15 @@ export type PassiveStat =
   | "berserk"
   | "vampiric"
   | "foresight"
-  | "crit";
+  | "crit"
+  | "backstab"
+  | "shadow"
+  | "rhythm"
+  | "agility"
+  | "eagle"
+  | "focus"
+  | "beast"
+  | "wild";
 
 /** 前提スキルと、その必要レベル */
 export interface SkillRequire {
@@ -87,6 +95,36 @@ const GLADIATOR: readonly SkillNodeDef[] = [
   { id: "crit_extreme", name: "会心の極み", kind: "passive", group: "剣豪の流れ", unlockLevel: 28, requires: [{ id: "foresight", level: 3 }], summary: "溜め斬りが会心しやすくなる", passive: "crit" },
 ];
 
+// 盗賊は docs/design/skills-03-thief.md の「ツリー全体」のとおり（Lv28 までの11スキル）
+const THIEF: readonly SkillNodeDef[] = [
+  { id: "skill1", name: "連斬", kind: "active", group: BASIC, unlockLevel: 1, requires: [], summary: "前へ素早く3連続で斬る", impl: 1 },
+  { id: "skill2", name: "回り込み", kind: "active", group: BASIC, unlockLevel: 3, requires: [{ id: "skill1", level: 2 }], summary: "敵の背後へ素早く回り込む", impl: 2 },
+  { id: "dual_mastery", name: "双剣の心得", kind: "passive", group: BASIC, unlockLevel: 5, requires: [], summary: "攻撃が上がる", passive: "attack" },
+  { id: "stealth", name: "隠密", kind: "active", group: "暗殺の流れ", unlockLevel: 8, requires: [{ id: "skill1", level: 2 }], summary: "姿を消して狙われない。最初の攻撃は大ダメージ", ext: "stealth" },
+  { id: "backstab", name: "急所狙い", kind: "passive", group: "暗殺の流れ", unlockLevel: 12, requires: [{ id: "stealth", level: 2 }], summary: "背後からの攻撃が会心しやすい", passive: "backstab" },
+  { id: "poison_blade", name: "毒刃", kind: "active", group: "暗殺の流れ", unlockLevel: 18, requires: [{ id: "stealth", level: 3 }], summary: "攻撃に毒（継続ダメージ）を付ける", ext: "poison_blade" },
+  { id: "shadow_lore", name: "影の心得", kind: "passive", group: "暗殺の流れ", unlockLevel: 28, requires: [{ id: "backstab", level: 3 }], summary: "隠密の時間が延びる", passive: "shadow" },
+  { id: "dance", name: "円舞", kind: "active", group: "剣舞の流れ", unlockLevel: 8, requires: [{ id: "skill1", level: 2 }], summary: "回転して周囲を4連続で斬る", ext: "dance" },
+  { id: "rhythm", name: "舞の拍子", kind: "passive", group: "剣舞の流れ", unlockLevel: 12, requires: [{ id: "dance", level: 2 }], summary: "続けて使うほど攻撃が上がる", passive: "rhythm" },
+  { id: "gale", name: "疾風斬", kind: "active", group: "剣舞の流れ", unlockLevel: 18, requires: [{ id: "dance", level: 3 }], summary: "駆け抜けながら通り道の敵を斬る", ext: "gale" },
+  { id: "agility", name: "軽業", kind: "passive", group: "剣舞の流れ", unlockLevel: 28, requires: [{ id: "rhythm", level: 3 }], summary: "回避の直後、通常攻撃が速くなる", passive: "agility" },
+];
+
+// 狩人は docs/design/skills-04-hunter.md の「ツリー全体」のとおり（Lv28 までの11スキル）
+const HUNTER: readonly SkillNodeDef[] = [
+  { id: "skill1", name: "速射", kind: "active", group: BASIC, unlockLevel: 1, requires: [], summary: "素早く2連続で矢を放つ", impl: 1 },
+  { id: "skill2", name: "後方跳び", kind: "active", group: BASIC, unlockLevel: 3, requires: [{ id: "skill1", level: 2 }], summary: "後ろへ跳びながら矢を放つ", impl: 2 },
+  { id: "bow_mastery", name: "弓の心得", kind: "passive", group: BASIC, unlockLevel: 5, requires: [], summary: "攻撃が上がる", passive: "attack" },
+  { id: "aimed_shot", name: "狙い撃ち", kind: "active", group: "狙撃の流れ", unlockLevel: 8, requires: [{ id: "skill1", level: 2 }], summary: "長押しで溜めて放つ強い一矢", ext: "aimed_shot" },
+  { id: "eagle_eye", name: "鷹の目", kind: "passive", group: "狙撃の流れ", unlockLevel: 12, requires: [{ id: "aimed_shot", level: 2 }], summary: "射程が伸び、遠い敵ほど強く当たる", passive: "eagle" },
+  { id: "weak_shot", name: "弱点射抜き", kind: "active", group: "狙撃の流れ", unlockLevel: 18, requires: [{ id: "aimed_shot", level: 3 }], summary: "弱点に当てると会心が確定する", ext: "weak_shot" },
+  { id: "focus", name: "集中", kind: "passive", group: "狙撃の流れ", unlockLevel: 28, requires: [{ id: "eagle_eye", level: 3 }], summary: "動かずにいると会心率が上がる", passive: "focus" },
+  { id: "spread_shot", name: "拡散射撃", kind: "active", group: "野伏の流れ", unlockLevel: 8, requires: [{ id: "skill1", level: 2 }], summary: "扇形に5本の矢を放つ", ext: "spread_shot" },
+  { id: "beast_hunter", name: "獣狩り", kind: "passive", group: "野伏の流れ", unlockLevel: 12, requires: [{ id: "spread_shot", level: 2 }], summary: "獣と飛ぶ敵へのダメージが上がる", passive: "beast" },
+  { id: "trap", name: "設置罠", kind: "active", group: "野伏の流れ", unlockLevel: 18, requires: [{ id: "spread_shot", level: 3 }], summary: "足元に罠を置く。踏んだ敵は動けなくなる", ext: "trap" },
+  { id: "wild_sense", name: "野生の勘", kind: "passive", group: "野伏の流れ", unlockLevel: 28, requires: [{ id: "beast_hunter", level: 3 }], summary: "罠が1つ増え、罠が強くなる", passive: "wild" },
+];
+
 /** まだ設計資料のとおりに作っていない職業：今ある2つのスキル（と通常攻撃と同じ名前のスキル）だけ */
 function legacyTree(first: string, second: string, attack?: string): readonly SkillNodeDef[] {
   const list: SkillNodeDef[] = [];
@@ -100,8 +138,8 @@ export const SKILL_TREES: Record<JobId, readonly SkillNodeDef[]> = {
   swordsman: SWORDSMAN,
   mage: legacyTree("火球", "瞬間移動", "魔力弾"),
   gladiator: GLADIATOR,
-  thief: legacyTree("連斬", "回り込み"),
-  hunter: legacyTree("速射", "後方跳び"),
+  thief: THIEF,
+  hunter: HUNTER,
   cleric: legacyTree("癒しの調べ", "戦いの行進曲", "音撃"),
 };
 

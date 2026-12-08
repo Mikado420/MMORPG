@@ -96,6 +96,7 @@ export class PlayerCombat {
     if (sim.blessLeft > 0) damage = Math.max(1, Math.round(damage * BLESS_DAMAGE_TAKEN_MULT));
     sim.hp = Math.max(0, sim.hp - damage);
     sim.move.dashTime = 0;
+    this.tree.rogue.onDamaged(sim);
     markCombat(sim);
     this.hits.push({ attackerId: enemy.id, targetId: playerId, damage, hp: sim.hp });
     this.steal(enemy, playerId, sim);
@@ -191,9 +192,11 @@ export class PlayerCombat {
   skill(id: string, sim: PlayerSim, slot: SlotSkill, charge = 0): void {
     if (slot.ext) {
       // スキルツリーの新しいスキル（待ち時間は sim.tree が持つ）
-      if (!tryStartExtSkill(sim.move, slot.ext, this.tree.cooldownLeft(sim, slot.ext), this.enemies.alive())) return;
+      const from = { x: sim.move.x, z: sim.move.z };
+      if (!tryStartExtSkill(sim.move, slot.ext, this.tree.cooldownLeft(sim, slot.ext), this.enemies.alive(), this.walkable)) return;
       sim.skillCount++;
-      this.tree.cast(id, sim, slot.ext, slot.level, charge);
+      if (slot.ext !== "stealth") this.tree.rogue.onAct(sim, true);
+      this.tree.cast(id, sim, slot.ext, slot.level, charge, from);
       return;
     }
     const skill = slot.impl;
@@ -201,6 +204,7 @@ export class PlayerCombat {
     const job = sim.progress.job;
     if (!tryStartJobSkill(job, sim.move, skill, this.enemies.alive(), this.walkable)) return;
     sim.skillCount++;
+    this.tree.rogue.onAct(sim, true);
     sim.lastSkill = skill;
     sim.skillScale = skillPowerScale(level);
     if (isMeleeJob(job)) {
@@ -242,6 +246,7 @@ export class PlayerCombat {
     const job = sim.progress.job;
     if (!tryStartJobAttack(job, sim.move, this.enemies.alive())) return;
     sim.attackCount++;
+    this.tree.rogue.onAct(sim, false);
     this.tree.quickenAttack(sim);
     if (job === "mage" || job === "hunter" || job === "cleric") {
       this.launch(id, sim, job === "mage" ? "bolt" : job === "hunter" ? "arrow" : "sonic", sim.progress.attackScale());
@@ -263,7 +268,7 @@ export class PlayerCombat {
   /** 魔法の弾を、向いている方へ撃ち出す（飛ばすのは tickShots） */
   private launch(id: string, sim: PlayerSim, kind: ShotKind, scale: number): void {
     const { x, z, facing } = sim.move;
-    this.shots.push({ owner: id, kind, scale, state: launchShot(x, z, facing, SHOT_DEFS[kind].range) });
+    this.shots.push({ owner: id, kind, scale, state: launchShot(x, z, facing, SHOT_DEFS[kind].range * (1 + sim.progress.passive("eagle"))) });
   }
 
   /**
@@ -375,6 +380,8 @@ export class PlayerCombat {
     }
     if (reflect) damage = Math.max(1, Math.round(damage * reflect.physical));
     if (weak) damage = Math.round(damage * enemy.def.weakPoint!.mult);
+    // 盗賊・狩人：遠い敵・獣・会心の倍率
+    damage = Math.max(1, Math.round(damage * this.tree.rogue.hitMult(sim, enemy, weak, opts)));
     // 難破船の亡霊：魔法と、属性のある攻撃（光など）以外の物理ダメージは減る
     const resist = enemy.def.physicalMult;
     if (resist !== undefined && !magic && element === "none") damage = Math.max(1, Math.round(damage * resist));
@@ -385,6 +392,7 @@ export class PlayerCombat {
     }
     const killed = this.enemies.damage(enemy, damage, id, element);
     markCombat(sim);
+    this.tree.rogue.afterHit(id, sim, enemy, opts);
     // 吸血の刃：与えたダメージの一部を回復する
     const drain = sim.progress.passive("vampiric");
     if (drain > 0 && sim.hp > 0) sim.hp = Math.min(sim.stats.maxHp, sim.hp + Math.max(1, Math.round(damage * drain)));

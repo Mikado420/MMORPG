@@ -17,7 +17,26 @@ import {
   WHIRL_COOLDOWN,
   WHIRL_MP_COST,
 } from "./treeSkillConstants.js";
-import type { MoveState } from "./movement.js";
+import {
+  AIMED_COOLDOWN,
+  AIMED_MP_COST,
+  DANCE_COOLDOWN,
+  DANCE_MP_COST,
+  GALE_COOLDOWN,
+  GALE_DISTANCE,
+  GALE_MP_COST,
+  POISON_BLADE_COOLDOWN,
+  POISON_BLADE_MP_COST,
+  SPREAD_COOLDOWN,
+  SPREAD_MP_COST,
+  STEALTH_COOLDOWN,
+  TRAP_COOLDOWN,
+  TRAP_MP_COST,
+  WEAK_SHOT_COOLDOWN,
+  WEAK_SHOT_MP_COST,
+} from "./rogueSkillConstants.js";
+import { leap } from "./melee.js";
+import type { MoveState, WalkableFn } from "./movement.js";
 
 /** 新しいアクティブスキルの種類（スキルツリーの id と同じ） */
 export type ExtSkillId =
@@ -28,7 +47,15 @@ export type ExtSkillId =
   | "blood_surge"
   | "whirlwind"
   | "charge_slash"
-  | "skullsplit";
+  | "skullsplit"
+  | "stealth"
+  | "poison_blade"
+  | "dance"
+  | "gale"
+  | "aimed_shot"
+  | "weak_shot"
+  | "spread_shot"
+  | "trap";
 
 export interface ExtSkillDef {
   name: string;
@@ -47,10 +74,18 @@ export const EXT_SKILL_DEFS: Record<ExtSkillId, ExtSkillDef> = {
   whirlwind: { name: "旋風斬り", mpCost: WHIRL_MP_COST, cooldown: WHIRL_COOLDOWN },
   charge_slash: { name: "溜め斬り", mpCost: CHARGE_MP_COST, cooldown: CHARGE_COOLDOWN, charge: true },
   skullsplit: { name: "兜割り", mpCost: SKULL_MP_COST, cooldown: SKULL_COOLDOWN },
+  stealth: { name: "隠密", mpCost: 0, cooldown: STEALTH_COOLDOWN },
+  poison_blade: { name: "毒刃", mpCost: POISON_BLADE_MP_COST, cooldown: POISON_BLADE_COOLDOWN },
+  dance: { name: "円舞", mpCost: DANCE_MP_COST, cooldown: DANCE_COOLDOWN },
+  gale: { name: "疾風斬", mpCost: GALE_MP_COST, cooldown: GALE_COOLDOWN },
+  aimed_shot: { name: "狙い撃ち", mpCost: AIMED_MP_COST, cooldown: AIMED_COOLDOWN, charge: true },
+  weak_shot: { name: "弱点射抜き", mpCost: WEAK_SHOT_MP_COST, cooldown: WEAK_SHOT_COOLDOWN },
+  spread_shot: { name: "拡散射撃", mpCost: SPREAD_MP_COST, cooldown: SPREAD_COOLDOWN },
+  trap: { name: "設置罠", mpCost: TRAP_MP_COST, cooldown: TRAP_COOLDOWN },
 };
 
 /** 向きを敵へ補正して撃つ・斬るスキル（ほかは向きを変えない） */
-const AIMED: ReadonlySet<ExtSkillId> = new Set(["mana_slash", "charge_slash", "skullsplit"]);
+const AIMED: ReadonlySet<ExtSkillId> = new Set(["mana_slash", "charge_slash", "skullsplit", "gale", "aimed_shot", "weak_shot", "spread_shot"]);
 
 /**
  * スキルを始められるなら始める（MP を使い、向きを補正する）。始めたら true。
@@ -61,12 +96,15 @@ export function tryStartExtSkill(
   id: ExtSkillId,
   cooldownLeft: number,
   targets: Iterable<CombatTarget>,
+  walkable?: WalkableFn,
 ): boolean {
   const def = EXT_SKILL_DEFS[id];
   if (state.dodgeTimeLeft > 0 || cooldownLeft > 0 || state.mp < def.mpCost) return false;
   state.mp -= def.mpCost;
   state.dashTime = 0;
   if (AIMED.has(id)) state.facing = attackFacing(state, targets);
+  // 疾風斬：向いている方へ駆け抜ける（入れない場所の手前で止まる。client の予測と server で同じ）
+  if (id === "gale") leap(state, walkable, GALE_DISTANCE);
   return true;
 }
 
