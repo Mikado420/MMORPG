@@ -1,4 +1,4 @@
-import { ANCIENT_TREE_ROAD, DOCK_PATH, FOREST_VILLAGE_Z } from "@mmorpg/shared";
+import { ANCIENT_TREE_ROAD, CAPITAL_X, CAPITAL_Z, DOCK_PATH, FOREST_VILLAGE_Z, HARBOR_ROAD } from "@mmorpg/shared";
 import { CITY, EAST_ROAD, ROAD, WEST_ROAD } from "./decorConfig";
 
 /** 王都の北門（x=0）から北へのびる街道の中心の x（m）。北門の所では x=0 で、北へ行くほどゆるく蛇行する */
@@ -48,11 +48,13 @@ function path(pts: ReadonlyArray<readonly [number, number]>): Path {
   return { pts, minX: Math.min(...xs) - m, maxX: Math.max(...xs) + m, minZ: Math.min(...zs) - m, maxZ: Math.max(...zs) + m };
 }
 
-/** 東門から農村への街道、北西の門から湖畔の村への街道、湖畔の村から桟橋への小道、森の村から古樹への道 */
+/** 東門から農村への街道、北西の門から湖畔の村への街道、湖畔の村から桟橋への小道、港への坂道、森の村から古樹への道 */
 const PATHS: readonly Path[] = [
   path(EAST_ROAD),
   path(WEST_ROAD),
   path(DOCK_PATH),
+  // 王都の南東の門から港への坂道
+  path(HARBOR_ROAD.map(([x, z]) => [CAPITAL_X + x, CAPITAL_Z + z] as const)),
   // 古樹への道は、北の街道の終わり（森の村）からつなぐ
   path([[roadX(FOREST_VILLAGE_Z), FOREST_VILLAGE_Z], ...ANCIENT_TREE_ROAD.slice(1)]),
 ];

@@ -1,35 +1,15 @@
-// 王都と草原の飾り（木立・花畑・城壁・城）の見た目の数値。当たり判定には関係しない。
-// 王都の中心は shared の SPAWN_X, SPAWN_Z（地形図スクリプトの王都の城壁の楕円と同じ形）
+// 草原の飾り（木立・花畑）と街道の見た目の数値。当たり判定には関係しない
 
-import { SPAWN_X, SPAWN_Z } from "@mmorpg/shared";
+import { CAPITAL_WALL, CAPITAL_X, CAPITAL_Z } from "@mmorpg/shared";
 
-/** 王都（城壁の楕円）。半径は東西・南北（m） */
+/** 王都（城壁の楕円。shared の capitalLayout.ts と同じ形）。城壁・門・城の見た目は town/capitalConfig.ts */
 export const CITY = {
-  cx: SPAWN_X,
-  cz: SPAWN_Z,
-  radiusX: 150,
-  radiusZ: 104,
+  cx: CAPITAL_X,
+  cz: CAPITAL_Z,
+  radiusX: CAPITAL_WALL.radiusX,
+  radiusZ: CAPITAL_WALL.radiusZ,
   /** 石畳が敷かれる範囲（城壁の楕円に対する割合） */
   pavedRatio: 0.96,
-  wallHeight: 11,
-  wallThickness: 3.2,
-  /** 城壁の1枚の長さの目安（m） */
-  wallSegment: 9,
-  /** 城壁の基礎を地面の下へ埋める深さ（m。坂でも宙に浮かないように） */
-  wallFoot: 8,
-  /** 門の幅（m）。門の位置は楕円のパラメータ角（北が π/2） */
-  gateWidth: 16,
-  gateAngles: [Math.PI / 2, Math.PI * 0.27, Math.PI * 0.73],
-  /** 見張り塔を置く間隔（城壁の枚数） */
-  towerEvery: 8,
-  towerRadius: 4.2,
-  towerHeight: 18,
-  /** 城（出現位置の南側。遠くから見える目印） */
-  castleOffsetZ: -44,
-  castleWidth: 34,
-  castleDepth: 22,
-  castleHeight: 26,
-  castleTowerHeight: 46,
 } as const;
 
 /** 草原の飾りを置く範囲（m）と、置く数（quality=1 のとき） */
@@ -92,13 +72,6 @@ export const WEST_ROAD: ReadonlyArray<readonly [number, number]> = [
 
 /** 飾りの色 */
 export const DECOR_COLORS = {
-  wall: "#EDE9DF",
-  wallTop: "#CFC9B8",
-  towerRoof: "#3F6FB0",
-  castle: "#F4F0E6",
-  castleShade: "#D8D2C2",
-  castleRoof: "#3A62A8",
-  gold: "#E8C85A",
   trunk: "#7A5634",
   leaf: ["#4F8F3F", "#5FA04A", "#3E7C38"],
   pine: "#2F6A3E",
