@@ -175,6 +175,23 @@ export const ENEMY_LOOK = {
   goblinArcher: { skin: "#8FB65A", hood: "#4E6A3A", bow: "#6A4A2A", string: "#E8E0C8", quiver: "#7A4E2E", eye: "#FFE45A" },
   goblinShaman: { skin: "#6E9A5A", robe: "#4A3A6A", staff: "#5A4632", skull: "#EDE6D2", orb: "#B070FF", eye: "#FF7AF0" },
   goblinChief: { skin: "#6E9A40", armor: "#5A4A3A", club: "#5A4026", spike: "#C8C4BC", horn: "#F2E2B0", gold: "#E8C85A", eye: "#FF5A3A" },
+  // 夜の敵（E6）
+  ghost: { body: "#C8D8E8", rag: "#98B0C8", eye: "#20283A" },
+  walkingScarecrow: { pole: "#5A4028", straw: "#D9B65A", cloth: "#6A4A5A", head: "#E8892A", hat: "#3A2A44", eye: "#FFE45A" },
+  fairy: { body: "#9AF0C8", skin: "#F8E8D0", hat: "#C070F0", wing: "#D8F4FF", eye: "#2A2030" },
+  skeleton: { bone: "#E8E2D0", eye: "#9AD8FF", rust: "#8A5A3A", shield: "#6A4A32" },
+} as const;
+
+/** 夜の敵の動きの見た目（速さは 1秒あたりの回数×2π、高さは m） */
+export const NIGHT_ENEMY_ANIM = {
+  ghostBobSpeed: 2.2,
+  ghostBobHeight: 0.18,
+  fairyFlutterSpeed: 14,
+  fairyFlutterHeight: 0.12,
+  /** 姿を消している妖精が、ちらつく速さと、見える波の高さ（大きいほど、ちらつきがまれ） */
+  fairyFlickerSpeed: 7,
+  fairyFlickerLevel: 0.85,
+  skeletonStepSpeed: 9,
 } as const;
 
 /** 遠くから撃つ敵の弾の見た目（height は地面からの高さ m、size は太さ m、stretch は前後の伸ばし） */
@@ -187,6 +204,7 @@ export const SHOT_LOOK: {
     goblin_archer: { color: "#F2D9A0", size: 0.14, stretch: 7 },
     goblin_shaman: { color: "#C080FF", size: 0.5, stretch: 1 },
     water_spirit: { color: "#7FD8FF", size: 0.55, stretch: 1.4 },
+    walking_scarecrow: { color: "#B8E060", size: 0.5, stretch: 1 },
   },
 };
 
@@ -223,6 +241,10 @@ export const ENEMY_BAR_HEIGHT: Record<EnemyKind, number> = {
   moss_guardian: 5.4,
   forest_guardian: 8.2,
   forest_spirit: 2.6,
+  shipwreck_ghost: 2.4,
+  walking_scarecrow: 2.9,
+  mischief_fairy: 1.3,
+  skeleton_soldier: 2.1,
 };
 
 /** 敵の動きの見た目（当たり判定には関係しない） */

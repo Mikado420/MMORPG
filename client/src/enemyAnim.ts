@@ -3,6 +3,7 @@ import type { EnemyAct, EnemyKind } from "@mmorpg/shared";
 import { animateForestEnemy, isForestEnemy } from "./forestEnemyAnim";
 import { animateGorgeEnemy, isGorgeEnemy } from "./gorgeEnemyAnim";
 import { animateLakeEnemy, isLakeEnemy } from "./lakeEnemyAnim";
+import { animateNightEnemy, isNightEnemy } from "./nightEnemyAnim";
 import { animateRuinEnemy, isRuinEnemy } from "./ruinEnemyAnim";
 import { COMBAT_UI, ENEMY_ANIM } from "./sceneConfig";
 
@@ -65,6 +66,7 @@ export function animateEnemy(
   else if (isLakeEnemy(kind)) animateLakeEnemy(mesh, kind, act, s.time, x, z);
   else if (isRuinEnemy(kind)) animateRuinEnemy(mesh, kind, act, s.time);
   else if (isForestEnemy(kind)) animateForestEnemy(mesh, kind, act, s.time);
+  else if (isNightEnemy(kind)) animateNightEnemy(mesh, kind, act, s.time, !!s.hide);
   else if (isGorgeEnemy(kind)) animateGorgeEnemy(mesh, kind, act, s.time, !!s.hide);
   else animateBeast(mesh, act, s.time, kind === "boar_king" ? 0.6 : 1);
 }
