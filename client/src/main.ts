@@ -1,6 +1,6 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { JOB_DEFS, PLAYER_HEIGHT, dungeonOfCaveId } from "@mmorpg/shared";
+import { JOB_DEFS, PLAYER_HEIGHT, dungeonOfCaveId, parsePotionItem } from "@mmorpg/shared";
 import { createCaveMode } from "./cave/caveMode";
 import { CombatOverlay } from "./combatOverlay";
 import { DropView } from "./dropView";
@@ -131,7 +131,7 @@ net.onInventory = (items, gold) => {
 const buffBadge = new BuffBadge();
 // 解毒薬は毒のときだけ使う
 inventory.onUse = (item) => {
-  if (item === "antidote" && selfPoison <= 0) {
+  if (parsePotionItem(item)?.potion === "antidote" && selfPoison <= 0) {
     notices.show("毒にはかかっていません");
     return;
   }

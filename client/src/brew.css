@@ -1,0 +1,134 @@
+/* 調合室の調合師の「作る」の画面（鍛冶・料理の画面と同じ見た目）と、色合わせのミニゲーム */
+#brew-box {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: min(480px, 60vw);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 8px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 10px;
+  background: rgba(36, 20, 56, 0.9);
+  color: #fff;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+#brew-box[hidden],
+#brew-game[hidden] {
+  display: none;
+}
+
+#brew-box button,
+#brew-game button {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(90, 50, 130, 0.9);
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+}
+
+#brew-box button:disabled {
+  opacity: 0.4;
+}
+
+#brew-game {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(20, 10, 34, 0.82);
+  color: #fff;
+  font: bold 18px system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bw-pots {
+  display: flex;
+  gap: 28px;
+}
+
+.bw-pot,
+.bw-sample {
+  width: 84px;
+  height: 56px;
+  border: 3px solid #fff;
+  border-radius: 8px 8px 28px 28px;
+}
+
+.bw-cap {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 12px;
+  color: #d8c8f0;
+}
+
+.bw-bar {
+  position: relative;
+  width: min(440px, 80vw);
+  height: 34px;
+  border: 3px solid #fff;
+  border-radius: 8px;
+}
+
+.bw-zone {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  border: 3px solid #fff;
+  border-radius: 4px;
+  box-shadow: 0 0 6px #000;
+}
+
+.bw-cursor {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  width: 4px;
+  margin-left: -2px;
+  background: #fff;
+  box-shadow: 0 0 4px #000;
+}
+
+#brew-game .bw-stop {
+  width: 180px;
+  min-height: 56px;
+  font-size: 20px;
+  font-weight: bold;
+  border-width: 3px;
+}
+
+#brew-game .bw-stop.cue {
+  background: #3a9a3a;
+  border-color: #ffe066;
+}
+
+#brew-game .cg-info {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  font-size: 16px;
+  color: #d8c8f0;
+}
+
+#brew-game .cg-label {
+  min-height: 1.6em;
+  text-align: center;
+  color: #ffe066;
+  font-size: 15px;
+}
+
+#brew-game .cg-cancel {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+}

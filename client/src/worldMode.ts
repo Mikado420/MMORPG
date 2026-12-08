@@ -162,6 +162,10 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       net.onCookResult = (r) => npcs.cook.showResult(r);
       npcs.cook.onStart = (recipe, count) => net.cookStart(recipe, count);
       npcs.cook.onFinish = (scores) => net.cookFinish(scores);
+      net.onBrewStarted = (r) => npcs.brew.showStarted(r);
+      net.onBrewResult = (r) => npcs.brew.showResult(r);
+      npcs.brew.onStart = (recipe, count) => net.brewStart(recipe, count);
+      npcs.brew.onFinish = (scores) => net.brewFinish(scores);
       net.onEnhanceResult = (r) => npcs.enhance.showResult(r);
       npcs.enhance.onEnhance = (slot) => net.enhance(slot);
       sanctuary.guard.notify = (text, big) => notices.show(text, big);
@@ -206,6 +210,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       npcs.enhance.setItems(items);
       npcs.craft.setItems(items);
       npcs.cook.setItems(items);
+      npcs.brew.setItems(items);
     },
     onSelf: (self) => npcs.job.setSelf(self),
     onEquipment(view) {
@@ -213,6 +218,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       npcs.enhance.setEquipment(view);
       npcs.craft.setEquipment(view);
       npcs.cook.setEquipment(view);
+      npcs.brew.setEquipment(view);
     },
     onStatus(status) {
       online = status === "online";
@@ -223,6 +229,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
         npcs.enhance.hide();
         npcs.craft.hide();
         npcs.cook.hide();
+        npcs.brew.hide();
         npcs.job.hide();
         steles.setKnown(null);
         shop.close();
