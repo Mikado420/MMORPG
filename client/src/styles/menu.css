@@ -308,3 +308,39 @@
   align-items: center;
   justify-content: center;
 }
+
+/* 記録のタブ（H7）：左に倒したボス、右に風の欠片と見つけた場所 */
+.record-page {
+  gap: 18px;
+  overflow-y: auto;
+}
+
+.rec-col {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.rec-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 2px;
+  border-bottom: 1px dotted var(--ui-gold-3);
+  font-size: var(--ui-fs-m);
+}
+
+.rec-row.done .rec-value {
+  color: #7a4a10;
+  font-weight: bold;
+}
+
+.rec-value {
+  white-space: nowrap;
+  color: #7a6246;
+}
+
+.rec-note {
+  margin: 4px 0 2px;
+  font-size: var(--ui-fs-s);
+  color: #7a6246;
+}

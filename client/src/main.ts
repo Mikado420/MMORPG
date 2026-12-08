@@ -19,6 +19,7 @@ import { MapData } from "./map/mapData";
 import { Minimap } from "./map/minimap";
 import { WorldMapPage } from "./map/worldMapPage";
 import { MenuPanel } from "./menu/menuPanel";
+import { RecordPage } from "./menu/recordPage";
 import { SettingsPage } from "./menu/settingsPage";
 import { LocalPlayer } from "./localPlayer";
 import { MagicFx } from "./magicFx";
@@ -79,8 +80,7 @@ const equipment = new EquipmentList();
 const settings = new SettingsPage(menu.page("settings"));
 menu.page("equip").classList.add("equip-page");
 menu.page("equip").appendChild(equipment.el);
-menu.page("log").classList.add("soon-page");
-menu.page("log").innerHTML = `<p class="menu-hint">冒険の記録はこのあと追加されます</p>`;
+const record = new RecordPage(menu.page("log"));
 // ミニマップと大きな地図（外の大陸だけ。洞窟の中では出さない）
 const mapData = mode.heights ? new MapData(mode.heights) : null;
 const worldMap = new WorldMapPage(menu.page("map"), mapData);
@@ -182,6 +182,19 @@ settings.onRename = (name) => net.rename(name);
 settings.transfer.onIssue = () => net.issueTransfer();
 net.onTransferCode = (msg) => settings.transfer.set(msg);
 mode.attach(net, notices);
+// 記録のタブ：倒したボスと見つけた場所は石碑の知らせ、風の欠片は場所の記録の知らせで届く
+{
+  const onSteles = net.onSteles;
+  net.onSteles = (m) => {
+    onSteles(m);
+    record.set({ bosses: m.bosses ?? [], found: m.found ? m.found.length : null });
+  };
+  const onPoiState = net.onPoiState;
+  net.onPoiState = (m) => {
+    onPoiState(m);
+    record.set({ shards: m.shards.length, rewards: m.shardRewards });
+  };
+}
 if (mapData) {
   // 見つけた場所の記録（石碑の知らせと同じ message で届く）。新しく見つけたら知らせる
   const onSteles = net.onSteles;

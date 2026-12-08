@@ -35,6 +35,8 @@ import {
   type PoiResultMessage,
   type PoiStartedMessage,
   type PoiStateMessage,
+  type ShardClaimResultMessage,
+  type ShardResultMessage,
   type ShopResultMessage,
   type ServerMessage,
   type SteleId,
@@ -69,6 +71,8 @@ export class Network {
   onPoiStarted: (msg: PoiStartedMessage) => void = () => {};
   onPoiResult: (msg: PoiResultMessage) => void = () => {};
   onPoiState: (msg: PoiStateMessage) => void = () => {};
+  onShardResult: (msg: ShardResultMessage) => void = () => {};
+  onShardClaimResult: (msg: ShardClaimResultMessage) => void = () => {};
   onShopResult: (msg: ShopResultMessage) => void = () => {};
   /** 自分の装備が届いたときに呼ばれる */
   onEquipment: (view: EquipmentView) => void = () => {};
@@ -151,6 +155,10 @@ export class Network {
         this.onPoiResult(msg);
       } else if (msg.type === "poi") {
         this.onPoiState(msg);
+      } else if (msg.type === "shardResult") {
+        this.onShardResult(msg);
+      } else if (msg.type === "shardClaimResult") {
+        this.onShardClaimResult(msg);
       } else if (msg.type === "shopResult") {
         this.onShopResult(msg);
       } else if (msg.type === "equipment") {
@@ -266,6 +274,14 @@ export class Network {
   /** 場所（採取・採掘・釣り・宝箱・女神像）を使う・採取や釣りを終える。何が手に入るかは server が決める */
   poiUse(poi: string): void {
     if (this.online) this.send({ type: "poiUse", poi });
+  }
+
+  shardPick(shard: string): void {
+    if (this.online) this.send({ type: "shardPick", shard });
+  }
+
+  shardClaim(): void {
+    if (this.online) this.send({ type: "shardClaim" });
   }
 
   poiFinish(): void {
