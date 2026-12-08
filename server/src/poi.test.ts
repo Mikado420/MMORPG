@@ -57,7 +57,7 @@ describe("採取・採掘（人ごとに復活する）", () => {
     expect(sim.poiFinish("a")).toEqual({ ok: true, poi: HERB.id, kind: "gather", items: [{ item: "herb", count: 4 }], gold: 0 });
     expect(progress.count("herb")).toBe(4);
     expect(sim.takeInventoryUpdates().map(([id]) => id)).toEqual(["a"]);
-    expect(sim.takePoiUpdates()).toEqual([["a", { type: "poi", opened: [], cooldowns: { [HERB.id]: GATHER_RESPAWN_SEC }, bless: 0 }]]);
+    expect(sim.takePoiUpdates()).toEqual([["a", { type: "poi", opened: [], cooldowns: { [HERB.id]: GATHER_RESPAWN_SEC }, bless: 0, shards: [], shardRewards: [] }]]);
   });
 
   it("取ったあと、その人には復活するまで採れない。時間が過ぎればまた採れる", () => {

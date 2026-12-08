@@ -69,6 +69,8 @@ export class PoiSessions {
       const items = (poi.loot?.items ?? []).map((i) => ({ ...i }));
       for (const i of items) progress.addItem(i.item, i.count);
       progress.addGold(poi.loot?.gold ?? 0);
+      // 開けた宝箱は地図にも出る（近づいて見つけていなくても）
+      progress.discover([poi.id]);
       return { result: { ok: true, poi: poi.id, kind: "chest", items, gold: poi.loot?.gold ?? 0 } };
     }
     const now = this.now();

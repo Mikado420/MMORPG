@@ -330,6 +330,7 @@ describe("版5（ゴールド・宝箱・採取の記録）", () => {
     const save = newPlayerSave("宝探し");
     save.gold = 250;
     save.chests = [POIS.find((p) => p.kind === "chest")!.id];
+    save.found = [...save.chests]; // 開けた宝箱は地図にも出る
     save.cooldowns = { [POIS.find((p) => p.kind === "mine")!.id]: 1_700_000_000_000 };
     expect(migrateSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });

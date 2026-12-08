@@ -51,6 +51,12 @@ export const DISH_DEFS: Record<DishId, DishDef> = {
     materials: [{ item: "fish_big", count: 1 }, { item: "tide_shell", count: 2 }, { item: "rock_salt", count: 1 }],
     cues: 5, exp: 30, minLevel: 3, starter: true,
   },
+  // 風の欠片20個のごほうび（冒険者ギルドの受付からレシピ書をもらうと使える。H7）
+  wind_salad: {
+    id: "wind_salad", name: "風草のサラダ", kind: "attack", base: 0.14, perStar: 0.035, label: "攻撃力",
+    materials: [{ item: "herb", count: 2 }, { item: "orchard_fruit", count: 2 }, { item: "rock_salt", count: 1 }],
+    cues: 4, exp: 24, minLevel: 2, starter: false,
+  },
 };
 
 /** そのレシピが使える（見える）か（鍛冶と同じく、最初から使えるか、レシピ書を覚えたもの） */

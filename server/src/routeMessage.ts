@@ -107,6 +107,12 @@ export function routeMessage(sim: WorldSim, id: string, msg: RawMessage, reply: 
       if (out) reply({ type: "poiResult", ...out });
       return;
     }
+    case "shardPick":
+      reply(sim.shardPick(id, msg.shard));
+      return;
+    case "shardClaim":
+      reply(sim.shardClaim(id));
+      return;
     case "shopBuy":
     case "shopSell": {
       const r = sim.shop(id, msg.type === "shopBuy" ? "buy" : "sell", msg.item, msg.count);

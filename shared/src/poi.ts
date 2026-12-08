@@ -1,6 +1,7 @@
 // 見どころ・採取・採掘・釣り・宝箱（C4）。位置は地形図の生成スクリプト（tools/map-01-terrain.py）の POI の一覧と同じ座標（マスの番号）。
 // 採れるもの・開けたときの中身・復活の時間をここで決める。決まりごとの判定（近さ・復活・開けたか）は server
 
+import { HIDDEN_CHESTS } from "./hiddenChests.js";
 import type { ItemId } from "./items.js";
 import { colToWorld, rowToWorld } from "./terrain.js";
 
@@ -164,6 +165,8 @@ export const POIS: readonly PoiDef[] = [
   sight(115, 115, "聖域の祭壇", "altar"),
   // 古い墓所（E6）。森の北の外れ。夜は骸骨兵が出る
   sight(700, 130, "古い墓所", "grave"),
+  // 隠し宝箱（H7。hiddenChests.ts）。草原・風車の丘・王都のまわり
+  ...HIDDEN_CHESTS.map((c) => chest(c.col, c.row, c.loot)),
 ];
 
 const BY_ID = new Map(POIS.map((p) => [p.id, p]));

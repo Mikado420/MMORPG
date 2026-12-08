@@ -1,5 +1,8 @@
 import type { InventoryEntry, ItemId } from "./items.js";
 import type { PoiFailReason } from "./poi.js";
+
+/** 風の欠片を拾えなかった・ごほうびをもらえなかった理由 */
+export type ShardFailReason = "dead" | "far" | "unknown" | "taken" | "none" | "bag";
 import type { ShopId, ShopOutcome } from "./shop.js";
 
 // 採取・採掘・釣り・宝箱・祈り・店・回復薬のメッセージ（net.ts の ClientMessage・ServerMessage に含まれる）
@@ -36,6 +39,17 @@ export interface UseItemMessage {
   item: ItemId;
 }
 
+/** 風の欠片を拾う（近くでだけ受け付ける。二度は拾えない） */
+export interface ShardPickMessage {
+  type: "shardPick";
+  shard: string;
+}
+
+/** 冒険者ギルドの受付で、風の欠片のごほうびをもらう（受付の近くでだけ受け付ける） */
+export interface ShardClaimMessage {
+  type: "shardClaim";
+}
+
 // ---- server → client ----
 
 /** 採取・採掘・釣りが始まったか。sec は採取・採掘にかかる時間、wait は釣りで合図が出るまでの時間（秒。始まってから） */
@@ -50,6 +64,15 @@ export type PoiResultMessage = { type: "poiResult"; poi: string } & (
   | { ok: false; reason: PoiFailReason }
 );
 
+/** 風の欠片を拾った結果（頼んだ人にだけ届く）。count は拾った数 */
+export type ShardResultMessage = { type: "shardResult"; shard: string } & ({ ok: true; count: number } | { ok: false; reason: ShardFailReason });
+
+/** 風の欠片のごほうびをもらった結果（頼んだ人にだけ届く）。reward は何個のごほうびか、text は中身の説明 */
+export type ShardClaimResultMessage = { type: "shardClaimResult" } & (
+  | { ok: true; reward: number; text: string; gold: number; items: InventoryEntry[] }
+  | { ok: false; reason: ShardFailReason }
+);
+
 /** 場所の、その人の記録（自分にだけ届く。入室したときと、変わったときに届く）。時間は残りの秒数 */
 export interface PoiStateMessage {
   type: "poi";
@@ -59,6 +82,10 @@ export interface PoiStateMessage {
   cooldowns: Record<string, number>;
   /** 女神像の強化の残り時間（秒。0 なら強化なし） */
   bless: number;
+  /** 拾った風の欠片 */
+  shards: string[];
+  /** もらった風の欠片のごほうび（10・20・30） */
+  shardRewards: number[];
 }
 
 /** 店の売り買いの結果（頼んだ人にだけ届く） */

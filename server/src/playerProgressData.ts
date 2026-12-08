@@ -24,6 +24,8 @@ import {
   type LevelSave,
   type PlayerSave,
   type SteleId,
+  WIND_SHARDS,
+  SHARD_REWARDS,
   copyJobSkills,
   type JobSkillSave,
 } from "@mmorpg/shared";
@@ -57,6 +59,10 @@ export class ProgressData {
   protected bosses: Set<DungeonId>;
   /** 見つけた場所の id */
   protected found: Set<string>;
+  /** 拾った風の欠片の id */
+  protected shards: Set<string>;
+  /** もらった風の欠片のごほうび（10・20・30） */
+  protected shardRewards: Set<number>;
   /** 効いている料理（同時に1つ。残り時間は部屋にいるあいだだけ減る） */
   protected buff: BuffSave | null;
   /** 職業ごとのスキルの育て方 */
@@ -80,6 +86,8 @@ export class ProgressData {
     this.cooldowns = new Map(Object.entries(save.cooldowns));
     this.bosses = new Set(save.bosses);
     this.found = new Set(save.found);
+    this.shards = new Set(save.shards);
+    this.shardRewards = new Set(save.shardRewards);
     this.buff = save.buff ? { ...save.buff } : null;
     this.skills = Object.fromEntries(JOB_IDS.map((j) => [j, copyJobSkills(save.skills[j])])) as Record<JobId, JobSkillSave>;
   }
@@ -122,6 +130,16 @@ export class ProgressData {
   /** 見つけた場所の id（決まった並び順） */
   foundPlaces(): string[] {
     return MAP_PLACES.filter((p) => this.found.has(p.id)).map((p) => p.id);
+  }
+
+  /** 拾った風の欠片の id（決まった並び順） */
+  collectedShards(): string[] {
+    return WIND_SHARDS.filter((s) => this.shards.has(s.id)).map((s) => s.id);
+  }
+
+  /** もらった風の欠片のごほうび（決まった並び順） */
+  claimedShardRewards(): number[] {
+    return SHARD_REWARDS.filter((r) => this.shardRewards.has(r.count)).map((r) => r.count);
   }
 
   knowsStele(id: SteleId): boolean {
@@ -198,6 +216,8 @@ export class ProgressData {
     save.chests = this.openedChests();
     save.bosses = this.defeatedBosses();
     save.found = this.foundPlaces();
+    save.shards = this.collectedShards();
+    save.shardRewards = this.claimedShardRewards();
     save.buff = this.buff ? { ...this.buff } : null;
     for (const j of JOB_IDS) save.skills[j] = copyJobSkills(this.skills[j]);
     for (const p of POIS) {

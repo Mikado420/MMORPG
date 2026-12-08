@@ -33,7 +33,7 @@ import type {
   WarpResultMessage,
 } from "./gearNet.js";
 import type { InventoryEntry, ItemId } from "./items.js";
-import type { PoiFinishMessage, PoiResultMessage, PoiStartedMessage, PoiStateMessage, PoiUseMessage, ShopBuyMessage, ShopResultMessage, ShopSellMessage, UseItemMessage } from "./poiNet.js";
+import type { PoiFinishMessage, PoiResultMessage, PoiStartedMessage, PoiStateMessage, PoiUseMessage, ShardClaimMessage, ShardClaimResultMessage, ShardPickMessage, ShardResultMessage, ShopBuyMessage, ShopResultMessage, ShopSellMessage, UseItemMessage } from "./poiNet.js";
 import type { JobId } from "./save.js";
 import type { SkillResetMessage, SkillResultMessage, SkillSlotMessage, SkillUpMessage } from "./skillNet.js";
 import type { IssueTransferMessage, TransferCodeMessage } from "./transfer.js";
@@ -201,6 +201,8 @@ export type ClientMessage =
   | WarpMessage
   | PoiUseMessage
   | PoiFinishMessage
+  | ShardPickMessage
+  | ShardClaimMessage
   | ShopBuyMessage
   | ShopSellMessage
   | UseItemMessage
@@ -288,6 +290,8 @@ export type ServerMessage =
   | PoiStartedMessage
   | PoiResultMessage
   | PoiStateMessage
+  | ShardResultMessage
+  | ShardClaimResultMessage
   | ShopResultMessage
   | WarpResultMessage
   | JobResultMessage

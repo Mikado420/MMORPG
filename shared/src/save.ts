@@ -24,6 +24,7 @@ import {
   starterWeapon,
   type EquipId,
 } from "./equipment.js";
+import { SHARD_REWARDS, WIND_SHARDS, isShardId } from "./windShards.js";
 import { MAP_FOUND_MAX, isFindableId, MAP_PLACES } from "./mapPlaces.js";
 import { ITEM_IDS, MAX_ITEM_STACK, isItemId, type InventoryEntry } from "./items.js";
 import { POIS, poiById, poiRespawnSec } from "./poi.js";
@@ -35,7 +36,7 @@ import { HOME_STELE, STELE_IDS, isSteleId, type SteleId } from "./steles.js";
 import { emptyJobSkills, legacyJobSkills, readJobSkills, type JobSkillSave } from "./skillTree.js";
 
 /** 今の保存データの版 */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 /** 職業（剣士・魔道士のあと、E1 で4つ増えた。古い保存データには新しい職業がないので、Lv1 で始める） */
 export type JobId = "swordsman" | "mage" | "gladiator" | "thief" | "hunter" | "cleric";
@@ -64,7 +65,7 @@ export interface EquipSave {
   plus: number;
 }
 
-/** プレイヤー1人ぶんの記録（版8） */
+/** プレイヤー1人ぶんの記録（版9） */
 export interface PlayerSave {
   version: typeof SAVE_VERSION;
   name: string;
@@ -97,6 +98,10 @@ export interface PlayerSave {
   skills: Record<JobId, JobSkillSave>;
   /** 見つけた場所の id（大きな地図に名前が出る。shared/mapPlaces.ts。版8 から。古い保存データは空から始まる） */
   found: string[];
+  /** 拾った風の欠片の id（shared/windShards.ts。二度と出ない。版9 から。古い保存データは空から始まる） */
+  shards: string[];
+  /** もらった風の欠片のごほうび（10・20・30。1回だけ。版9 から） */
+  shardRewards: number[];
 }
 
 /** 合言葉の形（base64url の文字だけ。長さは決まっている） */
@@ -146,6 +151,8 @@ export function newPlayerSave(name: string): PlayerSave {
     cooldowns: {},
     bosses: [],
     found: [],
+    shards: [],
+    shardRewards: [],
   };
 }
 
@@ -212,8 +219,13 @@ function fromV7(data: Obj, fallbackName: string): PlayerSave {
   return fromV8(data, fallbackName);
 }
 
-/** 版8 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+/** 版8 を読む。版9 との違いは風の欠片の記録だけで、なければ空（まだ1つも拾っていない）になる */
 function fromV8(data: Obj, fallbackName: string): PlayerSave {
+  return fromV9(data, fallbackName);
+}
+
+/** 版9 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+function fromV9(data: Obj, fallbackName: string): PlayerSave {
   const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
   if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
   const jobs = isObj(data.jobs) ? data.jobs : {};
@@ -239,7 +251,7 @@ function fromV8(data: Obj, fallbackName: string): PlayerSave {
   save.enhanceFails = toInt(data.enhanceFails, 0, 1000, 0);
   const crafts = isObj(data.crafts) ? data.crafts : {};
   for (const craft of CRAFT_IDS) save.crafts[craft] = readLevel(crafts[craft]);
-  save.recipes = Array.isArray(data.recipes) ? [...new Set(data.recipes.filter(isRecipeId))] : [];
+  save.recipes = Array.isArray(data.recipes) ? [...new Set(data.recipes.filter((r) => isRecipeId(r) || isDishId(r)))] : [];
   const steles = new Set<SteleId>(Array.isArray(data.steles) ? data.steles.filter(isSteleId) : []);
   steles.add(HOME_STELE);
   save.steles = STELE_IDS.filter((id) => steles.has(id));
@@ -256,8 +268,13 @@ function fromV8(data: Obj, fallbackName: string): PlayerSave {
   save.buff = readBuff(data.buff);
   const skills = isObj(data.skills) ? data.skills : {};
   for (const job of JOB_IDS) save.skills[job] = readJobSkills(job, save.jobs[job].level, skills[job]);
-  const found = new Set(Array.isArray(data.found) ? data.found.filter(isFindableId) : []);
+  // 開けた宝箱は、地図にも出る（見つけた記録に必ず入れる）
+  const found = new Set([...(Array.isArray(data.found) ? data.found.filter(isFindableId) : []), ...save.chests]);
   save.found = MAP_PLACES.filter((p) => found.has(p.id)).map((p) => p.id).slice(0, MAP_FOUND_MAX);
+  const shards = new Set(Array.isArray(data.shards) ? data.shards.filter(isShardId) : []);
+  save.shards = WIND_SHARDS.filter((s) => shards.has(s.id)).map((s) => s.id);
+  const rewards = Array.isArray(data.shardRewards) ? data.shardRewards : [];
+  save.shardRewards = SHARD_REWARDS.filter((r) => rewards.includes(r.count)).map((r) => r.count);
   return save;
 }
 
@@ -277,6 +294,7 @@ export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerS
   if (version === 6) return fromV6(raw, fallbackName);
   if (version === 7) return fromV7(raw, fallbackName);
   if (version === 8) return fromV8(raw, fallbackName);
+  if (version === 9) return fromV9(raw, fallbackName);
   return null;
 }
 

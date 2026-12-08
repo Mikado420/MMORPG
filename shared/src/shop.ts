@@ -79,7 +79,7 @@ const BASE_SELL_PRICES: Record<BaseItemId, number> = {
 };
 
 /** 料理を売るときの、★1のときの値段。★が1つ増えるごとに半分ずつ上がる */
-const DISH_SELL_BASE: Record<DishId, number> = { meat_skewer: 20, fish_soup: 22, boar_stew: 34, shell_porridge: 48 };
+const DISH_SELL_BASE: Record<DishId, number> = { meat_skewer: 20, fish_soup: 22, boar_stew: 34, shell_porridge: 48, wind_salad: 42 };
 
 export const SELL_PRICES: Record<ItemId, number> = {
   ...BASE_SELL_PRICES,

@@ -21,6 +21,7 @@ export type EquipId =
   | "spore_sword"
   | "bark_armor"
   | "moss_hide_armor"
+  | "verdant_cloak"
   | "apprentice_greatsword"
   | "apprentice_daggers"
   | "apprentice_bow"
@@ -38,6 +39,9 @@ export interface EquipDef {
   attack: number;
   defense: number;
 }
+
+/** 翠風の外套の防御力（樹皮の鎧 27 と守護獣の苔皮鎧 34 の間） */
+export const VERDANT_CLOAK_DEFENSE = 30;
 
 export const EQUIP_DEFS: Record<EquipId, EquipDef> = {
   wood_sword: { id: "wood_sword", name: "木の剣", slot: "weapon", job: "swordsman", attack: 6, defense: 0 },
@@ -63,6 +67,8 @@ export const EQUIP_DEFS: Record<EquipId, EquipDef> = {
   bark_armor: { id: "bark_armor", name: "樹皮の鎧", slot: "armor", job: null, attack: 0, defense: 27 },
   // 守護獣の戦いの場の宝箱のレシピ書で覚える（D4）。守護獣の苔皮と角で作る、誰でも着られる鎧
   moss_hide_armor: { id: "moss_hide_armor", name: "守護獣の苔皮鎧", slot: "armor", job: null, attack: 0, defense: 34 },
+  // 風の欠片30個のごほうび（冒険者ギルドの受付からもらう。H7）。強さは樹皮の鎧と守護獣の苔皮鎧の間
+  verdant_cloak: { id: "verdant_cloak", name: "翠風の外套", slot: "armor", job: null, attack: 0, defense: VERDANT_CLOAK_DEFENSE },
   // 剣士以外の上位の武器と、6職業の守護獣の角の武器（Z1。weapons.ts）
   ...NEW_WEAPON_DEFS,
 };

@@ -76,3 +76,5 @@ export * from "./guardian.js";
 export * from "./guardianEnemies.js";
 export * from "./balance.js";
 export * from "./capitalDecor.js";
+export * from "./windShards.js";
+export * from "./hiddenChests.js";

@@ -7,6 +7,8 @@ import {
   npcSpot,
   shopAt,
   type PoiStateMessage,
+  type ShardClaimResultMessage,
+  type ShardResultMessage,
   type ShopId,
   type ShopOutcome,
   PLAZA_X,
@@ -31,6 +33,7 @@ import {
 import { CraftSessions } from "./craftSession.js";
 import { CookSessions } from "./cookSession.js";
 import { BrewSessions } from "./brewSession.js";
+import { claimShardReward, pickShard } from "./shardActions.js";
 import { PoiSessions, type PoiReply, type PoiResultOutcome } from "./poiActions.js";
 import { spawnPoint } from "./playerVitals.js";
 import type { SteleUpdate } from "./playerUpdates.js";
@@ -260,7 +263,10 @@ export class WorldSim extends RoomSim {
     const sim = this.players.get(id);
     if (!sim) return null;
     const reply = this.pois.use(id, sim, poi);
-    if ("result" in reply && reply.result.ok) this.poiDone(id);
+    if ("result" in reply && reply.result.ok) {
+      this.poiDone(id);
+      if (reply.result.kind === "chest") this.updates.placeFound(id);
+    }
     return reply;
   }
 
@@ -270,6 +276,27 @@ export class WorldSim extends RoomSim {
     if (!sim) return null;
     const out = this.pois.finish(id, sim);
     if (out.ok) this.poiDone(id);
+    return out;
+  }
+
+  /** 風の欠片を拾う。拾えたら、持ち物（装備）・場所の記録を送り直す */
+  shardPick(id: string, shard: unknown): ShardResultMessage {
+    const sim = this.players.get(id);
+    if (!sim) return { type: "shardResult", shard: "", ok: false, reason: "unknown" };
+    const out = pickShard(sim, shard);
+    if (out.ok) this.updates.poiChanged(id);
+    return out;
+  }
+
+  /** 受付で風の欠片のごほうびをもらう */
+  shardClaim(id: string): ShardClaimResultMessage {
+    const sim = this.players.get(id);
+    if (!sim) return { type: "shardClaimResult", ok: false, reason: "far" };
+    const out = claimShardReward(sim);
+    if (out.ok) {
+      this.poiDone(id);
+      this.updates.equipmentChanged(id);
+    }
     return out;
   }
 
@@ -298,7 +325,7 @@ export class WorldSim extends RoomSim {
       const sim = this.players.get(id);
       if (!sim) continue;
       const { progress } = sim;
-      list.push([id, { type: "poi", opened: progress.openedChests(), cooldowns: progress.cooldownsLeft(now), bless: Math.ceil(sim.blessLeft) }]);
+      list.push([id, { type: "poi", opened: progress.openedChests(), cooldowns: progress.cooldownsLeft(now), bless: Math.ceil(sim.blessLeft), shards: progress.collectedShards(), shardRewards: progress.claimedShardRewards() }]);
     }
     return list;
   }
