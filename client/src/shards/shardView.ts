@@ -149,7 +149,7 @@ export class ShardView {
     const p = new Parts(this.scene);
     for (let i = 0; i < 7; i++) {
       const a = i * 2.4;
-      p.sphere(i % 2 ? "#FFF2A0" : "#FFFFFF", 0.22, Math.cos(a) * (0.5 + (i % 3) * 0.35), 0.4 + i * 0.28, Math.sin(a) * (0.5 + (i % 3) * 0.35));
+      p.sphere(i % 2 ? "#FFD84A" : "#FFFFFF", 0.36, Math.cos(a) * (0.5 + (i % 3) * 0.35), 0.4 + i * 0.4, Math.sin(a) * (0.5 + (i % 3) * 0.35));
     }
     const m = p.build(`hidden-sparkle-${c.poi.id}`, 1);
     m.position.set(c.poi.x, c.y + 0.8, c.poi.z);
