@@ -50,7 +50,7 @@ describe("入れない場所の判定（地形データ）", () => {
     expect(slopeAngleDeg(steep, 0, 0)).toBeGreaterThan(MAX_WALK_SLOPE_DEG);
     expect(isWalkable(steep, 0, 0)).toBe(false);
     // 実データの南の海岸の崖
-    expect(isWalkable(data, 0, -898.5)).toBe(false);
+    expect(isWalkable(data, -400, -898.5)).toBe(false);
   });
 
   it("大陸の外には入れない", () => {
@@ -72,7 +72,8 @@ describe("入れない場所での移動", () => {
   const south = { mx: 0, mz: -1, dodge: false };
 
   it("崖の手前で止まり、中には入らない", () => {
-    const s = createMoveState(SPAWN_X, SPAWN_Z);
+    // 王都の西の浜（王都の南は城の丘の崖なので、丘の外で確かめる）
+    const s = createMoveState(-400, -800);
     for (let i = 0; i < 1500; i++) stepMovement(s, south, SIM_DT, walkable);
     expect(isWalkable(data, s.x, s.z)).toBe(true);
     expect(s.z).toBeGreaterThan(-899);
@@ -80,7 +81,7 @@ describe("入れない場所での移動", () => {
   });
 
   it("回避でも、入れない場所には入らない", () => {
-    const s = createMoveState(SPAWN_X, -895);
+    const s = createMoveState(-400, -889);
     expect(isWalkable(data, s.x, s.z)).toBe(true);
     for (let i = 0; i < 60; i++) stepMovement(s, { ...south, dodge: true }, SIM_DT, walkable);
     expect(isWalkable(data, s.x, s.z)).toBe(true);

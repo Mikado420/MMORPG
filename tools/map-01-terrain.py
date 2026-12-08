@@ -123,8 +123,39 @@ h_new = h * (1 - mw) + target * mw
 region = smooth(330, 280, x) * smooth(40, 80, x)
 h = np.where(region > 0, gaussian_filter(h_new, 1.5) * (mw > 0) + h_new * (mw == 0), h)
 
+# ---- 王都の城の丘（第8段階 H5）：城のまわりを盛り上げ、港へ下りる坂道を刻む ----
+# 座標は m（王都の中心＝出現位置 (0, -757) からの差。x＝東、z＝北）。値は shared/src/capitalLayout.ts と合わせる
+CAP_X, CAP_Z = 0.0, -757.0
+ux = (2 * x - 999) - CAP_X
+uz = (999 - 2 * y) - CAP_Z
+HILL_TOP = 83.0                       # 城の土台の高さ（広場より約30m高い）
+PLATEAU_HALF_X, PLATEAU_N, PLATEAU_S = 30.0, -66.0, -98.0   # 頂上の平らな所
+ex = np.maximum(np.abs(ux) - PLATEAU_HALF_X, 0)               # 東西：なだらかな尾根
+en = np.maximum(uz - PLATEAU_N, 0)                            # 北：広場へ下る坂
+es = np.maximum(PLATEAU_S - uz, 0)                            # 南：海への崖
+hill = HILL_TOP - np.sqrt((0.25 * ex) ** 2 + (0.5 * en) ** 2) - 3.0 * es
+hill_w = (hill > h) & land & (np.abs(ux) < 420) & (uz > -200) & (uz < 80)
+h_hill = np.where(hill_w, hill, h)
+grow = gaussian_filter(hill_w.astype(float), 2) > 0
+h = np.where(grow, gaussian_filter(h_hill, 1.0), h)
+# 港への坂道：城の東から城壁の南東の小さな門を通り、浜の港まで一定の傾きで下る
+HARBOR_ROAD = [(30, -66), (80, -64), (121, -62), (165, -76), (189, -95), (196, -112), (186, -126), (165, -132), (140, -133)]
+ROAD_TOP, ROAD_END = HILL_TOP, 3.0
+road_d = np.full((N, N), 1e9); road_s = np.zeros((N, N)); acc = 0.0
+seg_len = [np.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(HARBOR_ROAD[:-1], HARBOR_ROAD[1:])]
+for (x1, z1), (x2, z2), L in zip(HARBOR_ROAD[:-1], HARBOR_ROAD[1:], seg_len):
+    t = np.clip(((ux - x1) * (x2 - x1) + (uz - z1) * (z2 - z1)) / (L * L), 0, 1)
+    d = np.hypot(ux - (x1 + t * (x2 - x1)), uz - (z1 + t * (z2 - z1)))
+    closer = d < road_d
+    road_d = np.where(closer, d, road_d); road_s = np.where(closer, acc + t * L, road_s); acc += L
+road_h = ROAD_TOP + (ROAD_END - ROAD_TOP) * road_s / acc
+road_w = smooth(14, 5, road_d)
+h_road = h * (1 - road_w) + road_h * road_w
+h = np.where(road_w > 0, gaussian_filter(h_road, 1.2), h)   # 曲がり角の縁の段差をならす
+
 sea = ~land
 np.save("heightmap.npy", h)
+h.astype("<f4").tofile("heightmap-01.f32")   # assets/ へ置く（そのあと tools/pack-heightmap.ts で .hmp を作る）
 
 # ---- 区間（バイオーム）の重み：境目は曲線で、幅を持たせてなめらかに切り替える ----
 lake_soft = gaussian_filter(lake.astype(float), 10)
