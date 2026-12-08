@@ -4,7 +4,8 @@
 
 ## まず見るもの
 
-- zeta-plan.md：第7段階の進め方（今の作業はこれに従う）
+- eta-plan.md：第8段階の進め方（今の作業はこれに従う）
+- zeta-plan.md：第7段階の進め方（完了）
 - epsilon-plan.md：第6段階の進め方（完了）
 - delta-plan.md：第5段階の進め方（完了）
 - polish-plan.md：見た目と操作感の改善（完了）
