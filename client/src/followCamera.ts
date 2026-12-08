@@ -65,7 +65,7 @@ export class FollowCamera {
     if (this.ground) this.avoidGround(this.ground, dt);
   }
 
-  /** キャラからカメラへ向かう線の上で地面より下になる所があれば、その手前まで近づける（離れるときはゆっくり戻す） */
+  /** キャラからカメラへ向かう線の上で、地面より下になる所や、王都の建物の中になる所があれば、その手前まで近づける（離れるときはゆっくり戻す） */
   private avoidGround(ground: Ground, dt: number): void {
     const cam = this.camera;
     const sb = Math.sin(cam.beta);
@@ -77,7 +77,10 @@ export class FollowCamera {
     let want = this.distance;
     for (let k = 1; k <= steps; k++) {
       const d = (this.distance * k) / steps;
-      if (y + dy * d < ground.standHeight(x + dx * d, z + dz * d) + CAMERA.groundClearance) {
+      const px = x + dx * d;
+      const pz = z + dz * d;
+      const py = y + dy * d;
+      if (py < ground.standHeight(px, pz) + CAMERA.groundClearance || ground.viewBlocked?.(px, py, pz)) {
         want = Math.max(CAMERA.minDistance, d - this.distance / steps);
         break;
       }

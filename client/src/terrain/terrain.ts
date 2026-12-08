@@ -2,9 +2,9 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import { HEIGHTMAP_CELL_M, HEIGHTMAP_SIZE, bridgeDeckHeight, colToWorld, inBarrier, isWalkable, rowToWorld, standHeight, suspensionDeckHeight } from "@mmorpg/shared";
+import { HEIGHTMAP_CELL_M, HEIGHTMAP_SIZE, bridgeDeckHeight, colToWorld, inBarrier, inCapitalObstacle, isWalkable, rowToWorld, standHeight, suspensionDeckHeight } from "@mmorpg/shared";
 import type { Ground } from "../ground";
-import { TERRAIN } from "../sceneConfig";
+import { CAMERA, TERRAIN } from "../sceneConfig";
 import { buildChunkData } from "./chunkMesh";
 import { graphicsLevel } from "../graphics";
 import { PATTERN_KIND, attachGroundDetail } from "./groundDetail";
@@ -73,6 +73,11 @@ export class Terrain implements Ground {
   /** その場所に立てるか（server と同じ式） */
   walkable(x: number, z: number): boolean {
     return isWalkable(this.heights, x, z) && !(this.barrierClosed && inBarrier(x, z));
+  }
+
+  /** カメラがその点に来ると、王都の建物・城壁の中になるか（屋根より高い所なら、さえぎらない） */
+  viewBlocked(x: number, y: number, z: number): boolean {
+    return inCapitalObstacle(x, z) && y - this.standHeight(x, z) < CAMERA.buildingTop;
   }
 
   /** 毎フレーム呼ぶ。カメラの近くから順に、必要な区画を作り直す */

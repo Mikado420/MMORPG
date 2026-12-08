@@ -21,6 +21,9 @@ export const SCENE = {
 } as const;
 
 // カメラ・操作の見た目まわりの数値
+/** 細いものがカメラとキャラの間に入ったときに消す条件：調べる範囲（m）、線のどのあたりから調べるか（キャラのすぐそばは除く）、カメラの先まで、余裕の太さ（m） */
+export const OCCLUDE = { range: 40, nearT: 0.12, farT: 0.1, margin: 0.35 } as const;
+
 export const CAMERA = {
   distance: 9.5,
   /** 水平に近い角度（0 で真上から、π/2 で真横）。空と遠くの景色が画面の上半分に入る */
@@ -44,6 +47,8 @@ export const CAMERA = {
   groundClearance: 0.8,
   minDistance: 3,
   returnSharpness: 3,
+  /** 王都の建物がカメラの前をさえぎるとき、この高さ（地面から、m）より下の線だけ調べる（屋根より上ならさえぎらない） */
+  buildingTop: 18,
 } as const;
 
 // スマホ操作の見た目・操作感の数値

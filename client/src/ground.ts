@@ -7,4 +7,6 @@ export interface Ground {
   standHeight(x: number, z: number): number;
   /** その場所に立てるか（client の予測に使う。server と同じ式） */
   walkable(x: number, z: number): boolean;
+  /** カメラがその点（世界の位置）に来ると、建物の壁の中になるか（なければ、さえぎるものはない） */
+  viewBlocked?(x: number, y: number, z: number): boolean;
 }
