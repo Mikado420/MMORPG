@@ -50,8 +50,9 @@ describe("スキルツリー", () => {
     expect(raiseSkill("swordsman", 10, s, "thrust")).toBe("requires");
     expect(raiseSkill("swordsman", 10, s, "slash")).toBeNull();
     expect(raiseSkill("swordsman", 10, s, "thrust")).toBeNull();
-    // 鉄壁の体は Lv12 から
-    expect(raiseSkill("swordsman", 10, s, "provoke")).toBe("not_ready");
+    // 鉄壁の体は Lv12 から、挑発の構えが前提
+    expect(raiseSkill("swordsman", 10, s, "iron_body")).toBe("level");
+    expect(raiseSkill("swordsman", 10, s, "provoke")).toBeNull();
     expect(raiseSkill("swordsman", 10, s, "nothing")).toBe("unknown");
   });
 

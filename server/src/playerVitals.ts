@@ -1,3 +1,4 @@
+import { clearTreeSkillState } from "./treeSkillState.js";
 import {
   HP_REGEN_RATE_PER_SEC,
   buffRegenMult,
@@ -43,6 +44,7 @@ export function respawn(sim: PlayerSim, x: number, z: number): void {
   sim.poisonLeft = 0;
   sim.poisonTimer = 0;
   sim.marchLeft = 0;
+  clearTreeSkillState(sim.tree);
 }
 
 /** 生きているときの1回ぶんの計算。戦っていないあいだだけ、HP と MP が回復する（毒のあいだは HP は回復しない） */
@@ -54,7 +56,8 @@ export function regenerate(sim: PlayerSim, dt: number): void {
     sim.move.mp = Math.min(jobMaxMp(job), sim.move.mp + JOB_DEFS[job].combatMpRegen * dt);
     return;
   }
-  sim.move.mp = Math.min(jobMaxMp(job), sim.move.mp + MP_REGEN_PER_SEC * dt);
+  // 魔力循環：MP の回復が速くなる
+  sim.move.mp = Math.min(jobMaxMp(job), sim.move.mp + MP_REGEN_PER_SEC * (1 + sim.progress.passive("mpRegen")) * dt);
   if (sim.hp >= sim.stats.maxHp || sim.poisonLeft > 0) {
     sim.hpFrac = 0;
     return;

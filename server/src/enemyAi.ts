@@ -59,6 +59,13 @@ export function engage(e: EnemySim, playerId: string): boolean {
   return true;
 }
 
+/** 挑発：狙いを、その人に向ける（動いている敵だけ。攻撃の最中・戻っている途中は変えない） */
+export function taunt(e: EnemySim, playerId: string): void {
+  if (e.hp <= 0 || e.gone || e.def.aggroRange <= 0) return;
+  if (engage(e, playerId)) return;
+  if (e.state === "chase") e.targetId = playerId;
+}
+
 /** 決まった間隔で呼ぶ（dt は秒）。生きている敵だけに使う */
 export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
   const d = e.def;

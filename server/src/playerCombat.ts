@@ -29,10 +29,14 @@ import {
   type ShotKind,
   type ShotState,
   type SkillId,
+  type SlotSkill,
+  tryStartExtSkill,
   skillPowerScale,
+  UNYIELDING_HP_RATIO,
   type WalkableFn,
 } from "@mmorpg/shared";
 import { playSupport } from "./clericSupport.js";
+import { TreeSkills, type HitOptions } from "./treeSkills.js";
 import type { Drops } from "./drops.js";
 import type { Enemies, EnemySim } from "./enemies.js";
 import { actOf } from "./enemyAi.js";
@@ -58,6 +62,8 @@ export class PlayerCombat {
   private hits: HitEvent[] = [];
   /** 飛んでいる魔法の弾 */
   private shots: LiveShot[] = [];
+  /** スキルツリーのスキル（挑発・受け流しなど）と、その戦いの効果 */
+  readonly tree: TreeSkills;
 
   constructor(
     private enemies: Enemies,
@@ -67,13 +73,26 @@ export class PlayerCombat {
     /** ゴールドが増えた人を知らせる（持ち物を送り直すため） */
     private onGold: (id: string) => void = () => {},
     private rng: () => number = Math.random,
-  ) {}
+  ) {
+    this.tree = new TreeSkills({
+      enemies,
+      rng,
+      hit: (id, sim, enemy, power, element, area, opts) => this.hitEnemy(id, sim, enemy, power, element, false, area, opts),
+      guarded: (enemy, playerId, sim) => this.hits.push({ attackerId: enemy.id, targetId: playerId, damage: 0, hp: sim.hp }),
+    });
+  }
 
   /** 敵の体当たり・突進がプレイヤーに当たった。当たったあとの HP を返す（power は攻撃力の倍率。なければ敵の決まりの値） */
   enemyHit(enemy: EnemySim, playerId: string, power = enemy.def.power): number {
     const sim = this.players.get(playerId);
     if (!sim) return 0;
-    let damage = calcDamage(enemy.stats.attack * power, enemy.stats.element, sim.stats);
+    if (this.tree.tryParry(playerId, sim, enemy)) return sim.hp;
+    // 不屈：HP が少ないとき防御力が上がる
+    const low = sim.hp <= sim.stats.maxHp * UNYIELDING_HP_RATIO ? 1 + sim.progress.passive("lowHpDefense") : 1;
+    const stats = low > 1 ? { ...sim.stats, defense: Math.round(sim.stats.defense * low) } : sim.stats;
+    let damage = calcDamage(enemy.stats.attack * power, enemy.stats.element, stats);
+    const taken = this.tree.damageTakenMult(sim);
+    if (taken < 1) damage = Math.max(1, Math.round(damage * taken));
     if (sim.blessLeft > 0) damage = Math.max(1, Math.round(damage * BLESS_DAMAGE_TAKEN_MULT));
     sim.hp = Math.max(0, sim.hp - damage);
     sim.move.dashTime = 0;
@@ -169,7 +188,16 @@ export class PlayerCombat {
    * スキル（MP・待ち時間の判定と、踏み込み・瞬間移動の移動は client と同じ式。当たりとダメージは server が決める）。
    * 剣士は斬る、魔道士は火球を撃つ（瞬間移動は移るだけ）。level はスキルレベル（威力が上がる）
    */
-  skill(id: string, sim: PlayerSim, skill: SkillId, level = 1): void {
+  skill(id: string, sim: PlayerSim, slot: SlotSkill, charge = 0): void {
+    if (slot.ext) {
+      // スキルツリーの新しいスキル（待ち時間は sim.tree が持つ）
+      if (!tryStartExtSkill(sim.move, slot.ext, this.tree.cooldownLeft(sim, slot.ext), this.enemies.alive())) return;
+      sim.skillCount++;
+      this.tree.cast(id, sim, slot.ext, slot.level, charge);
+      return;
+    }
+    const skill = slot.impl;
+    const level = slot.level;
     const job = sim.progress.job;
     if (!tryStartJobSkill(job, sim.move, skill, this.enemies.alive(), this.walkable)) return;
     sim.skillCount++;
@@ -214,6 +242,7 @@ export class PlayerCombat {
     const job = sim.progress.job;
     if (!tryStartJobAttack(job, sim.move, this.enemies.alive())) return;
     sim.attackCount++;
+    this.tree.quickenAttack(sim);
     if (job === "mage" || job === "hunter" || job === "cleric") {
       this.launch(id, sim, job === "mage" ? "bolt" : job === "hunter" ? "arrow" : "sonic", sim.progress.attackScale());
       return;
@@ -224,7 +253,10 @@ export class PlayerCombat {
     }
     const { x, z, facing } = sim.move;
     for (const enemy of [...this.enemies.alive()]) {
-      if (isInAttackFan(x, z, facing, enemy)) this.hitEnemy(id, sim, enemy, 1);
+      if (isInAttackFan(x, z, facing, enemy)) {
+        this.hitEnemy(id, sim, enemy, 1);
+        this.tree.flameBonus(id, sim, enemy);
+      }
     }
   }
 
@@ -317,10 +349,24 @@ export class PlayerCombat {
    * プレイヤーの攻撃1回ぶんを敵に当てる。倒したら、アイテムを落とし、経験値を配る。
    * 弱点（遺跡の番人の背中）が出ているときに背中側から当てると、ダメージが増える
    */
-  private hitEnemy(id: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element = "none", magic = false, area = false): void {
-    const bless = (sim.blessLeft > 0 ? BLESS_ATTACK_MULT : 1) * (sim.marchLeft > 0 ? MARCH_ATTACK_MULT : 1);
+  private hitEnemy(
+    id: string,
+    sim: PlayerSim,
+    enemy: EnemySim,
+    power: number,
+    element: Element = "none",
+    magic = false,
+    area = false,
+    opts: HitOptions = {},
+  ): void {
+    // 血の昂ぶりの間は、近接の攻撃に火属性が付く
+    if (element === "none" && sim.tree.surgeLeft > 0 && !magic) element = "fire";
+    const lore = element !== "none" ? 1 + sim.progress.passive("elementPower") : 1;
+    const bless = (sim.blessLeft > 0 ? BLESS_ATTACK_MULT : 1) * (sim.marchLeft > 0 ? MARCH_ATTACK_MULT : 1) * this.tree.attackMult(sim) * lore;
     const weak = isWeakPointHit(enemy.def, actOf(enemy), enemy.facing, enemy.x, enemy.z, sim.move.x, sim.move.z);
-    let damage = calcDamage(sim.stats.attack * power * bless, element, enemy.stats);
+    const ignore = opts.ignoreDefense ?? 0;
+    const target = ignore > 0 ? { ...enemy.stats, defense: Math.round(enemy.stats.defense * (1 - ignore)) } : enemy.stats;
+    let damage = calcDamage(sim.stats.attack * power * bless, element, target);
     // 魔晶スライム：魔法は跳ね返す（敵にはダメージなし）。物理には弱い
     const reflect = enemy.def.reflect;
     if (reflect && magic) {
@@ -339,6 +385,9 @@ export class PlayerCombat {
     }
     const killed = this.enemies.damage(enemy, damage, id, element);
     markCombat(sim);
+    // 吸血の刃：与えたダメージの一部を回復する
+    const drain = sim.progress.passive("vampiric");
+    if (drain > 0 && sim.hp > 0) sim.hp = Math.min(sim.stats.maxHp, sim.hp + Math.max(1, Math.round(damage * drain)));
     this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp, ...(weak ? { weak: true as const } : {}) });
     if (!killed) return;
     this.drops.spawn(enemy.x, enemy.z, enemy.def.drops);

@@ -1,5 +1,6 @@
 import {
   attackPowerScale,
+  passiveValue,
   copyJobSkills,
   emptyJobSkills,
   JOB_IDS,
@@ -11,7 +12,8 @@ import {
   slotSkill,
   withPassives,
   type CombatStats,
-  type SkillId,
+  type PassiveStat,
+  type SlotSkill,
   type SkillOutcome,
 } from "@mmorpg/shared";
 import { ProgressData } from "./playerProgressData.js";
@@ -54,7 +56,7 @@ export class SkillProgress extends ProgressData {
   }
 
   /** slot 番目（0 から）の枠のスキルの、使うときの動きとスキルレベル（使えないなら null） */
-  slotSkill(slot: number): { impl: SkillId; level: number } | null {
+  slotSkill(slot: number): SlotSkill | null {
     return slotSkill(this.job, this.skills[this.job], slot);
   }
 
@@ -67,6 +69,11 @@ export class SkillProgress extends ProgressData {
   /** 通常攻撃の威力の倍率（通常攻撃と同じ名前のスキルで上がる） */
   attackScale(): number {
     return attackPowerScale(this.job, this.skills[this.job]);
+  }
+
+  /** 戦っている最中に見るパッシブの効き目（取っていなければ 0） */
+  passive(stat: PassiveStat): number {
+    return passiveValue(this.job, this.skills[this.job], stat);
   }
 
   /** パッシブの効果を足した強さ */

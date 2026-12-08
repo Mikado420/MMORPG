@@ -55,6 +55,8 @@ export interface PlayerInput {
   attack?: boolean;
   /** この回に使いたいスキルの枠の番号（1〜SKILL_SLOT_COUNT。使うときだけ付ける） */
   skill?: number;
+  /** 溜めて使うスキルのときだけ付ける、溜めた段階（0〜2） */
+  charge?: number;
   /** 攻撃の自動追従を切にしているときだけ false を付ける */
   aim?: boolean;
 }

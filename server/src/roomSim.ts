@@ -138,6 +138,7 @@ export abstract class RoomSim extends RoomSimBase {
       const poison = tickPoison(sim, dt);
       if (poison > 0) this.combat.poisonHit(id, poison, sim.hp);
       this.combat.tickSlash(id, sim, dt);
+      this.combat.tree.tick(id, sim, dt);
       sim.tokens = Math.min(INPUT_BURST, sim.tokens + gained);
       // 入力はまとめて届くが、ふだんは1回に1つずつ進めて動きを滑らかにする
       let steps = sim.queue.length > INPUT_CATCHUP_QUEUE ? 2 : 1;
@@ -149,7 +150,7 @@ export abstract class RoomSim extends RoomSimBase {
         sim.move.autoAim = input.aim !== false;
         // スキルは枠の番号で届く。枠にあるスキルの動きとスキルレベルで使う
         const slot = !held && input.skill ? sim.progress.slotSkill(input.skill - 1) : null;
-        if (slot) this.combat.skill(id, sim, slot.impl, slot.level);
+        if (slot) this.combat.skill(id, sim, slot, input.charge ?? 0);
         if (!held && input.attack) this.combat.attack(id, sim);
         sim.tokens -= 1;
         sim.lastSeq = input.seq;

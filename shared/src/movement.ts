@@ -17,6 +17,8 @@ import {
 } from "./constants.js";
 import { CLERIC_PLAY_SPEED_MULT } from "./clericConstants.js";
 import { SKILL_SLOT_COUNT } from "./skillConstants.js";
+import { CHARGE_MAX_STAGE } from "./treeSkillConstants.js";
+import { sanitizeCharge } from "./treeSkills.js";
 
 /** 地面の上の向き（x：東、z：北。y は使わない） */
 export interface Vec2 {
@@ -84,6 +86,8 @@ export interface MoveInput {
   attack?: boolean;
   /** この回に使いたいスキルの枠の番号（1〜SKILL_SLOT_COUNT。なければ 0 か書かない） */
   skill?: number;
+  /** 溜めて使うスキルの、溜めた段階（0〜CHARGE_MAX_STAGE。なければ 0） */
+  charge?: number;
   /** 攻撃の自動追従を使うか（書いていなければ使う） */
   aim?: boolean;
 }
@@ -164,9 +168,10 @@ export function sanitizeMoveInput(raw: unknown): MoveInput | null {
   // スキルは枠の番号（1〜SKILL_SLOT_COUNT）だけ受け付ける
   const skill = typeof r.skill === "number" && Number.isInteger(r.skill) && r.skill >= 1 && r.skill <= SKILL_SLOT_COUNT ? r.skill : 0;
   const aim = r.aim !== false;
+  const charge = sanitizeCharge(r.charge, CHARGE_MAX_STAGE);
   const len = Math.hypot(mx, mz);
-  if (len > 1) return { mx: mx / len, mz: mz / len, dodge, attack, skill, aim };
-  return { mx, mz, dodge, attack, skill, aim };
+  if (len > 1) return { mx: mx / len, mz: mz / len, dodge, attack, skill, charge, aim };
+  return { mx, mz, dodge, attack, skill, charge, aim };
 }
 
 /** その場所に立てるか（海・湖・急な斜面などは false）。shared/src/walkable.ts の isWalkable を使う */

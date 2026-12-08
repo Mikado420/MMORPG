@@ -17,6 +17,16 @@ import {
 import { LEGACY_LEARN_ORDER, SKILL_TREES, skillNode, type PassiveStat, type SkillNodeDef } from "./skillTrees.js";
 import type { JobId } from "./save.js";
 import type { SkillId } from "./skills.js";
+import {
+  BERSERK_ATTACK_PER_LEVEL,
+  CRIT_CHANCE_PER_LEVEL,
+  ELEMENT_LORE_PER_LEVEL,
+  FORESIGHT_ATTACK_PER_LEVEL,
+  MANA_CYCLE_REGEN_PER_LEVEL,
+  UNYIELDING_DEFENSE_PER_LEVEL,
+  VAMPIRIC_RATIO_PER_LEVEL,
+} from "./treeSkillConstants.js";
+import type { ExtSkillId } from "./treeSkills.js";
 
 /** 1つの職業の、スキルの育て方（保存データとclient への知らせに入る） */
 export interface JobSkillSave {
@@ -46,7 +56,7 @@ export function skillMaxLevel(node: SkillNodeDef): number {
 
 /** もう作ってあって、上げると効くスキルか（まだのものは上げられない） */
 export function isSkillReady(node: SkillNodeDef): boolean {
-  if (node.kind === "active") return node.impl !== undefined;
+  if (node.kind === "active") return node.impl !== undefined || node.ext !== undefined;
   if (node.kind === "passive") return node.passive !== undefined;
   return true;
 }
@@ -129,13 +139,27 @@ export function skillPowerScale(level: number): number {
   return 1 + SKILL_POWER_PER_LEVEL * Math.max(0, level - 1);
 }
 
-/** slot 番目（0 から）の枠にあるスキルの、使うときの動きとスキルレベル。使えないなら null */
-export function slotSkill(job: JobId, s: JobSkillSave, slot: number): { impl: SkillId; level: number } | null {
+/**
+ * slot 番目（0 から）の枠にあるスキルの、使うときの動きとスキルレベル。使えないなら null。
+ * impl は今ある2つの技の番号、ext は新しいスキル（どちらか一方が入る）
+ */
+export function slotSkill(job: JobId, s: JobSkillSave, slot: number): SlotSkill | null {
   const id = s.slots[slot];
   const node = id ? skillNode(job, id) : undefined;
   const level = id ? skillLevelOf(s, id) : 0;
-  if (!node || node.kind !== "active" || node.impl === undefined || level < 1) return null;
-  return { impl: node.impl, level };
+  if (!node || node.kind !== "active" || level < 1) return null;
+  if (node.impl !== undefined) return { impl: node.impl, level };
+  if (node.ext !== undefined) return { ext: node.ext, level };
+  return null;
+}
+
+export type SlotSkill = { impl: SkillId; ext?: undefined; level: number } | { ext: ExtSkillId; impl?: undefined; level: number };
+
+/** 戦っている最中に見るパッシブの効き目（スキルレベル × 1レベルあたりの値）。取っていなければ 0 */
+export function passiveValue(job: JobId, s: JobSkillSave, stat: PassiveStat): number {
+  let lv = 0;
+  for (const node of SKILL_TREES[job]) if (node.kind === "passive" && node.passive === stat) lv += skillLevelOf(s, node.id);
+  return lv * PASSIVE_PER_LEVEL[stat];
 }
 
 /** 通常攻撃の威力の倍率（通常攻撃と同じ名前のスキルのレベルで上がる。ない職業は 1） */
@@ -148,19 +172,22 @@ const PASSIVE_PER_LEVEL: Record<PassiveStat, number> = {
   attack: PASSIVE_ATTACK_PER_LEVEL,
   defense: PASSIVE_DEFENSE_PER_LEVEL,
   maxHp: PASSIVE_MAX_HP_PER_LEVEL,
+  lowHpDefense: UNYIELDING_DEFENSE_PER_LEVEL,
+  mpRegen: MANA_CYCLE_REGEN_PER_LEVEL,
+  elementPower: ELEMENT_LORE_PER_LEVEL,
+  berserk: BERSERK_ATTACK_PER_LEVEL,
+  vampiric: VAMPIRIC_RATIO_PER_LEVEL,
+  foresight: FORESIGHT_ATTACK_PER_LEVEL,
+  crit: CRIT_CHANCE_PER_LEVEL,
 };
 
 /** パッシブの効果を強さに足す（渡したものは書き換えず、写しを返す） */
 export function withPassives(stats: CombatStats, job: JobId, s: JobSkillSave): CombatStats {
-  const add: Record<PassiveStat, number> = { attack: 0, defense: 0, maxHp: 0 };
-  for (const node of SKILL_TREES[job]) {
-    if (node.kind === "passive" && node.passive) add[node.passive] += PASSIVE_PER_LEVEL[node.passive] * skillLevelOf(s, node.id);
-  }
   return {
     ...stats,
-    attack: Math.round(stats.attack * (1 + add.attack)),
-    defense: Math.round(stats.defense * (1 + add.defense)),
-    maxHp: Math.round(stats.maxHp * (1 + add.maxHp)),
+    attack: Math.round(stats.attack * (1 + passiveValue(job, s, "attack"))),
+    defense: Math.round(stats.defense * (1 + passiveValue(job, s, "defense"))),
+    maxHp: Math.round(stats.maxHp * (1 + passiveValue(job, s, "maxHp"))),
   };
 }
 
@@ -201,7 +228,7 @@ export function legacyJobSkills(job: JobId, level: number): JobSkillSave {
 export function allImplementedSkills(job: JobId): JobSkillSave {
   const out = emptyJobSkills();
   for (const node of SKILL_TREES[job]) {
-    if (node.kind !== "active" || node.impl === undefined) continue;
+    if (node.kind !== "active" || (node.impl === undefined && node.ext === undefined)) continue;
     out.levels[node.id] = 1;
     const free = out.slots.indexOf(null);
     if (free >= 0) out.slots[free] = node.id;

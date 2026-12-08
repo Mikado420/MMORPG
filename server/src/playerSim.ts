@@ -16,6 +16,7 @@ import {
   type SkillId,
 } from "@mmorpg/shared";
 import { PlayerProgress } from "./playerProgress.js";
+import { createTreeSkillState, type TreeSkillState } from "./treeSkillState.js";
 
 /** server だけが持つ1人ぶんの情報 */
 export interface PlayerSim {
@@ -55,6 +56,8 @@ export interface PlayerSim {
   /** 毒の残り時間（秒）と、次に HP が減るまでの時間（秒）。0 なら毒ではない（保存しない） */
   poisonLeft: number;
   poisonTimer: number;
+  /** スキルツリーのスキルの待ち時間と効き目（保存しない） */
+  tree: TreeSkillState;
   /** レベル・経験値・持ち物 */
   progress: PlayerProgress;
 }
@@ -89,6 +92,7 @@ export function createPlayerSim(x: number, z: number, progress = new PlayerProgr
     marchLeft: 0,
     poisonLeft: 0,
     poisonTimer: 0,
+    tree: createTreeSkillState(),
     progress,
   };
 }
