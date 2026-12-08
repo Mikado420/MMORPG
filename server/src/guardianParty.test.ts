@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BALANCE_GEAR_TIERS, GUARDIAN_CAMPS, SIM_DT, expandCamps, newPlayerSave, starterWeapon, type JobId } from "@mmorpg/shared";
+import { BALANCE_GEAR_TIERS, BALANCE_TEST_ENEMY, GUARDIAN_CAMPS, SIM_DT, WEAPON_LINES, expandCamps, type JobId } from "@mmorpg/shared";
+import { buildSave } from "../test/balanceBuild.js";
 import { botInput } from "./guardianBot.js";
 import { GuardianSim } from "./guardianSim.js";
 import { PlayerProgress } from "./playerProgress.js";
@@ -19,12 +20,12 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** 守護獣の戦いに来た人：その職業の武器（最終段階の品質）と、守護獣の苔皮鎧。回復薬20個 */
+/** 守護獣の戦いに来た人：Lv30、その職業の代表的な振り方、王胞子の段階の武器、守護獣の苔皮鎧。回復薬20個。聖職者は癒し型（癒しの調べ・祝福の歌） */
+const CLERIC_HEALER = [["attack", 2], ["skill1", 5], ["blessing_song", 3], ["purify", 3], ["instrument_mastery", 3], ["mercy", 3]] as const;
 function member(job: JobId, name: string): PlayerProgress {
-  const gear = BALANCE_GEAR_TIERS[BALANCE_GEAR_TIERS.length - 1]!;
-  const save = newPlayerSave(name);
-  save.job = job;
-  save.equipment = { weapon: { ...starterWeapon(job), quality: gear.quality, plus: gear.plus }, armor: { id: "moss_hide_armor", quality: 1, plus: 0 } };
+  const gear = BALANCE_GEAR_TIERS[2]!;
+  const save = buildSave(job, BALANCE_TEST_ENEMY.levels[2]!, name, job === "cleric" ? CLERIC_HEALER : undefined);
+  save.equipment = { weapon: { id: WEAPON_LINES[job][gear.weaponStage]!, quality: gear.quality, plus: gear.plus }, armor: { id: "moss_hide_armor", quality: 1, plus: 0 } };
   save.items = [{ item: "potion", count: 20 }];
   return new PlayerProgress(save);
 }

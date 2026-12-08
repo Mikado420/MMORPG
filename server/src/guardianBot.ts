@@ -1,12 +1,12 @@
-import { PILLARS, PILLAR_RADIUS, PLAYER_RADIUS, distToSegment, isGuardianWalkable, type JobId } from "@mmorpg/shared";
+import { BALANCE_BUILDS, PILLARS, PILLAR_RADIUS, PLAYER_RADIUS, distToSegment, isGuardianWalkable, type JobId } from "@mmorpg/shared";
 import type { GuardianSim } from "./guardianSim.js";
 
 // 守護獣の戦いのテスト用の、ふつうの人の動き（職業ごとの間合いとスキル）。テストだけで使う
 
 /** 守護獣との間合いの目安（m。体の端から）：近接は近づき、遠距離は離れて撃つ */
 const RANGE: Record<JobId, number> = { swordsman: 1.6, gladiator: 1.6, thief: 1.6, mage: 9, hunter: 9, cleric: 5 };
-/** 使う攻撃スキル（使えるとき毎回送る。移るだけのスキルは使わない） */
-const SKILLS: Record<JobId, Array<1 | 2>> = { swordsman: [1, 2], gladiator: [1, 2], thief: [1], mage: [1], hunter: [1], cleric: [] };
+/** 使う攻撃スキルの枠（使えるとき毎回送る。移るだけのスキルは使わない。振り方は BALANCE_BUILDS） */
+const SKILLS: Record<JobId, readonly number[]> = Object.fromEntries(Object.entries(BALANCE_BUILDS).map(([j, b]) => [j, b.press])) as Record<JobId, readonly number[]>;
 
 const toward = (from: { x: number; z: number }, to: { x: number; z: number }) => {
   const dx = to.x - from.x;
@@ -26,7 +26,7 @@ export function botInput(sim: GuardianSim, id: string, job: JobId, seq: number):
   const status = sim.peekGuardianStatus();
   let goal: { x: number; z: number } | null = null;
   let attack = false;
-  let skill: 1 | 2 | undefined;
+  let skill: number | undefined;
   const d = Math.hypot(me.x - g.x, me.z - g.z);
   if (status.roar > 0) {
     // 守護獣から見て、いちばん近い柱の真後ろへ（柱が通り道をふさぐときは横を回る）

@@ -9,14 +9,11 @@ import {
   SCARECROW_X,
   SCARECROW_Z,
   SIM_DT,
-  newPlayerSave,
-  raiseSkill,
-  skillLevelOf,
   WEAPON_LINES,
   type EnemySpawn,
   type JobId,
-  type PlayerSave,
 } from "@mmorpg/shared";
+import { buildSave } from "../test/balanceBuild.js";
 import { PlayerProgress } from "./playerProgress.js";
 import { WorldSim } from "./worldSim.js";
 
@@ -27,18 +24,6 @@ const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHT
 const TICK_MS = SIM_DT * 1000;
 const JOBS: JobId[] = ["swordsman", "mage", "gladiator", "thief", "hunter", "cleric"];
 const LIMIT_SEC = 400;
-
-/** 代表的な振り方（BALANCE_BUILDS）で、そのレベルのポイントの範囲でスキルを上げた記録 */
-function buildSave(job: JobId, level: number): PlayerSave {
-  const save = newPlayerSave("測定");
-  save.job = job;
-  save.jobs[job].level = level;
-  const skills = save.skills[job];
-  for (const [id, target] of BALANCE_BUILDS[job].raise) {
-    while (skillLevelOf(skills, id) < target && raiseSkill(job, level, skills, id) === null);
-  }
-  return save;
-}
 
 /** そのレベルの敵（攻撃しない・無属性）を、その職業が倒すまでの秒数 */
 function timeToKill(job: JobId, tier: number): number {
