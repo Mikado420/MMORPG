@@ -126,7 +126,7 @@ describe("古い保存データの読み替え（スキルツリー）", () => {
     expect(save.skills.swordsman).toEqual({ levels: { slash: 2, thrust: 1 }, slots: ["slash", "thrust", null, null] });
     expect(skillPointsLeft(10, save.skills.swordsman)).toBe(6);
     // Lv2 の魔道士は1ポイントだけ
-    expect(save.skills.mage.levels).toEqual({ skill1: 1 });
+    expect(save.skills.mage.levels).toEqual({ attack: 1 });
     expect(save.skills.cleric).toEqual(emptyJobSkills());
     // 読み替えたものは、もう一度読んでも同じ
     expect(migrateSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
