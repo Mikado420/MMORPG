@@ -4,7 +4,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { PLAYER_HEIGHT } from "@mmorpg/shared";
 import { castShadow } from "../lighting/shadows";
 import { Parts } from "../town/parts";
-import { BODY, CHAR_COLORS } from "./charConfig";
+import { BODY, CHAR_COLORS, WEAPON_GEM_TIER, WEAPON_TIER_COLORS } from "./charConfig";
 
 /** 服の形：鎧（剣士）・ローブ（魔道士や神官）・ふつうの服（町の人） */
 export type Outfit = "armor" | "robe" | "tunic";
@@ -16,6 +16,8 @@ export interface CharLook {
   hair: string;
   outfit: Outfit;
   weapon: "sword" | "staff" | "greatsword" | "daggers" | "bow" | "lyre" | "none";
+  /** 武器の段階（0〜5。段階ごとに武器の色を変え、上位には飾りの玉を付ける） */
+  weaponTier?: number;
   /** とんがり帽子をかぶるか（魔道士） */
   hat?: boolean;
   /** 肘・膝を分けて曲げるか。false なら腕・脚を1本ずつにまとめて、描く回数を減らす（NPC 用） */
@@ -193,6 +195,11 @@ function buildUpperArm(p: Parts, look: CharLook): void {
 
 /** 腕の先と手と武器。原点は肘。武器は右手に持つ */
 function buildForeArm(p: Parts, look: CharLook, weapon: CharLook["weapon"]): void {
+  const tier = look.weaponTier ?? 0;
+  const tierColor = WEAPON_TIER_COLORS[tier] ?? null;
+  const blade = tierColor ?? CHAR_COLORS.blade;
+  const wood = tierColor ?? CHAR_COLORS.staff;
+  const gold = tierColor ?? CHAR_COLORS.guard;
   const { foreArm: f, armWidth: aw } = BODY;
   const sleeve = look.outfit === "robe" ? look.cloth : CHAR_COLORS.skin;
   p.box(sleeve, aw * 0.9, f, aw * 0.9, 0, -f / 2, 0);
@@ -203,34 +210,36 @@ function buildForeArm(p: Parts, look: CharLook, weapon: CharLook["weapon"]): voi
     // 柄を握り、刃は前へ向ける
     p.box(CHAR_COLORS.hilt, 0.05, 0.05, 0.2, 0, hy, 0.02);
     p.box(CHAR_COLORS.guard, 0.26, 0.05, 0.06, 0, hy, 0.13);
-    p.box(CHAR_COLORS.blade, 0.07, 0.025, 0.86, 0, hy, 0.59);
+    p.box(blade, 0.07, 0.025, 0.86, 0, hy, 0.59);
   } else if (weapon === "staff") {
     const top = STAFF_TOP - 0.1;
     p.cyl(CHAR_COLORS.staff, 0.06, 0.07, STAFF_LEN, 0, top - STAFF_LEN / 2, 0.02, 6);
-    p.cyl(CHAR_COLORS.guard, 0.16, 0.06, 0.12, 0, top - 0.02, 0.02, 6);
+    p.cyl(gold, 0.16, 0.06, 0.12, 0, top - 0.02, 0.02, 6);
   } else if (weapon === "greatsword") {
     // 大剣：長く幅広い刃
     p.box(CHAR_COLORS.hilt, 0.06, 0.06, 0.3, 0, hy, 0.02);
     p.box(CHAR_COLORS.guard, 0.38, 0.07, 0.08, 0, hy, 0.19);
-    p.box(CHAR_COLORS.blade, 0.2, 0.04, 1.3, 0, hy, 0.88);
+    p.box(blade, 0.2, 0.04, 1.3, 0, hy, 0.88);
   } else if (weapon === "daggers") {
     // 双剣：短い刃（両手に1本ずつ）
     p.box(CHAR_COLORS.hilt, 0.04, 0.04, 0.14, 0, hy, 0.02);
     p.box(CHAR_COLORS.guard, 0.14, 0.04, 0.04, 0, hy, 0.1);
-    p.box(CHAR_COLORS.blade, 0.05, 0.02, 0.4, 0, hy, 0.32);
+    p.box(blade, 0.05, 0.02, 0.4, 0, hy, 0.32);
   } else if (weapon === "bow") {
     // 弓：縦に立てた弧（3つの箱で曲がりを出す）と弦
-    p.box(CHAR_COLORS.staff, 0.06, 0.5, 0.07, 0, hy + 0.6, 0.12);
-    p.box(CHAR_COLORS.staff, 0.06, 0.5, 0.07, 0, hy + 0.0, 0.12);
-    p.box(CHAR_COLORS.staff, 0.06, 0.3, 0.09, 0, hy + 0.3, 0.17);
+    p.box(wood, 0.06, 0.5, 0.07, 0, hy + 0.6, 0.12);
+    p.box(wood, 0.06, 0.5, 0.07, 0, hy + 0.0, 0.12);
+    p.box(wood, 0.06, 0.3, 0.09, 0, hy + 0.3, 0.17);
     p.box(CHAR_COLORS.blade, 0.015, 1.1, 0.015, 0, hy + 0.3, 0.06);
   } else if (weapon === "lyre") {
     // 楽器（竪琴）：金の枠と弦
-    p.box(CHAR_COLORS.guard, 0.05, 0.5, 0.05, 0, hy + 0.2, 0.12);
-    p.box(CHAR_COLORS.guard, 0.05, 0.05, 0.4, 0, hy + 0.45, 0.3);
-    p.box(CHAR_COLORS.guard, 0.05, 0.05, 0.4, 0, hy - 0.05, 0.3);
+    p.box(gold, 0.05, 0.5, 0.05, 0, hy + 0.2, 0.12);
+    p.box(gold, 0.05, 0.05, 0.4, 0, hy + 0.45, 0.3);
+    p.box(gold, 0.05, 0.05, 0.4, 0, hy - 0.05, 0.3);
     p.box(CHAR_COLORS.blade, 0.015, 0.5, 0.015, 0, hy + 0.2, 0.3);
   }
+  // 上位の武器には、握りのあたりに飾りの玉を付ける
+  if (weapon !== "none" && tier >= WEAPON_GEM_TIER) p.sphere(CHAR_COLORS.orb, 0.09, 0.07, hy + 0.05, 0.1);
 }
 
 /** すねと靴。原点は膝 */

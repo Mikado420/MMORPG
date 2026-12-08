@@ -3,7 +3,9 @@ import {
   CRAFT_MAX_BATCH,
   EQUIP_DEFS,
   ITEM_NAMES,
+  JOB_DEFS,
   RECIPE_DEFS,
+  isRecipeForJob,
   craftMaterials,
   expToNext,
   qualityCap,
@@ -142,7 +144,10 @@ export class CraftUi {
     const need = expToNext(lv.level);
     this.head.textContent = `鍛冶　Lv${lv.level}${need > 0 ? `（${lv.exp}/${need}）` : "（最大）"}　品質の上限 ★${qualityCap(lv.level)}`;
     if (!this.view) return;
-    for (const id of this.view.recipes) {
+    // 自分の職業で使える装備のレシピを先に並べる
+    const job = this.view.job;
+    const ordered = [...this.view.recipes.filter((id) => isRecipeForJob(id, job)), ...this.view.recipes.filter((id) => !isRecipeForJob(id, job))];
+    for (const id of ordered) {
       const def = RECIPE_DEFS[id];
       const count = this.counts.get(id) ?? 1;
       const mats = craftMaterials(def, count);
@@ -152,7 +157,8 @@ export class CraftUi {
       const info = document.createElement("div");
       const l1 = document.createElement("div");
       const eq = EQUIP_DEFS[def.result];
-      l1.textContent = `${def.name}（${eq.attack > 0 ? `攻撃 +${eq.attack}` : `防御 +${eq.defense}`}）`;
+      const forJob = eq.job && eq.job !== job ? `　${JOB_DEFS[eq.job].name}用` : "";
+      l1.textContent = `${def.name}${forJob}（${eq.attack > 0 ? `攻撃 +${eq.attack}` : `防御 +${eq.defense}`}）`;
       const l2 = document.createElement("div");
       l2.className = "craft-sub";
       l2.textContent = mats.map((m) => `${ITEM_NAMES[m.item]} ${this.items.find((i) => i.item === m.item)?.count ?? 0}/${m.count}`).join("　");

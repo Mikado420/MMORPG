@@ -8,7 +8,11 @@ import { CharModel, type CharLook } from "./character/charModel";
 export type Who = "self" | "remote";
 
 /** 職業ごとの見た目：剣士は剣と軽い鎧、魔道士は杖とローブ・帽子、ほかの4職業は武器の形で見分ける */
-export function playerLook(job: JobId, who: Who): CharLook {
+export function playerLook(job: JobId, who: Who, weaponTier = 0): CharLook {
+  return { ...baseLook(job, who), weaponTier };
+}
+
+function baseLook(job: JobId, who: Who): CharLook {
   const c = CHAR_COLORS[who][job];
   const hair = CHAR_COLORS.hair[who];
   if (job === "mage") return { ...c, hair, outfit: "robe", weapon: "staff", hat: true, detailed: true };
@@ -26,8 +30,8 @@ export interface PlayerAvatar {
 }
 
 /** 人の形のキャラを作る。root は体の中心の高さ（足元＋PLAYER_HEIGHT/2）に置く */
-export function createPlayerAvatar(scene: Scene, name: string, job: JobId, who: Who): PlayerAvatar {
-  const model = new CharModel(scene, name, playerLook(job, who));
+export function createPlayerAvatar(scene: Scene, name: string, job: JobId, who: Who, weaponTier = 0): PlayerAvatar {
+  const model = new CharModel(scene, name, playerLook(job, who, weaponTier));
   return { model, anim: new CharAnimator(model) };
 }
 

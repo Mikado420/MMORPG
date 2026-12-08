@@ -20,6 +20,7 @@ interface Snapshot {
   skillCount: number;
   lastSkill: SkillId;
   job: JobId;
+  weaponTier: number;
   /** 倒れているか */
   down: boolean;
   /** 速さ・同じ方向へ動き続けている時間・回避中か（体の動きに使う） */
@@ -36,6 +37,7 @@ interface Remote {
   /** 表示から外れた、ひとつ前の位置（瞬間移動の前の場所に使う） */
   last: Snapshot;
   job: JobId;
+  weaponTier: number;
   swing: SwingEffect;
   skillFx: SkillEffects;
   meleeFx: MeleeEffects;
@@ -64,7 +66,7 @@ export class RemotePlayers {
     state.players.forEach((p, id) => {
       if (id === selfId) return;
       seen.add(id);
-      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing, attackCount: p.attackCount, skillCount: p.skillCount, lastSkill: p.lastSkill, job: p.job, down: p.hp <= 0, speed: p.speed, dashTime: p.dashTime, dodging: p.dodgeTimeLeft > 0 };
+      const snap: Snapshot = { t: now, x: p.x, z: p.z, facing: p.facing, attackCount: p.attackCount, skillCount: p.skillCount, lastSkill: p.lastSkill, job: p.job, weaponTier: p.weaponTier ?? 0, down: p.hp <= 0, speed: p.speed, dashTime: p.dashTime, dodging: p.dodgeTimeLeft > 0 };
       const remote = this.remotes.get(id);
       if (!remote) {
         this.remotes.set(id, this.create(id, snap));
@@ -105,9 +107,10 @@ export class RemotePlayers {
         const k = (renderT - a.t) / (b.t - a.t);
         this.place(mesh, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, lerpAngle(a.facing, b.facing, k));
       }
-      if (a.job !== remote.job) {
+      if (a.job !== remote.job || a.weaponTier !== remote.weaponTier) {
         remote.job = a.job;
-        remote.avatar.model.setLook(playerLook(a.job, "remote"));
+        remote.weaponTier = a.weaponTier;
+        remote.avatar.model.setLook(playerLook(a.job, "remote", a.weaponTier));
       }
       const speed = b && renderT > a.t ? a.speed + (b.speed - a.speed) * Math.min(1, (renderT - a.t) / (b.t - a.t)) : a.speed;
       remote.avatar.anim.update(dt, { speed, dashing: isDashing(a) && speed > PLAYER_WALK_SPEED, dodging: a.dodging || !!b?.dodging, down: a.down });
@@ -162,13 +165,13 @@ export class RemotePlayers {
   }
 
   private create(id: string, snap: Snapshot): Remote {
-    const avatar = createPlayerAvatar(this.scene, `remote-${id}`, snap.job, "remote");
+    const avatar = createPlayerAvatar(this.scene, `remote-${id}`, snap.job, "remote", snap.weaponTier);
     const mesh = avatar.model.root;
     this.place(mesh, snap.x, snap.z, snap.facing);
     const swing = new SwingEffect(this.scene, `remoteSwing-${id}`);
     const skillFx = new SkillEffects(this.scene, `remote-${id}`);
     const meleeFx = new MeleeEffects(this.scene, `remote-${id}m`);
-    return { mesh, avatar, buf: [snap], last: snap, job: snap.job, swing, skillFx, meleeFx, shownSkillCount: snap.skillCount, shownAttackCount: snap.attackCount };
+    return { mesh, avatar, buf: [snap], last: snap, job: snap.job, weaponTier: snap.weaponTier, swing, skillFx, meleeFx, shownSkillCount: snap.skillCount, shownAttackCount: snap.attackCount };
   }
 
   /** 位置と向きを決める。高さは地面に合わせる */

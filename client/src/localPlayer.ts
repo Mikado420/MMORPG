@@ -58,6 +58,8 @@ export class LocalPlayer {
   private avatar: PlayerAvatar;
   /** 今の職業（サーバーから届いた値。つながっていないときは剣士）。攻撃・スキルの動きと見た目が変わる */
   job: JobId = "swordsman";
+  /** 持っている武器の段階（見た目） */
+  weaponTier = 0;
   /** HP（サーバーから届いた値。つながっていないときは最大値のまま） */
   hp = STARTER_STATS.maxHp;
   maxHp = STARTER_STATS.maxHp;
@@ -224,9 +226,11 @@ export class LocalPlayer {
 
   /** サーバーから自分の状態が届いたら呼ぶ */
   reconcile(server: PlayerStateView): void {
-    if (server.job !== this.job) {
+    const tier = server.weaponTier ?? 0;
+    if (server.job !== this.job || tier !== this.weaponTier) {
       this.job = server.job;
-      this.avatar.model.setLook(playerLook(this.job, "self"));
+      this.weaponTier = tier;
+      this.avatar.model.setLook(playerLook(this.job, "self", tier));
     }
     this.maxMp = server.maxMp;
     this.hp = server.hp;
