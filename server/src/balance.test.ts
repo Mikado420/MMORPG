@@ -13,6 +13,7 @@ import {
   type EnemySpawn,
   type JobId,
 } from "@mmorpg/shared";
+import { learnSkills } from "../test/skilled.js";
 import { PlayerProgress } from "./playerProgress.js";
 import { WorldSim } from "./worldSim.js";
 
@@ -42,7 +43,7 @@ function timeToKill(job: JobId, tier: number): number {
   save.equipment = { weapon: { ...starterWeapon(job), quality: gear.quality, plus: gear.plus }, armor: null };
   const spawn: EnemySpawn = { id: "t-1", kind: BALANCE_TEST_ENEMY.kind, level, x: SCARECROW_X, z: SCARECROW_Z, facing: 0, camp: 1, slot: 0 };
   const sim = new WorldSim(heights, { spawns: [spawn], rng: () => 0.5 });
-  sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 2 }, new PlayerProgress(save));
+  sim.addPlayer("a", { x: SCARECROW_X, z: SCARECROW_Z - 2 }, new PlayerProgress(learnSkills(save)));
   const enemy = [...sim.enemies.alive()][0]!;
   enemy.stats.attack = 0;
   enemy.stats.element = "none";
