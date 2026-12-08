@@ -12,6 +12,7 @@ import {
   isDashing,
   jobMaxMp,
   allImplementedSkills,
+  EXT_SKILL_DEFS,
   slotSkill,
   type JobSkillSave,
   type SkillId,
@@ -21,7 +22,9 @@ import {
   RAPID_INTERVAL,
   RAPID_SHOTS,
   tryStartJobAttack,
+  tryStartExtSkill,
   tryStartJobSkill,
+  type ExtSkillId,
   type CombatTarget,
   type JobId,
   type MoveState,
@@ -32,6 +35,7 @@ import { isAutoAim } from "./settings";
 import { SwingEffect } from "./attackFx";
 import { MeleeEffects } from "./meleeFx";
 import { SkillEffects } from "./skillFx";
+import { TreeSkillEffects } from "./treeSkillFx";
 import type { InputState } from "./input";
 import type { MagicFx } from "./magicFx";
 import { createPlayerAvatar, lerpAngle, playerLook, type PlayerAvatar } from "./playerMesh";
@@ -58,6 +62,9 @@ export class LocalPlayer {
   private offsetZ = 0;
   private swing: SwingEffect;
   private skillFx: SkillEffects;
+  private treeFx: TreeSkillEffects;
+  /** スキルツリーの新しいスキルの待ち時間の残り（秒。使ったときに始め、server と同じ長さで減る） */
+  private treeCd: Record<string, number> = {};
   private meleeFx: MeleeEffects;
   private avatar: PlayerAvatar;
   /** 今の職業（サーバーから届いた値。つながっていないときは剣士）。攻撃・スキルの動きと見た目が変わる */
@@ -118,6 +125,7 @@ export class LocalPlayer {
     this.mesh = this.avatar.model.root;
     this.swing = new SwingEffect(scene, "selfSwing");
     this.skillFx = new SkillEffects(scene, "self");
+    this.treeFx = new TreeSkillEffects(scene, "self");
     this.meleeFx = new MeleeEffects(scene, "self");
   }
 
@@ -135,6 +143,7 @@ export class LocalPlayer {
     while (this.accumulator >= SIM_DT) {
       this.accumulator -= SIM_DT;
       copyMoveState(this.cur, this.prev);
+      for (const k of Object.keys(this.treeCd)) this.treeCd[k] = Math.max(0, this.treeCd[k]! - SIM_DT);
       // 倒れている間は、入力を受け付けない（server も無視する）
       const dead = this.hp <= 0;
       // 向きは長さ1。倒し具合（スティックの半分など）は長さにして送る（server が速さを決める）
@@ -153,10 +162,19 @@ export class LocalPlayer {
       const fromX = this.cur.x;
       const fromZ = this.cur.z;
       // 送るのは枠の番号。動きは枠にあるスキルで決まる（server も同じ）
-      const impl = skill !== 0 ? this.slotImpl(skill) : null;
+      const charge = skill !== 0 ? input.consumeCharge() : 0;
+      const slot = skill !== 0 ? slotSkill(this.job, this.activeSkills(), skill - 1) : null;
+      const impl = slot?.impl ?? null;
       if (!dead && !held && impl && tryStartJobSkill(this.job, this.cur, impl, this.targets(), this.walkable)) {
         cmd.skill = skill;
         this.showSkill(impl, fromX, fromZ);
+        this.prev.facing = this.cur.facing;
+      } else if (!dead && !held && slot?.ext && tryStartExtSkill(this.cur, slot.ext, this.treeCd[slot.ext] ?? 0, this.targets())) {
+        // 新しいスキル：待ち時間は client で数える（server も同じ長さで数える）
+        cmd.skill = skill;
+        if (charge > 0) cmd.charge = charge;
+        this.treeCd[slot.ext] = EXT_SKILL_DEFS[slot.ext].cooldown;
+        this.showExtSkill(slot.ext);
         this.prev.facing = this.cur.facing;
       }
       // 攻撃できるときだけ攻撃を送る（待ち時間はサーバーと同じ計算なので、ふつうは食い違わない）
@@ -189,6 +207,7 @@ export class LocalPlayer {
     this.avatar.anim.update(dt, { speed: Math.min(moved, this.cur.speed), dashing: this.dashing, dodging: this.cur.dodgeTimeLeft > 0, down: this.hp <= 0 });
     this.swing.update(dt);
     this.skillFx.update(dt);
+    this.treeFx.update(dt);
     this.meleeFx.update(dt);
   }
 
@@ -203,11 +222,6 @@ export class LocalPlayer {
     else this.swing.play(x, this.terrain.standHeight(x, z), z, facing);
   }
 
-  /** slot 番目（1 から）の枠にあるスキルの動き。空き・使えないなら null */
-  slotImpl(slot: number): SkillId | null {
-    return slotSkill(this.job, this.activeSkills(), slot - 1)?.impl ?? null;
-  }
-
   private offline: { job: JobId; skills: JobSkillSave } | null = null;
 
   /** 今使う育て方（server につながっていないときは、今ある技を全部） */
@@ -215,6 +229,18 @@ export class LocalPlayer {
     if (this.skills) return this.skills;
     if (this.offline?.job !== this.job) this.offline = { job: this.job, skills: allImplementedSkills(this.job) };
     return this.offline.skills;
+  }
+
+  /** スキルツリーの新しいスキルの動きをすぐ見せる */
+  private showExtSkill(id: ExtSkillId): void {
+    const { x, z, facing } = this.cur;
+    this.avatar.anim.playSkill(this.job, 1);
+    this.treeFx.play(id, x, this.terrain.standHeight(x, z), z, facing);
+  }
+
+  /** 新しいスキルの待ち時間の残り（秒） */
+  treeCooldownLeft(id: ExtSkillId): number {
+    return this.treeCd[id] ?? 0;
   }
 
   /** スキルの動きをすぐ見せる（剣士は斬撃、魔道士は火球・瞬間移動。fromX・fromZ は使う前の位置） */
@@ -269,8 +295,9 @@ export class LocalPlayer {
     for (const cmd of this.pending) {
       stepMovement(this.cur, cmd, SIM_DT, this.walkable);
       this.cur.autoAim = cmd.aim !== false;
-      const impl = cmd.skill ? this.slotImpl(cmd.skill) : null;
-      if (impl) tryStartJobSkill(this.job, this.cur, impl, this.targets(), this.walkable);
+      const slot = cmd.skill ? slotSkill(this.job, this.activeSkills(), cmd.skill - 1) : null;
+      if (slot?.impl) tryStartJobSkill(this.job, this.cur, slot.impl, this.targets(), this.walkable);
+      else if (slot?.ext) tryStartExtSkill(this.cur, slot.ext, 0, this.targets());
       if (cmd.attack) tryStartJobAttack(this.job, this.cur, this.targets());
     }
 

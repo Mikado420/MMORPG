@@ -1,4 +1,14 @@
-import { SKILL_SLOT_COUNT, skillInfo, skillNode, slotSkill, type JobId, type JobSkillSave, type SkillId } from "@mmorpg/shared";
+import {
+  EXT_SKILL_DEFS,
+  SKILL_SLOT_COUNT,
+  skillInfo,
+  skillNode,
+  slotSkill,
+  type ExtSkillId,
+  type JobId,
+  type JobSkillSave,
+  type SkillId,
+} from "@mmorpg/shared";
 import type { InputState } from "./input";
 
 interface Cell {
@@ -18,9 +28,13 @@ export class SkillButtons {
   private shown = "";
   /** 枠ごとの、使うときの動き（空きは null） */
   private impls: (SkillId | null)[] = [];
+  /** 枠ごとの、新しいスキル（スキルツリー）の種類（なければ null） */
+  private exts: (ExtSkillId | null)[] = [];
+  private input: InputState;
   private job: JobId = "swordsman";
 
   constructor(input: InputState) {
+    this.input = input;
     const root = document.createElement("div");
     root.id = "skill-bar";
     if (window.matchMedia("(pointer: coarse)").matches) root.classList.add("touch");
@@ -30,8 +44,12 @@ export class SkillButtons {
       btn.innerHTML = `<span class="skill-key">${i + 1}</span><span class="skill-name"></span><span class="skill-cover"></span><span class="skill-time"></span>`;
       btn.addEventListener("pointerdown", (e) => {
         e.preventDefault();
-        input.queueSkill(i + 1);
+        input.pressSkill(i + 1);
       });
+      const release = (): void => input.releaseSkill(i + 1);
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("pointerleave", release);
       root.appendChild(btn);
       this.cells.push({
         btn,
@@ -45,23 +63,30 @@ export class SkillButtons {
   }
 
   /** 毎フレーム呼ぶ。職業・枠・待ち時間の残り（秒。スキルの動きの番号ごと）・MP を渡す */
-  update(job: JobId, skills: JobSkillSave, slashLeft: number, thrustLeft: number, mp: number): void {
+  update(job: JobId, skills: JobSkillSave, slashLeft: number, thrustLeft: number, mp: number, extLeft: (id: ExtSkillId) => number): void {
     const key = job + skills.slots.join(",") + Object.keys(skills.levels).length;
     if (key !== this.shown) {
       this.shown = key;
       this.job = job;
+      this.exts = [];
+      this.input.chargeSlots.clear();
       this.impls = this.cells.map((cell, i) => {
         const id = skills.slots[i];
-        const impl = slotSkill(job, skills, i)?.impl ?? null;
+        const slot = slotSkill(job, skills, i);
+        const impl = slot?.impl ?? null;
+        this.exts[i] = slot?.ext ?? null;
+        if (slot?.ext && EXT_SKILL_DEFS[slot.ext].charge) this.input.chargeSlots.add(i + 1);
         cell.name.textContent = id ? (skillNode(job, id)?.name ?? "") : "空き";
-        cell.btn.classList.toggle("empty", !impl);
+        cell.btn.classList.toggle("empty", !slot);
         cell.text = "";
         return impl;
       });
     }
     this.cells.forEach((cell, i) => {
       const impl = this.impls[i];
-      if (impl) this.show(cell, impl, impl === 1 ? slashLeft : thrustLeft, mp);
+      const ext = this.exts[i];
+      if (impl) this.show(cell, skillInfo(job, impl), impl === 1 ? slashLeft : thrustLeft, mp);
+      else if (ext) this.show(cell, EXT_SKILL_DEFS[ext], extLeft(ext), mp, i + 1);
       else this.clear(cell);
     });
   }
@@ -74,10 +99,12 @@ export class SkillButtons {
     cell.cover.style.height = "0px";
   }
 
-  private show(cell: Cell, impl: SkillId, left: number, mp: number): void {
-    const def = skillInfo(this.job, impl);
+  private show(cell: Cell, def: { mpCost: number; cooldown: number }, left: number, mp: number, slot = 0): void {
     cell.btn.classList.toggle("lacking", mp < def.mpCost);
-    const text = left > 0 ? left.toFixed(1) : "";
+    // 溜めているあいだは、溜めた段階を出す
+    const stage = slot > 0 && this.input.chargingSlot === slot ? this.input.chargeStage() : -1;
+    cell.btn.classList.toggle("charging", stage >= 0);
+    const text = stage >= 0 ? "溜" + "●".repeat(stage + 1) : left > 0 ? left.toFixed(1) : "";
     cell.cover.style.height = left > 0 ? `${(100 * left) / def.cooldown}%` : "0px";
     if (text === cell.text) return;
     cell.text = text;

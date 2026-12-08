@@ -181,3 +181,9 @@
   color: #ffe066;
   font-size: 28px;
 }
+
+/* 溜めて使うスキルを、長押しで溜めているあいだ */
+.skill-btn.charging {
+  outline: 3px solid #ffd27a;
+  background: rgba(255, 190, 80, 0.45);
+}

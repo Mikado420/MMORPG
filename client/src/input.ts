@@ -1,3 +1,4 @@
+import { CHARGE_MAX_STAGE, CHARGE_STAGE_SEC } from "@mmorpg/shared";
 /** スキルの枠 1〜4 を使うキー */
 const SKILL_KEYS = ["Digit1", "Digit2", "Digit3", "Digit4"];
 
@@ -28,10 +29,14 @@ export class InputState {
       }
       // 1〜4 キーで、その番号の枠のスキルを使う
       const slot = SKILL_KEYS.indexOf(e.code);
-      if (!e.repeat && slot >= 0) this.skillQueued = slot + 1;
+      if (!e.repeat && slot >= 0) this.pressSkill(slot + 1);
       this.keys.add(e.code);
     });
-    window.addEventListener("keyup", (e) => this.keys.delete(e.code));
+    window.addEventListener("keyup", (e) => {
+      this.keys.delete(e.code);
+      const slot = SKILL_KEYS.indexOf(e.code);
+      if (slot >= 0) this.releaseSkill(slot + 1);
+    });
     window.addEventListener("blur", () => {
       this.keys.clear();
       this.attackHeld = false;
@@ -81,9 +86,45 @@ export class InputState {
     this.dodgeQueued = true;
   }
 
-  /** スキルを使いたい（キー・画面のボタン） */
-  queueSkill(slot: number): void {
+  /** 溜めて使うスキルが入っている枠の番号（1〜4。毎フレーム画面のボタンが知らせる） */
+  chargeSlots = new Set<number>();
+  /** 溜めている枠の番号と、溜め始めた時刻（ms） */
+  private charging = 0;
+  private chargeStart = 0;
+  private skillCharge = 0;
+
+  /** スキルのキー・ボタンを押した。溜めるスキルは、離したときに使う */
+  pressSkill(slot: number): void {
+    if (this.chargeSlots.has(slot)) {
+      this.charging = slot;
+      this.chargeStart = performance.now();
+    } else this.skillQueued = slot;
+  }
+
+  /** スキルのキー・ボタンを離した（溜めていたら、溜めた段階で使う） */
+  releaseSkill(slot: number): void {
+    if (this.charging !== slot) return;
+    this.skillCharge = this.chargeStage();
     this.skillQueued = slot;
+    this.charging = 0;
+  }
+
+  /** 溜めている段階（0〜CHARGE_MAX_STAGE）。溜めていないときは -1 */
+  chargeStage(): number {
+    if (this.charging === 0) return -1;
+    return Math.min(CHARGE_MAX_STAGE, Math.floor((performance.now() - this.chargeStart) / 1000 / CHARGE_STAGE_SEC));
+  }
+
+  /** 溜めている枠の番号（なければ 0） */
+  get chargingSlot(): number {
+    return this.charging;
+  }
+
+  /** 使うスキルの溜めた段階（読むと消える） */
+  consumeCharge(): number {
+    const c = this.skillCharge;
+    this.skillCharge = 0;
+    return c;
   }
 
   /** 押されたスキルの枠の番号（1〜4。なければ 0。読むと消える） */

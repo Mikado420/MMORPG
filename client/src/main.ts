@@ -207,7 +207,7 @@ engine.runRenderLoop(() => {
   hud.showMp(player.mp, player.maxMp);
   hud.showLevel(JOB_DEFS[player.job].name, player.level, player.exp);
   inventory.equipment.setLevel(player.level);
-  skillButtons.update(player.job, player.activeSkills(), player.slashCooldownLeft, player.thrustCooldownLeft, player.mp);
+  skillButtons.update(player.job, player.activeSkills(), player.slashCooldownLeft, player.thrustCooldownLeft, player.mp, (id) => player.treeCooldownLeft(id));
   skillTree.set(player.job, player.level, player.skills);
   scene.render();
   // 描いたあとのカメラで、HP のバーとダメージの数字の位置を合わせる

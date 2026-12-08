@@ -155,6 +155,20 @@ export const SKILL_FX = {
   thrustColor: "#FFD27A",
 } as const;
 
+/** スキルツリーの新しいスキル（挑発・受け流しなど）の見た目の色（輪・扇形） */
+export const TREE_SKILL_FX = {
+  provoke: "#FFE27A",
+  parry: "#8FD4FF",
+  flame_blade: "#FF8A3C",
+  mana_slash: "#B58CFF",
+  blood_surge: "#E5333A",
+  whirlwind: "#FFB36B",
+  charge_slash: "#FFD27A",
+  skullsplit: "#FF6A4A",
+  /** 受け流しの輪の大きさ・炎刃・血の昂ぶりの輪の大きさ（m） */
+  selfRingRadius: 1.8,
+} as const;
+
 /** 剣闘士・盗賊の斬撃の色と、回り込みの輪の大きさ（m） */
 export const MELEE_FX = {
   gladiator: "#FFB36B",
