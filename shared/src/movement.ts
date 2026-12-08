@@ -16,6 +16,7 @@ import {
   WORLD_HALF_SIZE,
 } from "./constants.js";
 import { CLERIC_PLAY_SPEED_MULT } from "./clericConstants.js";
+import { SKILL_SLOT_COUNT } from "./skillConstants.js";
 
 /** 地面の上の向き（x：東、z：北。y は使わない） */
 export interface Vec2 {
@@ -81,7 +82,7 @@ export interface MoveInput {
   dodge: boolean;
   /** この回に通常攻撃をしたいか（押している間は true のまま） */
   attack?: boolean;
-  /** この回に使いたいスキル（1：斬り払い、2：踏み込み斬り。なければ 0 か書かない） */
+  /** この回に使いたいスキルの枠の番号（1〜SKILL_SLOT_COUNT。なければ 0 か書かない） */
   skill?: number;
   /** 攻撃の自動追従を使うか（書いていなければ使う） */
   aim?: boolean;
@@ -160,8 +161,8 @@ export function sanitizeMoveInput(raw: unknown): MoveInput | null {
   if (!Number.isFinite(mx) || !Number.isFinite(mz)) return null;
   // 攻撃は true のときだけ受け付ける（書いていなければ攻撃しない）
   const attack = r.attack === true;
-  // スキルは 1 か 2 だけ受け付ける
-  const skill = r.skill === 1 || r.skill === 2 ? r.skill : 0;
+  // スキルは枠の番号（1〜SKILL_SLOT_COUNT）だけ受け付ける
+  const skill = typeof r.skill === "number" && Number.isInteger(r.skill) && r.skill >= 1 && r.skill <= SKILL_SLOT_COUNT ? r.skill : 0;
   const aim = r.aim !== false;
   const len = Math.hypot(mx, mz);
   if (len > 1) return { mx: mx / len, mz: mz / len, dodge, attack, skill, aim };

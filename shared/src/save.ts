@@ -31,9 +31,10 @@ import { GUARDIAN_RECIPE_BOOKS } from "./guardian.js";
 import { RUIN_RECIPE_BOOKS } from "./ruinMap.js";
 import { MAX_GOLD } from "./shop.js";
 import { HOME_STELE, STELE_IDS, isSteleId, type SteleId } from "./steles.js";
+import { emptyJobSkills, legacyJobSkills, readJobSkills, type JobSkillSave } from "./skillTree.js";
 
 /** 今の保存データの版 */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 /** 職業（剣士・魔道士のあと、E1 で4つ増えた。古い保存データには新しい職業がないので、Lv1 で始める） */
 export type JobId = "swordsman" | "mage" | "gladiator" | "thief" | "hunter" | "cleric";
@@ -62,7 +63,7 @@ export interface EquipSave {
   plus: number;
 }
 
-/** プレイヤー1人ぶんの記録（版6） */
+/** プレイヤー1人ぶんの記録（版7） */
 export interface PlayerSave {
   version: typeof SAVE_VERSION;
   name: string;
@@ -91,6 +92,8 @@ export interface PlayerSave {
   bosses: DungeonId[];
   /** 効いている料理（同時に1つ。なければ null。古い保存データにはない） */
   buff: BuffSave | null;
+  /** 職業ごとのスキルの育て方（版7 から。版6 までの人は、今あった技をレベルに見合うポイントで覚えている） */
+  skills: Record<JobId, JobSkillSave>;
 }
 
 /** 合言葉の形（base64url の文字だけ。長さは決まっている） */
@@ -132,6 +135,7 @@ export function newPlayerSave(name: string): PlayerSave {
     enhanceFails: 0,
     crafts: { smithing: { level: 1, exp: 0 }, cooking: { level: 1, exp: 0 }, brewing: { level: 1, exp: 0 } },
     buff: null,
+    skills: Object.fromEntries(JOB_IDS.map((j) => [j, emptyJobSkills()])) as Record<JobId, JobSkillSave>,
     recipes: [],
     steles: [HOME_STELE],
     gold: 0,
@@ -192,8 +196,15 @@ function fromV5(data: Obj, fallbackName: string): PlayerSave {
   return save;
 }
 
-/** 版6 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+/** 版6 を読む。版7 との違いはスキルツリーだけで、今あった技をレベルに見合うポイントの中で覚えさせる */
 function fromV6(data: Obj, fallbackName: string): PlayerSave {
+  const save = fromV7(data, fallbackName);
+  for (const job of JOB_IDS) save.skills[job] = legacyJobSkills(job, save.jobs[job].level);
+  return save;
+}
+
+/** 版7 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+function fromV7(data: Obj, fallbackName: string): PlayerSave {
   const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
   if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
   const jobs = isObj(data.jobs) ? data.jobs : {};
@@ -234,6 +245,8 @@ function fromV6(data: Obj, fallbackName: string): PlayerSave {
   const bosses = new Set(Array.isArray(data.bosses) ? data.bosses.filter(isDungeonId) : []);
   save.bosses = DUNGEON_IDS.filter((d) => bosses.has(d));
   save.buff = readBuff(data.buff);
+  const skills = isObj(data.skills) ? data.skills : {};
+  for (const job of JOB_IDS) save.skills[job] = readJobSkills(job, save.jobs[job].level, skills[job]);
   return save;
 }
 
@@ -251,6 +264,7 @@ export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerS
   if (version === 4) return fromV4(raw, fallbackName);
   if (version === 5) return fromV5(raw, fallbackName);
   if (version === 6) return fromV6(raw, fallbackName);
+  if (version === 7) return fromV7(raw, fallbackName);
   return null;
 }
 

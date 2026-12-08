@@ -52,8 +52,8 @@ export interface PlayerInput {
   dodge: boolean;
   /** この回に通常攻撃をしたいか（送る量を減らすため、true のときだけ付ける） */
   attack?: boolean;
-  /** この回に使いたいスキル（1：斬り払い・火球、2：踏み込み斬り・瞬間移動。使うときだけ付ける） */
-  skill?: 1 | 2;
+  /** この回に使いたいスキルの枠の番号（1〜SKILL_SLOT_COUNT。使うときだけ付ける） */
+  skill?: number;
   /** 攻撃の自動追従を切にしているときだけ false を付ける */
   aim?: boolean;
 }
