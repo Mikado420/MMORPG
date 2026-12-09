@@ -44,15 +44,17 @@ export function setupTouchControls(input: InputState): void {
       input.touchForward = -ny; // 画面の上 = 前
     }
   };
-  const endStick = (e: PointerEvent): void => {
-    if (e.pointerId !== stickId) return;
+  const resetStick = (): void => {
     stickId = null;
     knob.style.transform = "";
     input.touchForward = 0;
     input.touchRight = 0;
   };
+  const endStick = (e: PointerEvent): void => {
+    if (e.pointerId === stickId) resetStick();
+  };
   stick.addEventListener("pointerdown", (e) => {
-    if (stickId !== null) return;
+    // 前の指の「離した」が届かずに残っていても、新しく触れた指で取り直す（走ったまま戻らないのを防ぐ）
     e.preventDefault();
     stickId = e.pointerId;
     stick.setPointerCapture(e.pointerId);
@@ -63,13 +65,13 @@ export function setupTouchControls(input: InputState): void {
   });
   stick.addEventListener("pointerup", endStick);
   stick.addEventListener("pointercancel", endStick);
+  stick.addEventListener("lostpointercapture", endStick);
 
   // 画面の右側スワイプでカメラを回す
   let swipeId: number | null = null;
   let lastX = 0;
   let lastY = 0;
   zone.addEventListener("pointerdown", (e) => {
-    if (swipeId !== null) return;
     e.preventDefault();
     swipeId = e.pointerId;
     lastX = e.clientX;
@@ -87,6 +89,7 @@ export function setupTouchControls(input: InputState): void {
   };
   zone.addEventListener("pointerup", endSwipe);
   zone.addEventListener("pointercancel", endSwipe);
+  zone.addEventListener("lostpointercapture", endSwipe);
 
   dodge.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -108,4 +111,35 @@ export function setupTouchControls(input: InputState): void {
   };
   attack.addEventListener("pointerup", endAttack);
   attack.addEventListener("pointercancel", endAttack);
+  attack.addEventListener("lostpointercapture", endAttack);
+
+  // 指を離した知らせが要素に届かなかったときの保険：画面全体で受け取る
+  const endAny = (e: PointerEvent): void => {
+    endStick(e);
+    endSwipe(e);
+    endAttack(e);
+  };
+  window.addEventListener("pointerup", endAny);
+  window.addEventListener("pointercancel", endAny);
+  // 画面が隠れた・アプリを切り替えた・メニューが開いたときなどは、全部止める
+  const resetAll = (): void => {
+    resetStick();
+    swipeId = null;
+    if (attackId !== null) {
+      attackId = null;
+      input.releaseAttack();
+    }
+  };
+  window.addEventListener("blur", resetAll);
+  window.addEventListener("pagehide", resetAll);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) resetAll();
+  });
+  // 指が1本も触れていないのに動いたままなら止める（iOS で知らせが抜けたときの最後の保険）
+  window.addEventListener("touchend", (e) => {
+    if (e.touches.length === 0) resetAll();
+  });
+  window.addEventListener("touchcancel", (e) => {
+    if (e.touches.length === 0) resetAll();
+  });
 }
