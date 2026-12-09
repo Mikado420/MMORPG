@@ -8,6 +8,7 @@ const FAIL_TEXT: Record<TransferFailReason | "network", string> = {
   invalid: `英数字${TRANSFER_CODE_LENGTH}文字のコードを入れてください`,
   wrong: "コードが違います。発行し直していないか確かめてください",
   locked: "間違いが多いため、しばらく試せません。時間をおいてください",
+  old: "古いデータのため使えません",
   network: "サーバーにつながりませんでした",
 };
 

@@ -30,6 +30,18 @@ describe("引き継ぎコードの保存", () => {
     expect(JSON.stringify(sql.exec("SELECT * FROM transfer_codes").toArray())).not.toContain(code);
   });
 
+  it("保存データを全部捨てる前（版の欄がなかった表）のコードは、古いデータのため使えない（間違いには数えない）", async () => {
+    const sql = memorySql();
+    sql.exec("CREATE TABLE transfer_codes (hash TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL)");
+    const old = "ABCDEFGHJKLM";
+    sql.exec("INSERT INTO transfer_codes (hash, token, created_at) VALUES (?, ?, ?)", await hashTransferCode(old), "token-old", 0);
+    const store = new TransferStore(sql);
+    for (let i = 0; i < TRANSFER_MAX_FAILS + 1; i++) expect(await store.redeem(old, "1.1.1.1")).toEqual({ ok: false, reason: "old" });
+    // 発行し直したコードは使える
+    const fresh = await store.issue("token-old");
+    expect(await store.redeem(fresh, "1.1.1.1")).toEqual({ ok: true, token: "token-old" });
+  });
+
   it("再発行すると、古いコードは使えなくなる（ほかの人のコードはそのまま）", async () => {
     const store = new TransferStore(memorySql());
     const old = await store.issue("token-a");

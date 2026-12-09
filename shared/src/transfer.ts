@@ -71,8 +71,9 @@ export type TransferCodeMessage = { type: "transferCode" } & ({ ok: true; code: 
  * - invalid：コードの形が違う（数えない）
  * - wrong：そのコードはない（間違えた回数に数える）
  * - locked：間違えすぎたので、しばらく受け付けない
+ * - old：保存データを全部捨てる前（SAVE_MIN_VERSION より前）に発行したコード
  */
-export type TransferFailReason = "invalid" | "wrong" | "locked";
+export type TransferFailReason = "invalid" | "wrong" | "locked" | "old";
 
 /** 引き継ぎの受付（TRANSFER_PATH）の返事。ok なら、その合言葉を端末に保存して入る */
 export type TransferResult = { ok: true; token: string } | { ok: false; reason: TransferFailReason };

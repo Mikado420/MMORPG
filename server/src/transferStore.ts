@@ -3,6 +3,8 @@ import {
   TRANSFER_FAIL_WINDOW_MS,
   TRANSFER_GLOBAL_MAX_FAILS,
   TRANSFER_MAX_FAILS,
+  SAVE_MIN_VERSION,
+  SAVE_VERSION,
   normalizeTransferCode,
   transferCodeFromBytes,
   type TransferResult,
@@ -34,9 +36,15 @@ export class TransferStore {
       `CREATE TABLE IF NOT EXISTS transfer_codes (
         hash TEXT PRIMARY KEY,
         token TEXT NOT NULL UNIQUE,
-        created_at INTEGER NOT NULL
+        created_at INTEGER NOT NULL,
+        save_version INTEGER NOT NULL DEFAULT 0
       )`,
     );
+    // 版の欄がなかったころの表には足す（それまでのコードは版0。古いデータのため使えない）
+    const cols = sql.exec("PRAGMA table_info(transfer_codes)").toArray();
+    if (!cols.some((c) => c.name === "save_version")) {
+      sql.exec("ALTER TABLE transfer_codes ADD COLUMN save_version INTEGER NOT NULL DEFAULT 0");
+    }
     sql.exec(
       `CREATE TABLE IF NOT EXISTS transfer_fails (
         key TEXT PRIMARY KEY,
@@ -54,7 +62,13 @@ export class TransferStore {
       // ハッシュを作るのを待ったあとは、確かめてから書くまでを続けて行う（途中でほかの処理が入らないように）
       if (this.sql.exec("SELECT 1 FROM transfer_codes WHERE hash = ?", hash).toArray().length > 0) continue;
       this.sql.exec("DELETE FROM transfer_codes WHERE token = ?", token);
-      this.sql.exec("INSERT INTO transfer_codes (hash, token, created_at) VALUES (?, ?, ?)", hash, token, now);
+      this.sql.exec(
+        "INSERT INTO transfer_codes (hash, token, created_at, save_version) VALUES (?, ?, ?, ?)",
+        hash,
+        token,
+        now,
+        SAVE_VERSION,
+      );
       return code;
     }
   }
@@ -72,8 +86,12 @@ export class TransferStore {
       return { ok: false, reason: "locked" };
     }
     if (!hash) return { ok: false, reason: "invalid" };
-    const row = this.sql.exec("SELECT token FROM transfer_codes WHERE hash = ?", hash).toArray()[0];
-    if (row && typeof row.token === "string") return { ok: true, token: row.token };
+    const row = this.sql.exec("SELECT token, save_version FROM transfer_codes WHERE hash = ?", hash).toArray()[0];
+    if (row && typeof row.token === "string") {
+      // 保存データを全部捨てる前のコードは使えない（間違いには数えない）
+      if (Number(row.save_version) < SAVE_MIN_VERSION) return { ok: false, reason: "old" };
+      return { ok: true, token: row.token };
+    }
     this.countFail(key, now);
     this.countFail(GLOBAL_KEY, now);
     return { ok: false, reason: "wrong" };
