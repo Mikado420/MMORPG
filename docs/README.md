@@ -4,8 +4,8 @@
 
 ## まず見るもの
 
-- lambda-plan.md：第11段階の進め方（今の作業はこれに従う）
-- kappa-plan.md：第12段階の進め方（第11段階のあと）
+- kappa-plan.md：第12段階の進め方（今の作業はこれに従う）
+- lambda-plan.md：第11段階の進め方（完了）
 - iota-plan.md：第10段階の進め方（完了）
 - theta-plan.md：第9段階の進め方（完了）
 - eta-plan.md：第8段階の進め方（完了）
