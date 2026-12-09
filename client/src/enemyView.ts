@@ -23,6 +23,8 @@ import { lerpAngle } from "./playerMesh";
 import { ForestFx } from "./forest/forestFx";
 import { GuardianFx } from "./ruin/guardianFx";
 import { applyHitReact, newHitReact, startHitReact, type HitReact } from "./fx/enemyHitFx";
+import { SkillHitFx } from "./fx/skillHitFx";
+import { graphicsLevel } from "./graphics";
 import { HIT_FX } from "./fx/fxConfig";
 import { COMBAT_UI, ENEMY_BAR_HEIGHT, RAGE_LOOK } from "./sceneConfig";
 import type { Ground } from "./ground";
@@ -67,7 +69,9 @@ export class EnemyView {
   /** プレイヤーの今の足元の位置（のけぞる向きを決める）。main が設定する */
   attackerFoot: (id: string) => Vector3 | null = () => null;
   /** 自分の攻撃が敵に当たった（強い攻撃なら heavy）。ヒットストップとカメラの揺れに使う */
-  onMyHit: ((heavy: boolean) => void) | null = null;
+  onMyHit: ((heavy: boolean, big: boolean) => void) | null = null;
+  /** スキルが当たった所に出す、属性の光と粒 */
+  private skillFx: SkillHitFx;
 
   constructor(
     private scene: Scene,
@@ -78,6 +82,7 @@ export class EnemyView {
     this.guardianFx = new GuardianFx(scene);
     this.forestFx = new ForestFx(scene, terrain);
     this.gorgeFx = new GorgeFx(scene, terrain);
+    this.skillFx = new SkillHitFx(scene, graphicsLevel());
   }
 
   /** 向きの補正に使う、攻撃できる敵の一覧（client の予測用。server に近い、最新の位置を使う） */
@@ -137,12 +142,15 @@ export class EnemyView {
       const dirZ = from ? pos.z - from.z : -Math.cos(e.snap.facing);
       startHitReact(e.react, dirX, dirZ);
       const heavy = !!hit.weak || !!hit.crit || hit.damage >= HIT_FX.heavyDamage;
-      if (hit.attackerId === selfId) this.onMyHit?.(heavy);
+      if (hit.attackerId === selfId) this.onMyHit?.(heavy, hit.skill === 2);
+      if (hit.skill) this.skillFx.burst(pos.x, pos.y - COMBAT_UI.damageNumberHeight * 0.4, pos.z, hit.element ?? "none", hit.skill === 2);
       // 当たった音（自分の攻撃は大きく、ほかの人の攻撃は当たった場所の遠さで小さく）
       audio.play(hit.crit ? "crit" : heavy ? "hitHeavy" : "hit", hit.attackerId === selfId ? {} : { at: { x: pos.x, z: pos.z }, others: true });
       // 弱点（番人の背中）に当たったら、そうと分かるように出す。会心は大きく金色で出す
       const text = hit.weak ? `弱点！${hit.damage}` : String(hit.damage);
-      this.overlay.addFloat(pos, text, hit.crit ? "crit" : hit.attackerId === selfId ? "mine" : "other", heavy);
+      const mine = hit.attackerId === selfId;
+      const kind = hit.crit ? "crit" : mine && hit.skill ? (hit.skill === 2 ? "skillBig" : "skill") : mine ? "mine" : "other";
+      this.overlay.addFloat(pos, text, kind, heavy);
     }
   }
 
@@ -160,6 +168,7 @@ export class EnemyView {
     const renderT = now - REMOTE_INTERP_DELAY_MS;
     this.forestFx.tick(dt);
     this.gorgeFx.tick(dt);
+    this.skillFx.tick(dt);
     for (const e of this.enemies.values()) {
       const { buf, snap, mesh } = e;
       // 表示する時刻より前の、いらない位置を捨てる

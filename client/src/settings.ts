@@ -25,6 +25,29 @@ export function setAutoAim(on: boolean): void {
   }
 }
 
+const BIG_HIT_FX_KEY = "mmorpg.bigHitFx";
+
+let bigHitFx = true;
+try {
+  bigHitFx = localStorage.getItem(BIG_HIT_FX_KEY) !== "off";
+} catch {
+  // 使えないときは、初めの「入」のまま
+}
+
+/** 大技が当たったときの、短い停止と画面の揺れが入か（初めは入） */
+export function isBigHitFx(): boolean {
+  return bigHitFx;
+}
+
+export function setBigHitFx(on: boolean): void {
+  bigHitFx = on;
+  try {
+    localStorage.setItem(BIG_HIT_FX_KEY, on ? "on" : "off");
+  } catch {
+    // 保存できなくても、今回の間は有効
+  }
+}
+
 const NIGHT_FX_KEY = "mmorpg.nightFx";
 
 let nightFx = graphicsLevel() !== "low";

@@ -209,10 +209,23 @@
   color: #7dff8a;
 }
 
+/* スキルで当てた：通常攻撃より大きく、水色で出す。大技はさらに大きく */
+.damage-number.skill {
+  color: #7fe7ff;
+  font-size: 27px;
+  text-shadow: 0 0 3px #000, 0 0 6px rgba(80, 200, 255, 0.8);
+}
+
+.damage-number.skillBig {
+  color: #b9f2ff;
+  font-size: 32px;
+  text-shadow: 0 0 3px #000, 0 0 10px rgba(80, 200, 255, 1);
+}
+
 /* 会心：大きく、金色に光らせる */
 .damage-number.crit {
   color: #ffc93a;
-  font-size: 30px;
+  font-size: 36px;
   text-shadow: 0 0 3px #000, 0 0 8px rgba(255, 190, 40, 0.9);
 }
 

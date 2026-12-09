@@ -1,4 +1,5 @@
-import { HIT_FX } from "./fxConfig";
+import { isBigHitFx } from "../settings";
+import { HIT_FX, SKILL_FX } from "./fxConfig";
 
 /** ヒットストップ：当たった一瞬、時間の進みをほぼ止める。実際の経過時間を渡すと、進める時間を返す */
 export class HitStop {
@@ -15,6 +16,14 @@ export class HitStop {
     this.left = Math.max(0, this.left - realDt);
     return 0;
   }
+}
+
+/** 自分の攻撃が敵に当たったときの、画面の止まりと揺れ（heavy は強い攻撃、big は大技。大技の分は設定で切れる） */
+export function applyMyHitFx(stop: HitStop, shake: CameraShake, heavy: boolean, big: boolean): void {
+  const bigFx = big && isBigHitFx();
+  stop.trigger(bigFx ? SKILL_FX.bigStopSec : heavy ? HIT_FX.stopHeavySec : HIT_FX.stopSec);
+  if (bigFx) shake.add(SKILL_FX.bigShakeAmp, SKILL_FX.bigShakeSec);
+  else shake.add(heavy ? HIT_FX.shakeHeavyAmp : HIT_FX.shakeAmp, heavy ? HIT_FX.shakeHeavySec : HIT_FX.shakeSec);
 }
 
 /** カメラの小さな揺れ。強い攻撃のとき */

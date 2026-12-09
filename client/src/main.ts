@@ -10,8 +10,7 @@ import { DropView } from "./dropView";
 import { EnemyView } from "./enemyView";
 import { Feedback } from "./feedback";
 import { FollowCamera } from "./followCamera";
-import { HIT_FX } from "./fx/fxConfig";
-import { CameraShake, HitStop } from "./fx/hitStop";
+import { CameraShake, HitStop, applyMyHitFx } from "./fx/hitStop";
 import { RunFx } from "./fx/runFx";
 import { graphicsLevel } from "./graphics";
 import { Hud } from "./hud";
@@ -118,10 +117,7 @@ const hitStop = new HitStop();
 const shake = new CameraShake();
 const shakeOffset = { x: 0, y: 0 };
 const runFx = new RunFx(scene, graphicsLevel());
-enemies.onMyHit = (heavy) => {
-  hitStop.trigger(heavy ? HIT_FX.stopHeavySec : HIT_FX.stopSec);
-  shake.add(heavy ? HIT_FX.shakeHeavyAmp : HIT_FX.shakeAmp, heavy ? HIT_FX.shakeHeavySec : HIT_FX.shakeSec);
-};
+enemies.onMyHit = (heavy, big) => applyMyHitFx(hitStop, shake, heavy, big);
 const feedback = new Feedback(overlay, notices, footOf);
 mode.prepare?.(player.position.x, player.position.z);
 

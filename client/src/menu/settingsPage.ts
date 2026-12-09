@@ -1,6 +1,6 @@
 import { PLAYER_NAME_MAX, sanitizeName } from "@mmorpg/shared";
 import { graphicsLevel, setGraphicsLevel, type GraphicsLevel } from "../graphics";
-import { isAutoAim, isNightFx, setAutoAim, setNightFx, setSoundSettings, soundSettings } from "../settings";
+import { isAutoAim, isBigHitFx, isNightFx, setAutoAim, setBigHitFx, setNightFx, setSoundSettings, soundSettings } from "../settings";
 import { audio } from "../audio/audio";
 import { TransferSection } from "../transferSection";
 
@@ -36,6 +36,7 @@ export class SettingsPage {
         <div class="menu-sec-title">遊び方</div>
         <label class="settings-check"><input type="checkbox" class="s-autoaim" /><span>攻撃の自動追従（近くの敵へ自動で向く）</span></label>
         <label class="settings-check"><input type="checkbox" class="s-nightfx" /><span>夜の光の演出（重いときは切る）</span></label>
+        <label class="settings-check"><input type="checkbox" class="s-bighit" /><span>大技が当たったときの、短い停止と画面の揺れ</span></label>
         <div class="menu-sec-title">音</div>
         <label class="settings-range"><span>全体の音量</span><input type="range" min="0" max="100" step="5" class="s-master" /><output class="o-master"></output></label>
         <label class="settings-range"><span>効果音の音量</span><input type="range" min="0" max="100" step="5" class="s-sfx" /><output class="o-sfx"></output></label>
@@ -58,6 +59,9 @@ export class SettingsPage {
     const nightFx = q<HTMLInputElement>(".s-nightfx");
     nightFx.checked = isNightFx();
     nightFx.addEventListener("change", () => setNightFx(nightFx.checked));
+    const bigHit = q<HTMLInputElement>(".s-bighit");
+    bigHit.checked = isBigHitFx();
+    bigHit.addEventListener("change", () => setBigHitFx(bigHit.checked));
     this.setupSound(q);
     const quality = q<HTMLDivElement>(".settings-quality");
     for (const [level, label] of QUALITY_LABELS) {

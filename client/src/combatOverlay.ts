@@ -14,9 +14,9 @@ interface Bar {
 /**
  * 浮かぶ文字の種類（CSS のクラス名）
  * - mine：自分が与えたダメージ　- other：ほかの人が与えたダメージ　- taken：受けたダメージ
- * - exp：入った経験値　- levelup：レベルアップ
+ * - exp：入った経験値　- levelup：レベルアップ　- skill：スキルで当てたダメージ　- skillBig：大技で当てたダメージ
  */
-export type FloatKind = "mine" | "other" | "taken" | "exp" | "levelup" | "heal" | "poison" | "crit" | "evade";
+export type FloatKind = "mine" | "other" | "taken" | "exp" | "levelup" | "heal" | "poison" | "crit" | "evade" | "skill" | "skillBig";
 
 /** 画面に浮かべる文字（ダメージの数字など）1つ */
 interface FloatText {

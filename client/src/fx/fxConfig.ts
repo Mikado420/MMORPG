@@ -29,6 +29,28 @@ export const RUN_FX = {
   afterimagePool: { low: 3, mid: 5, high: 6 },
 } as const;
 
+/** スキルの手応え：大技が当たったときの短い停止と揺れ（設定で切れる）、当たった所に出す属性の光と粒。見た目だけ */
+export const SKILL_FX = {
+  /** 大技（通常攻撃の6倍以上の1回）が当たったとき：画面を止める時間（秒）／カメラの揺れの大きさ（m）と続く時間（秒） */
+  bigStopSec: 0.05,
+  bigShakeAmp: 0.09,
+  bigShakeSec: 0.22,
+  /** 属性ごとの光の色（無属性は白っぽい） */
+  colors: { none: "#FFF1CF", fire: "#FF7A2E", wind: "#9DFFB0", earth: "#D2A25A", water: "#5CB8FF", light: "#FFF3A0", dark: "#B26BFF" },
+  /** 当たった所の光の玉：大きさ（m）／消えるまで（秒）。大技は bigScale 倍 */
+  flashSize: 0.9,
+  flashLife: 0.2,
+  /** 飛び散る粒：1回に出す数（画質ごと。0 なら出さない）／大きさ（m）／消えるまで（秒）／飛ぶ速さ（m/秒）／上へ飛ぶ量／大技の倍率 */
+  sparks: { low: 0, mid: 5, high: 9 },
+  sparkSize: 0.16,
+  sparkLife: 0.38,
+  sparkSpeed: 4.5,
+  sparkRise: 2.5,
+  bigScale: 1.6,
+  /** 使い回す数（画質ごと） */
+  pool: { low: 4, mid: 36, high: 64 },
+} as const;
+
 export const HIT_FX = {
   /** ヒットストップ（自分の攻撃が敵に当たったときに、自分の動きを止める時間。秒）。強い攻撃は heavy */
   stopSec: 0.05,
