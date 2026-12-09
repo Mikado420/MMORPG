@@ -36,6 +36,7 @@ import type { InventoryEntry, ItemId } from "./items.js";
 import type { PoiFinishMessage, PoiResultMessage, PoiStartedMessage, PoiStateMessage, PoiUseMessage, ShardClaimMessage, ShardClaimResultMessage, ShardPickMessage, ShardResultMessage, ShopBuyMessage, ShopResultMessage, ShopSellMessage, UseItemMessage } from "./poiNet.js";
 import type { JobId } from "./save.js";
 import type { SkillResetMessage, SkillResultMessage, SkillSlotMessage, SkillUpMessage } from "./skillNet.js";
+import type { StatAllocMessage, StatResetMessage, StatResultMessage } from "./statNet.js";
 import type { IssueTransferMessage, TransferCodeMessage } from "./transfer.js";
 
 /** WebSocket で接続するパス（例：wss://xxx.workers.dev/ws） */
@@ -168,6 +169,10 @@ export interface HitEvent {
   poison?: true;
   /** 魔法を跳ね返されて、撃った人が受けた（attackerId は跳ね返した敵、targetId は撃った人） */
   reflect?: true;
+  /** 会心（ダメージが増えた。数字を大きく・金色で出す） */
+  crit?: true;
+  /** プレイヤーが敵の攻撃を避けた（damage は 0。「回避」と出す） */
+  evade?: true;
 }
 
 // ---- client → server ----
@@ -221,7 +226,9 @@ export type ClientMessage =
   | BrewFinishMessage
   | SkillUpMessage
   | SkillSlotMessage
-  | SkillResetMessage;
+  | SkillResetMessage
+  | StatAllocMessage
+  | StatResetMessage;
 
 // ---- server → client ----
 
@@ -307,7 +314,8 @@ export type ServerMessage =
   | CookResultMessage
   | BrewStartedMessage
   | BrewResultMessage
-  | SkillResultMessage;
+  | SkillResultMessage
+  | StatResultMessage;
 
 /** client から見た部屋全体の状態（キーは id） */
 export interface WorldStateView {

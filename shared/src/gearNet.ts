@@ -7,6 +7,7 @@ import type { EquipSave, EquipSlot, JobId, LevelSave } from "./save.js";
 import type { DungeonId } from "./dungeons.js";
 import type { SteleId, WarpFailReason } from "./steles.js";
 import type { JobSkillSave } from "./skillTree.js";
+import type { StatSave } from "./stats.js";
 
 // 装備・鍛冶・転職・転移の石碑のメッセージ（net.ts の ClientMessage・ServerMessage に含まれる）
 
@@ -96,6 +97,8 @@ export interface EquipmentView {
   potions: PotionId[];
   /** 今の職業のスキルの育て方（残りのポイントは、レベルから client が計算する） */
   skills: JobSkillSave;
+  /** 今の職業のステータスの振り方（残りのポイントは、レベルから client が計算する） */
+  stats: StatSave;
 }
 
 export interface EquipmentMessage extends EquipmentView {
