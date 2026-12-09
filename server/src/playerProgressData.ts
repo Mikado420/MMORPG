@@ -45,7 +45,6 @@ export class ProgressData {
   /** 外した装備の袋 */
   protected gear: EquipSave[];
   /** 強化に続けて失敗した回数（成功すると 0） */
-  enhanceFails: number;
   protected crafts: Record<CraftId, LevelSave>;
   /** レシピ書で覚えたレシピ */
   protected recipes: string[];
@@ -83,7 +82,6 @@ export class ProgressData {
     for (const { item, count } of save.items) this.items.set(item, count);
     this.equipment = { weapon: copyEquip(save.equipment.weapon), armor: copyEquip(save.equipment.armor) };
     this.gear = save.gear.map((g) => ({ ...g }));
-    this.enhanceFails = save.enhanceFails;
     this.crafts = Object.fromEntries(CRAFT_IDS.map((c) => [c, { ...save.crafts[c] }])) as Record<CraftId, LevelSave>;
     this.recipes = [...save.recipes];
     this.steles = new Set(save.steles);
@@ -216,7 +214,6 @@ export class ProgressData {
     save.items = this.inventory();
     save.equipment = { weapon: copyEquip(this.equipment.weapon), armor: copyEquip(this.equipment.armor) };
     save.gear = this.gear.map((g) => ({ ...g }));
-    save.enhanceFails = this.enhanceFails;
     for (const c of CRAFT_IDS) save.crafts[c] = { ...this.crafts[c] };
     save.recipes = [...this.recipes];
     save.steles = this.knownSteles();

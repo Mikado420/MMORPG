@@ -93,7 +93,7 @@ export const MAX_GEAR_BAG = 30;
 export const QUALITY_BONUS_RATE = 0.15;
 
 /** 強化が1段階上がるごとに、足される強さが増える割合（+0 を 1 として） */
-export const PLUS_BONUS_RATE = 0.2;
+export const PLUS_BONUS_RATE = 0.05;
 
 /** 装備1つが足す強さの倍率（品質と強化の段階から） */
 export function equipMultiplier(quality: number, plus: number): number {
@@ -153,38 +153,38 @@ export function starterEquipment(): Record<EquipSlot, EquipSave | null> {
 
 // ---- 強化 ----
 
-/** 強化が成功する確率（いまの段階 +0 → +1、+1 → +2 … の順。仮の値） */
-export const ENHANCE_BASE_RATES: readonly number[] = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.25, 0.2];
+/** 強化が成功する確率（いまの段階 +0 → +1、+1 → +2 … の順。仮の値。I5 で調整してよい） */
+export const ENHANCE_RATES: readonly number[] = [1, 0.95, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2];
 
-/** 失敗が1回続くごとに、次の成功率に足される確率 */
-export const ENHANCE_PITY_STEP = 0.1;
+/** 強化の費用のお金（次の段階 × この値） */
+export const ENHANCE_GOLD_PER_STEP = 50;
 
-/** 失敗が続いて足される確率の上限 */
-export const ENHANCE_PITY_MAX = 0.4;
-
-/** 強化に使う素材（枠ごと）と、個数（いまの段階が +0 のときの数と、段階ごとに増える数） */
-export const ENHANCE_MATERIAL: Record<EquipSlot, ItemId> = { weapon: "slime_jelly", armor: "rabbit_fur" };
-export const ENHANCE_COST_BASE = 3;
-export const ENHANCE_COST_PER_PLUS = 2;
+/** 強化に使う素材（次の段階が +1〜+3 / +4〜+6 / +7〜+10 の順） */
+export type EnhanceMaterial = { item: ItemId; count: number };
+const ENHANCE_TIERS: Record<EquipSlot, readonly (readonly EnhanceMaterial[])[]> = {
+  weapon: [[{ item: "rusty_sword", count: 2 }], [{ item: "crystal_shard", count: 2 }], [{ item: "moss_core", count: 1 }]],
+  armor: [
+    [{ item: "old_bone", count: 2 }, { item: "old_straw", count: 1 }],
+    [{ item: "ghost_cloth", count: 1 }, { item: "cursed_cloth", count: 1 }],
+    [{ item: "moss_core", count: 1 }],
+  ],
+};
 
 /** 強化の段階の上限に達しているか */
 export function isMaxPlus(e: EquipSave): boolean {
   return e.plus >= EQUIP_MAX_PLUS;
 }
 
-/**
- * 次の強化が成功する確率（0〜1）。fails は、これまで続けて失敗した回数。
- * 段階が高いほど下がり、失敗が続くと ENHANCE_PITY_STEP ずつ（上限 ENHANCE_PITY_MAX まで）上がる
- */
-export function enhanceRate(plus: number, fails: number): number {
-  const base = ENHANCE_BASE_RATES[Math.min(Math.max(0, plus), ENHANCE_BASE_RATES.length - 1)]!;
-  const pity = Math.min(ENHANCE_PITY_MAX, Math.max(0, fails) * ENHANCE_PITY_STEP);
-  return Math.min(1, base + pity);
+/** いまの段階 plus から次の段階へ強化が成功する確率（0〜1） */
+export function enhanceRate(plus: number): number {
+  return ENHANCE_RATES[Math.min(Math.max(0, Math.floor(plus)), ENHANCE_RATES.length - 1)]!;
 }
 
-/** 強化に要る素材と個数 */
-export function enhanceCost(slot: EquipSlot, plus: number): { item: ItemId; count: number } {
-  return { item: ENHANCE_MATERIAL[slot], count: ENHANCE_COST_BASE + plus * ENHANCE_COST_PER_PLUS };
+/** いまの段階 plus から次の段階へ強化するのに要る素材とお金 */
+export function enhanceCost(slot: EquipSlot, plus: number): { materials: EnhanceMaterial[]; gold: number } {
+  const next = Math.min(Math.max(0, Math.floor(plus)), EQUIP_MAX_PLUS - 1) + 1;
+  const tier = next <= 3 ? 0 : next <= 6 ? 1 : 2;
+  return { materials: ENHANCE_TIERS[slot][tier]!.map((m) => ({ ...m })), gold: next * ENHANCE_GOLD_PER_STEP };
 }
 
 /** 強化できる、鍛冶屋の親方からの距離（話しかけられる距離にこのぶんを足す。m） */

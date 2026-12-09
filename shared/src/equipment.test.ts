@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ENHANCE_BASE_RATES,
-  ENHANCE_COST_BASE,
-  ENHANCE_COST_PER_PLUS,
-  ENHANCE_PITY_MAX,
-  ENHANCE_PITY_STEP,
+  ENHANCE_RATES,
   EQUIP_DEFS,
   EQUIP_MAX_PLUS,
   EQUIP_SLOTS,
@@ -33,12 +29,14 @@ describe("装備の強さ", () => {
   it("品質と強化の段階が上がると強くなる。外すと足されない", () => {
     const base = equipBonus({ id: "wood_sword", quality: 1, plus: 0 }).attack;
     expect(equipBonus({ id: "wood_sword", quality: 5, plus: 0 }).attack).toBeGreaterThan(base);
-    let prev = base;
+    // 元の強さが小さい装備では、1段階で四捨五入しても変わらないことがある。+10 では必ず強くなる
+    let prev = equipBonus({ id: "copper_sword", quality: 1, plus: 0 }).attack;
     for (let plus = 1; plus <= EQUIP_MAX_PLUS; plus++) {
-      const a = equipBonus({ id: "wood_sword", quality: 1, plus }).attack;
-      expect(a).toBeGreaterThan(prev);
+      const a = equipBonus({ id: "copper_sword", quality: 1, plus }).attack;
+      expect(a).toBeGreaterThanOrEqual(prev);
       prev = a;
     }
+    expect(prev).toBeGreaterThan(base);
     expect(equipBonus(null)).toEqual({ attack: 0, defense: 0 });
     expect(totalEquipBonus({ weapon: null, armor: null })).toEqual({ attack: 0, defense: 0 });
   });
@@ -71,30 +69,27 @@ describe("装備の強さ", () => {
   });
 });
 
-describe("強化の確率", () => {
-  it("段階が高いほど成功率が下がる", () => {
-    for (let plus = 1; plus < EQUIP_MAX_PLUS; plus++) {
-      expect(enhanceRate(plus, 0)).toBeLessThan(enhanceRate(plus - 1, 0));
-    }
-    expect(enhanceRate(0, 0)).toBe(1);
-    expect(ENHANCE_BASE_RATES).toHaveLength(EQUIP_MAX_PLUS);
-  });
-
-  it("失敗が続くと、1回ごとに上がり、上限で止まり、1を超えない", () => {
-    const plus = 5;
-    const base = enhanceRate(plus, 0);
-    expect(enhanceRate(plus, 1)).toBeCloseTo(base + ENHANCE_PITY_STEP);
-    expect(enhanceRate(plus, 2)).toBeCloseTo(base + ENHANCE_PITY_STEP * 2);
-    expect(enhanceRate(plus, 100)).toBeCloseTo(base + ENHANCE_PITY_MAX);
-    expect(enhanceRate(1, 100)).toBe(1);
+describe("強化の確率と費用", () => {
+  it("成功率は決まった表どおりで、段階が高いほど下がる", () => {
+    expect([...Array(EQUIP_MAX_PLUS).keys()].map((p) => enhanceRate(p))).toEqual([1, 0.95, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]);
+    expect(ENHANCE_RATES).toHaveLength(EQUIP_MAX_PLUS);
     // おかしな値でも落ちない
-    expect(enhanceRate(-3, -2)).toBe(enhanceRate(0, 0));
-    expect(enhanceRate(99, 0)).toBe(enhanceRate(EQUIP_MAX_PLUS - 1, 0));
+    expect(enhanceRate(-3)).toBe(1);
+    expect(enhanceRate(99)).toBe(0.2);
   });
 
-  it("素材の数は段階が上がるほど増え、枠ごとに素材が違う", () => {
-    expect(enhanceCost("weapon", 0)).toEqual({ item: "slime_jelly", count: ENHANCE_COST_BASE });
-    expect(enhanceCost("armor", 3)).toEqual({ item: "rabbit_fur", count: ENHANCE_COST_BASE + 3 * ENHANCE_COST_PER_PLUS });
+  it("1段階ごとに元の強さの5%上がる（+10 で1.5倍）", () => {
+    expect(equipBonus({ id: "wood_sword", quality: 1, plus: 10 }).attack).toBe(Math.round(EQUIP_DEFS.wood_sword.attack * 1.5));
+    expect(equipBonus({ id: "copper_sword", quality: 1, plus: 4 }).attack).toBe(Math.round(EQUIP_DEFS.copper_sword.attack * 1.2));
+  });
+
+  it("素材は段階の帯と枠で決まり、お金は次の段階 × 50", () => {
+    expect(enhanceCost("weapon", 0)).toEqual({ materials: [{ item: "rusty_sword", count: 2 }], gold: 50 });
+    expect(enhanceCost("weapon", 3)).toEqual({ materials: [{ item: "crystal_shard", count: 2 }], gold: 200 });
+    expect(enhanceCost("weapon", 9)).toEqual({ materials: [{ item: "moss_core", count: 1 }], gold: 500 });
+    expect(enhanceCost("armor", 2).materials).toEqual([{ item: "old_bone", count: 2 }, { item: "old_straw", count: 1 }]);
+    expect(enhanceCost("armor", 5).materials).toEqual([{ item: "ghost_cloth", count: 1 }, { item: "cursed_cloth", count: 1 }]);
+    expect(enhanceCost("armor", 6).materials).toEqual([{ item: "moss_core", count: 1 }]);
     expect(EQUIP_SLOTS).toEqual(["weapon", "armor"]);
   });
 });

@@ -79,7 +79,6 @@ export interface PlayerSave {
   /** 外した装備を入れておく袋（MAX_GEAR_BAG まで） */
   gear: EquipSave[];
   /** 装備の強化に続けて失敗した回数（成功すると 0 に戻る。救済の確率に使う） */
-  enhanceFails: number;
   crafts: Record<CraftId, LevelSave>;
   /** レシピ書で覚えたレシピ（最初から使えるレシピは入れない。版3 から） */
   recipes: string[];
@@ -145,7 +144,6 @@ export function newPlayerSave(name: string): PlayerSave {
     items: [],
     equipment: starterEquipment(),
     gear: [],
-    enhanceFails: 0,
     crafts: { smithing: { level: 1, exp: 0 }, cooking: { level: 1, exp: 0 }, brewing: { level: 1, exp: 0 } },
     buff: null,
     skills: Object.fromEntries(JOB_IDS.map((j) => [j, emptyJobSkills()])) as Record<JobId, JobSkillSave>,
@@ -190,7 +188,6 @@ function fromCurrent(data: Obj, fallbackName: string): PlayerSave {
   const adapted = adaptEquipmentToJob(save.job, equipment, gear, false, Infinity)!;
   save.equipment = adapted.equipment;
   save.gear = adapted.gear;
-  save.enhanceFails = toInt(data.enhanceFails, 0, 1000, 0);
   const crafts = isObj(data.crafts) ? data.crafts : {};
   for (const craft of CRAFT_IDS) save.crafts[craft] = readLevel(crafts[craft]);
   save.recipes = Array.isArray(data.recipes) ? [...new Set(data.recipes.filter((r) => isRecipeId(r) || isDishId(r) || isPotionId(r)))] : [];

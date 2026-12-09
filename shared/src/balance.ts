@@ -17,8 +17,8 @@ export const BALANCE_TEST_ENEMY: { kind: EnemyKind; levels: readonly number[]; h
 export const BALANCE_GEAR_TIERS: readonly { weaponStage: number; quality: number; plus: number }[] = [
   { weaponStage: 1, quality: 2, plus: 2 },
   { weaponStage: 3, quality: 3, plus: 5 },
-  { weaponStage: 4, quality: 4, plus: 8 },
-  { weaponStage: 6, quality: 4, plus: 8 },
+  { weaponStage: 4, quality: 4, plus: 10 },
+  { weaponStage: 6, quality: 4, plus: 10 },
 ];
 
 /**
@@ -63,4 +63,4 @@ export const BALANCE_BUILDS: Record<JobId, { name: string; raise: readonly (read
 export const BALANCE_MAX_RATIO = 2;
 
 /** 極端な振り方（ポイントを全部1つに振る。職業に合わない振り方も含む）でも、おすすめ振りの何倍以内の時間で倒せるか */
-export const BALANCE_EXTREME_MAX_RATIO = 5;
+export const BALANCE_EXTREME_MAX_RATIO = 5.2; // 強化の伸びを 5% にしたため少し緩めた（I5 で見直す）

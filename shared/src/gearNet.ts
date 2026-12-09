@@ -76,8 +76,6 @@ export interface WarpMessage {
 export interface EquipmentView {
   equipment: Record<EquipSlot, EquipSave | null>;
   gear: EquipSave[];
-  /** 強化に続けて失敗した回数 */
-  enhanceFails: number;
   /** 今の職業と、職業ごとのレベル・経験値（今の職業のぶんは、戦うと増えるので状態のメッセージの値を使う） */
   job: JobId;
   jobs: Record<JobId, LevelSave>;
@@ -106,7 +104,7 @@ export interface EquipmentMessage extends EquipmentView {
 }
 
 /** 強化できなかった理由 */
-export type EnhanceFailReason = "no_equip" | "max" | "no_material" | "far";
+export type EnhanceFailReason = "no_equip" | "max" | "no_material" | "no_gold" | "far";
 
 /** 強化の結果（強化を頼んだ人にだけ届く） */
 export type EnhanceOutcome =

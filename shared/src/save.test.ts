@@ -77,7 +77,6 @@ describe("保存データ", () => {
         "x",
         { id: "apprentice_staff", quality: 99, plus: 99 },
       ],
-      enhanceFails: 3.9,
     })!;
     // 剣士が杖を着けていた：杖は捨てずに袋へ移し、剣士の最初の武器を着ける。防具は外したまま
     expect(loaded.equipment).toEqual({ weapon: starterEquipment().weapon, armor: null });
@@ -86,7 +85,6 @@ describe("保存データ", () => {
       { id: "apprentice_staff", quality: EQUIP_MAX_QUALITY, plus: EQUIP_MAX_PLUS },
       { id: "apprentice_staff", quality: 1, plus: 0 },
     ]);
-    expect(loaded.enhanceFails).toBe(3);
   });
 
   it("版2（生産のレベルはあるが、レシピ書の枠がない）を読み替える。生産レベルは残る", () => {
@@ -111,7 +109,6 @@ describe("保存データ", () => {
       items: [{ item: "slime_jelly", count: 9 }],
       equipment: { weapon: { id: "copper_sword", quality: 3, plus: 2 }, armor: null },
       gear: [],
-      enhanceFails: 1,
       crafts: { smithing: { level: 4, exp: 7 } },
       recipes: [],
     };

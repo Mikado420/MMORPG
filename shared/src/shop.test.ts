@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isRecipeBookId,
   ENEMY_DEFS,
   ITEM_IDS,
   NPCS,
@@ -24,7 +25,8 @@ describe("お金と店", () => {
   it("すべてのアイテムに売値がある（正の整数）。買い取りは買値より安い", () => {
     for (const id of ITEM_IDS) {
       expect(Number.isInteger(SELL_PRICES[id])).toBe(true);
-      expect(SELL_PRICES[id]).toBeGreaterThan(0);
+      // レシピ書は持ち物に入らないので売れない（0）
+      if (!isRecipeBookId(id)) expect(SELL_PRICES[id]).toBeGreaterThan(0);
     }
     for (const shop of Object.values(SHOPS)) {
       for (const s of shop.stock) expect(SELL_PRICES[s.item]).toBeLessThan(s.price);

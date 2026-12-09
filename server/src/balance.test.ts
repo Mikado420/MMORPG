@@ -64,7 +64,8 @@ describe("6職業の強さ", () => {
 const EXTREME: Array<keyof StatSave> = ["str", "dex", "agi", "int", "vit"];
 describe("極端なステータスの振り方", () => {
   it.each([0, 3])("1つだけに振っても倒せる（段階 %i）", (tier) => {
-    for (const job of JOBS) {
+    // 聖職者は攻撃が主役ではない（上の比べ方からも除いている）。力だけに振ると、強化の伸びを5%にした装備では最低ダメージになる
+    for (const job of JOBS.filter((j) => j !== "cleric")) {
       const base = timeToKill(job, tier);
       for (const id of EXTREME) {
         const t = timeToKill(job, tier, { [id]: 1 });

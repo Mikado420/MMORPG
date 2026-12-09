@@ -10,13 +10,13 @@ import {
   type CraftFailReason,
   type CraftFinishOutcome,
   type RecipeId,
-  EQUIP_MAX_PLUS,
   EQUIP_SLOTS,
   MAX_GEAR_BAG,
   adaptEquipmentToJob,
   canEquip,
   enhanceCost,
   enhanceRate,
+  isMaxPlus,
   JOB_IDS,
   MAX_ITEM_STACK,
   gainExp,
@@ -182,7 +182,6 @@ export class PlayerProgress extends ShardProgress {
     return {
       equipment: { weapon: copyEquip(this.equipment.weapon), armor: copyEquip(this.equipment.armor) },
       gear: this.gear.map((g) => ({ ...g })),
-      enhanceFails: this.enhanceFails,
       job: this.job,
       jobs: this.jobLevels(),
       smithing: this.craftLevel("smithing"),
@@ -233,24 +232,21 @@ export class PlayerProgress extends ShardProgress {
   }
 
   /**
-   * 着けている装備を1段階強化する。素材を使い、roll（0〜1 の乱数）が成功率より小さければ成功。
-   * 失敗しても装備は壊れず、段階も下がらない（素材だけ失う）。続けて失敗した回数は救済に使う
+   * 着けている装備を1段階強化する。素材とお金を使い、roll（0〜1 の乱数）が成功率より小さければ成功。
+   * 失敗しても装備は壊れず、段階も下がらない（素材とお金だけ失う）
    */
   enhance(slot: EquipSlot, roll: number): EnhanceOutcome {
     const item = this.equipment[slot];
     if (!item) return { ok: false, reason: "no_equip" };
-    if (item.plus >= EQUIP_MAX_PLUS) return { ok: false, reason: "max" };
+    if (isMaxPlus(item)) return { ok: false, reason: "max" };
     const cost = enhanceCost(slot, item.plus);
-    if (this.count(cost.item) < cost.count) return { ok: false, reason: "no_material" };
-    const rate = enhanceRate(item.plus, this.enhanceFails);
-    this.items.set(cost.item, this.count(cost.item) - cost.count);
+    if (cost.materials.some((m) => this.count(m.item) < m.count)) return { ok: false, reason: "no_material" };
+    if (this.gold < cost.gold) return { ok: false, reason: "no_gold" };
+    const rate = enhanceRate(item.plus);
+    for (const m of cost.materials) this.removeItem(m.item, m.count);
+    this.gold -= cost.gold;
     const success = roll < rate;
-    if (success) {
-      item.plus++;
-      this.enhanceFails = 0;
-    } else {
-      this.enhanceFails++;
-    }
+    if (success) item.plus++;
     this.dirty = true;
     return { ok: true, success, rate, plus: item.plus };
   }
