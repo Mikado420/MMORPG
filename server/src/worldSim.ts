@@ -29,6 +29,7 @@ import {
   type JobChangeOutcome,
   type NpcRole,
   type SkillOutcome,
+  type StatOutcome,
 } from "@mmorpg/shared";
 import { CraftSessions } from "./craftSession.js";
 import { CookSessions } from "./cookSession.js";
@@ -237,6 +238,20 @@ export class WorldSim extends RoomSim {
     if (sim.hp <= 0) return { ok: false, action: "reset", reason: "dead" };
     if (!this.nearNpc("priest", sim.move.x, sim.move.z)) return { ok: false, action: "reset", reason: "far" };
     const out = sim.progress.resetSkills();
+    if (out.ok) {
+      this.skillsChanged(id, sim);
+      this.updates.inventoryChanged(id);
+    }
+    return out;
+  }
+
+  /** 転職所の神官の近くで、お金を払って今の職業のステータスを全部振り直す。結果を返す（頼んだ人にだけ知らせる） */
+  statReset(id: string): StatOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    if (sim.hp <= 0) return { ok: false, action: "reset", reason: "dead" };
+    if (!this.nearNpc("priest", sim.move.x, sim.move.z)) return { ok: false, action: "reset", reason: "far" };
+    const out = sim.progress.resetStats();
     if (out.ok) {
       this.skillsChanged(id, sim);
       this.updates.inventoryChanged(id);

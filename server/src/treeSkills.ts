@@ -40,6 +40,7 @@ import {
   skillPowerScale,
   type Element,
   type ExtSkillId,
+  statAttackCooldownMult,
 } from "@mmorpg/shared";
 import type { Enemies, EnemySim } from "./enemies.js";
 import { taunt } from "./enemyAi.js";
@@ -59,6 +60,8 @@ export interface HitOptions {
   critOnWeak?: boolean;
   /** 魔法のダメージ（魔晶スライムが跳ね返す） */
   magic?: boolean;
+  /** 剣士の魔法剣の技（筋力と知力の大きい方で強くなる） */
+  magicSword?: boolean;
 }
 
 /** PlayerCombat が持っている「敵に当てる」しくみ（スキルから使う） */
@@ -117,7 +120,7 @@ export class TreeSkills {
         t.flameScale = scale;
         break;
       case "mana_slash":
-        this.fan(id, sim, MANA_SLASH_POWER * scale, MANA_SLASH_RANGE, MANA_SLASH_ARC_DEG, "none");
+        this.fan(id, sim, MANA_SLASH_POWER * scale, MANA_SLASH_RANGE, MANA_SLASH_ARC_DEG, "none", { magicSword: true });
         break;
       case "blood_surge": {
         // HP を削る（1 より下がらない）。昂ぶりは重ねがけしても時間が戻るだけ
@@ -161,10 +164,10 @@ export class TreeSkills {
   }
 
   /** 扇形の中の敵すべてに当てる */
-  private fan(id: string, sim: PlayerSim, power: number, range: number, arcDeg: number, element: Element): void {
+  private fan(id: string, sim: PlayerSim, power: number, range: number, arcDeg: number, element: Element, opts?: HitOptions): void {
     const { x, z, facing } = sim.move;
     for (const enemy of [...this.host.enemies.alive()]) {
-      if (isInAttackFan(x, z, facing, enemy, range, arcDeg)) this.host.hit(id, sim, enemy, power, element);
+      if (isInAttackFan(x, z, facing, enemy, range, arcDeg)) this.host.hit(id, sim, enemy, power, element, false, opts);
     }
   }
 
@@ -210,13 +213,15 @@ export class TreeSkills {
 
   /** 通常攻撃が当たった敵への、炎刃付与の追加ダメージ */
   flameBonus(id: string, sim: PlayerSim, enemy: EnemySim): void {
-    if (sim.tree.flameLeft > 0 && enemy.hp > 0) this.host.hit(id, sim, enemy, FLAME_BONUS_POWER * sim.tree.flameScale, "fire");
+    if (sim.tree.flameLeft > 0 && enemy.hp > 0) this.host.hit(id, sim, enemy, FLAME_BONUS_POWER * sim.tree.flameScale, "fire", false, { magicSword: true });
   }
 
   /** 通常攻撃を始めたとき：血の昂ぶりの間は待ち時間が短くなる */
   quickenAttack(sim: PlayerSim): void {
     if (sim.tree.surgeLeft > 0) sim.move.attackCooldownLeft *= SURGE_ATTACK_COOLDOWN_MULT;
     sim.move.attackCooldownLeft *= this.rogue.attackCooldownMult(sim) * this.mage.attackCooldownMult(sim);
+    // 敏捷：通常攻撃が速くなる
+    sim.move.attackCooldownLeft *= statAttackCooldownMult(sim.progress.statsNow());
   }
 
   /** 攻撃力にかかる倍率（血の昂ぶり・狂戦の体・見切り・戦いの行進曲など） */

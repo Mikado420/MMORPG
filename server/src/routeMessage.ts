@@ -34,6 +34,11 @@ export function routeCommon(sim: RoomSim, id: string, msg: RawMessage, reply: (m
       if (out) reply({ type: "skillResult", ...out });
       return true;
     }
+    case "statAlloc": {
+      const out = sim.statAlloc(id, msg.add);
+      if (out) reply({ type: "statResult", ...out });
+      return true;
+    }
     case "rename": {
       const name = sanitizeName(msg.name);
       if (name) sim.rename(id, name);
@@ -88,6 +93,11 @@ export function routeMessage(sim: WorldSim, id: string, msg: RawMessage, reply: 
     case "skillReset": {
       const out = sim.skillReset(id);
       if (out) reply({ type: "skillResult", ...out });
+      return;
+    }
+    case "statReset": {
+      const out = sim.statReset(id);
+      if (out) reply({ type: "statResult", ...out });
       return;
     }
     case "changeJob": {

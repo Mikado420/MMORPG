@@ -41,6 +41,7 @@ import {
   WEAK_SHOT_POWER,
   WEAK_SHOT_RANGE,
   WILD_TRAP_BONUS,
+  statCritChance,
   angleDiff,
   isInAttackFan,
   sanitizeCharge,
@@ -132,22 +133,22 @@ export class RogueSkills {
   }
 
   /**
-   * 敵に当てるときの倍率（遠い敵・獣・会心）。毒のダメージ（dot）には乗せない。
-   * 会心は、背後からの急所狙い・じっとしている集中・弱点射抜きの弱点
+   * 敵に当てるときの倍率（遠い敵・獣・会心）と、会心だったか。毒のダメージ（dot）には乗せない。
+   * 会心は、器用の会心率と、背後からの急所狙い・じっとしている集中・弱点射抜きの弱点
    */
-  hitMult(sim: PlayerSim, enemy: EnemySim, weak: boolean, opts: HitOptions): number {
-    if (opts.dot) return 1;
+  hitMult(sim: PlayerSim, enemy: EnemySim, weak: boolean, opts: HitOptions): { mult: number; crit: boolean } {
+    if (opts.dot) return { mult: 1, crit: false };
     const r = sim.tree.rogue;
     const p = sim.progress;
     const dist = Math.hypot(enemy.x - sim.move.x, enemy.z - sim.move.z);
     let m = 1 + (p.passive("eagle") * dist) / EAGLE_DIST_UNIT;
     if (BEAST_KINDS.includes(enemy.kind)) m *= 1 + p.passive("beast");
-    let chance = 0;
+    let chance = statCritChance(p.statsNow());
     if (p.passive("backstab") > 0 && this.behind(sim, enemy)) chance += p.passive("backstab");
     chance += p.passive("focus") * Math.min(1, r.stillSec / FOCUS_FULL_SEC);
-    if (opts.critOnWeak && weak) return m * WEAK_CRIT_MULT;
-    if (chance > 0 && this.host.rng() < chance) m *= CRIT_BASE_MULT;
-    return m;
+    if (opts.critOnWeak && weak) return { mult: m * WEAK_CRIT_MULT, crit: true };
+    if (chance > 0 && this.host.rng() < chance) return { mult: m * CRIT_BASE_MULT, crit: true };
+    return { mult: m, crit: false };
   }
 
   /** 当てたあと：毒刃の間は、生きている敵を毒にする */

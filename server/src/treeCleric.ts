@@ -20,6 +20,7 @@ import {
   inSupportRange,
   skillPowerScale,
   type ExtSkillId,
+  statPowerMult,
 } from "@mmorpg/shared";
 import { curePoison } from "./playerStatus.js";
 import type { PlayerSim } from "./playerSim.js";
@@ -84,7 +85,8 @@ export class ClericSkills {
   /** 祝福の歌：範囲の全員に、少しずつ回復し続ける効果を付ける（回復量は、かけた人の攻撃力と最大HPで決まる） */
   private blessing(id: string, sim: PlayerSim, level: number, durMult: number): void {
     const p = sim.progress;
-    const healMult = (1 + p.passive("instrument")) * (1 + p.passive("mercy")) * skillPowerScale(level);
+    // 知力：回復の効果も強くなる
+    const healMult = (1 + p.passive("instrument")) * (1 + p.passive("mercy")) * skillPowerScale(level) * statPowerMult(p.job, p.statsNow());
     for (const [, ally] of this.allies(sim)) {
       const c = ally.tree.cleric;
       c.regenLeft = BLESSING_SEC * durMult;

@@ -28,6 +28,8 @@ import {
   tryStartExtSkill,
   skillPowerScale,
   UNYIELDING_HP_RATIO,
+  statEvadeChance,
+  statPowerMult,
   type WalkableFn,
 } from "@mmorpg/shared";
 import { playSupport } from "./clericSupport.js";
@@ -77,6 +79,13 @@ export class PlayerCombat {
     const sim = this.players.get(playerId);
     if (!sim) return 0;
     if (this.tree.tryParry(playerId, sim, enemy)) return sim.hp;
+    // 敏捷：敵の攻撃を避ける（ダメージ 0）
+    const evade = statEvadeChance(sim.progress.statsNow());
+    if (evade > 0 && this.rng() < evade) {
+      markCombat(sim);
+      this.hits.push({ attackerId: enemy.id, targetId: playerId, damage: 0, hp: sim.hp, evade: true });
+      return sim.hp;
+    }
     // 不屈：HP が少ないとき防御力が上がる
     const low = sim.hp <= sim.stats.maxHp * UNYIELDING_HP_RATIO ? 1 + sim.progress.passive("lowHpDefense") : 1;
     const defMult = low * this.tree.cleric.defenseMult(sim);
@@ -350,7 +359,9 @@ export class PlayerCombat {
     // 不協和音：防御力が下がっている敵
     const defense = enemy.stats.defense * (enemy.discordLeft > 0 ? 1 - enemy.discordDown : 1) * (1 - ignore);
     const target = defense !== enemy.stats.defense ? { ...enemy.stats, defense: Math.round(defense) } : enemy.stats;
-    let damage = calcDamage(sim.stats.attack * power * bless, element, target);
+    // ステータス：近接は筋力、弓は器用、魔法・演奏は知力（魔法剣の技は筋力と知力の大きい方）で強くなる
+    const stat = statPowerMult(sim.progress.job, sim.progress.statsNow(), opts.magicSword);
+    let damage = calcDamage(sim.stats.attack * power * bless * stat, element, target);
     // 魔晶スライム：魔法は跳ね返す（敵にはダメージなし）。物理には弱い
     const reflect = enemy.def.reflect;
     if (reflect && magic) {
@@ -359,8 +370,9 @@ export class PlayerCombat {
     }
     if (reflect) damage = Math.max(1, Math.round(damage * reflect.physical));
     if (weak) damage = Math.round(damage * enemy.def.weakPoint!.mult);
-    // 盗賊・狩人：遠い敵・獣・会心の倍率
-    damage = Math.max(1, Math.round(damage * this.tree.rogue.hitMult(sim, enemy, weak, opts)));
+    // 盗賊・狩人：遠い敵・獣の倍率と、会心（器用の会心率とスキル）
+    const { mult, crit } = this.tree.rogue.hitMult(sim, enemy, weak, opts);
+    damage = Math.max(1, Math.round(damage * mult));
     // 難破船の亡霊：魔法と、属性のある攻撃（光など）以外の物理ダメージは減る
     const resist = enemy.def.physicalMult;
     if (resist !== undefined && !magic && element === "none") damage = Math.max(1, Math.round(damage * resist));
@@ -375,7 +387,7 @@ export class PlayerCombat {
     // 吸血の刃：与えたダメージの一部を回復する
     const drain = sim.progress.passive("vampiric");
     if (drain > 0 && sim.hp > 0) sim.hp = Math.min(sim.stats.maxHp, sim.hp + Math.max(1, Math.round(damage * drain)));
-    this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp, ...(weak ? { weak: true as const } : {}) });
+    this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp, ...(weak ? { weak: true as const } : {}), ...(crit ? { crit: true as const } : {}) });
     if (!killed) return;
     this.drops.spawn(enemy.x, enemy.z, enemy.def.drops);
     this.returnStolen(enemy);

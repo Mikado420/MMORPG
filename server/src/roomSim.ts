@@ -8,6 +8,7 @@ import {
   stepMovement,
   type EquipSlot,
   type SkillOutcome,
+  type StatOutcome,
   type WalkableFn,
 } from "@mmorpg/shared";
 import { regenerate, respawn, tickDead } from "./playerVitals.js";
@@ -73,11 +74,21 @@ export abstract class RoomSim extends RoomSimBase {
     return out;
   }
 
-  /** スキルが変わった：強さを直し（増えた最大HPのぶんだけ今のHPも増やす）、本人に知らせる */
+  /** 今の職業のステータスにポイントを振る。結果を返す */
+  statAlloc(id: string, add: unknown): StatOutcome | null {
+    const sim = this.players.get(id);
+    if (!sim) return null;
+    const out = sim.progress.allocStats(add);
+    if (out.ok) this.skillsChanged(id, sim);
+    return out;
+  }
+
+  /** スキル・ステータスが変わった：強さを直し（増えた最大HPのぶんだけ今のHPも増やす。MP は最大値まで）、本人に知らせる */
   protected skillsChanged(id: string, sim: PlayerSim): void {
     const oldMax = sim.stats.maxHp;
     sim.stats = statsWithEquipment(sim.progress);
     if (sim.hp > 0) sim.hp = Math.min(sim.stats.maxHp, sim.hp + Math.max(0, sim.stats.maxHp - oldMax));
+    sim.move.mp = Math.min(sim.move.mp, sim.progress.maxMp());
     this.updates.equipmentChanged(id);
   }
 
