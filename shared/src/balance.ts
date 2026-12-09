@@ -61,3 +61,6 @@ export const BALANCE_BUILDS: Record<JobId, { name: string; raise: readonly (read
 
 /** いちばん速い職業といちばん遅い職業（聖職者は除く）の、倒すまでの時間の差の上限（倍） */
 export const BALANCE_MAX_RATIO = 2;
+
+/** 極端な振り方（ポイントを全部1つに振る。職業に合わない振り方も含む）でも、おすすめ振りの何倍以内の時間で倒せるか */
+export const BALANCE_EXTREME_MAX_RATIO = 5;
