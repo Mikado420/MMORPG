@@ -29,7 +29,7 @@ import {
   skillPowerScale,
   UNYIELDING_HP_RATIO,
   statEvadeChance,
-  statPowerMult,
+  buffEvade,
   type WalkableFn,
   isRecipeForJob,
   type EnemyDef,
@@ -83,7 +83,7 @@ export class PlayerCombat {
     if (!sim) return 0;
     if (this.tree.tryParry(playerId, sim, enemy)) return sim.hp;
     // 敏捷：敵の攻撃を避ける（ダメージ 0）
-    const evade = statEvadeChance(sim.progress.statsNow());
+    const evade = statEvadeChance(sim.progress.statsNow()) + buffEvade(sim.progress.currentBuff());
     if (evade > 0 && this.rng() < evade) {
       markCombat(sim);
       this.hits.push({ attackerId: enemy.id, targetId: playerId, damage: 0, hp: sim.hp, evade: true });
@@ -363,7 +363,7 @@ export class PlayerCombat {
     const defense = enemy.stats.defense * (enemy.discordLeft > 0 ? 1 - enemy.discordDown : 1) * (1 - ignore);
     const target = defense !== enemy.stats.defense ? { ...enemy.stats, defense: Math.round(defense) } : enemy.stats;
     // ステータス：近接は筋力、弓は器用、魔法・演奏は知力（魔法剣の技は筋力と知力の大きい方）で強くなる
-    const stat = statPowerMult(sim.progress.job, sim.progress.statsNow(), opts.magicSword);
+    const stat = sim.progress.statPower(opts.magicSword);
     let damage = calcDamage(sim.stats.attack * power * bless * stat, element, target);
     // 水晶スライム：魔法は跳ね返す（敵にはダメージなし）。物理には弱い
     const reflect = enemy.def.reflect;

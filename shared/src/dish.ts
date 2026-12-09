@@ -1,7 +1,16 @@
 // 料理の種類と、料理のアイテム（E7）。料理は品質（★1〜5）ごとに別のアイテムとして持ち物に入る
 
-export type DishId = "meat_skewer" | "fish_soup" | "boar_stew" | "shell_porridge" | "wind_salad";
-export const DISH_IDS: readonly DishId[] = ["meat_skewer", "fish_soup", "boar_stew", "shell_porridge", "wind_salad"];
+export type DishId =
+  | "meat_skewer"
+  | "fish_soup"
+  | "boar_stew"
+  | "shell_porridge"
+  | "wind_salad"
+  | "frog_fritter"
+  | "apple_tart"
+  | "moss_soup"
+  | "trout_meuniere";
+export const DISH_IDS: readonly DishId[] = ["meat_skewer", "fish_soup", "boar_stew", "shell_porridge", "wind_salad", "frog_fritter", "apple_tart", "moss_soup", "trout_meuniere"];
 
 export const DISH_NAMES: Record<DishId, string> = {
   meat_skewer: "ワイルドミートのグリル",
@@ -9,6 +18,10 @@ export const DISH_NAMES: Record<DishId, string> = {
   boar_stew: "ボアミートのシチュー",
   shell_porridge: "シーフードリゾット",
   wind_salad: "翠風のハーブサラダ",
+  frog_fritter: "フロッグレッグのフリット",
+  apple_tart: "ルビーアップルのタルト",
+  moss_soup: "ヒカリゴケの薬膳スープ",
+  trout_meuniere: "レイクトラウトのムニエル",
 };
 
 /** 料理の品質の最大（装備と同じ★5） */

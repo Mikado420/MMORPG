@@ -44,7 +44,7 @@ export function useItemOn(sim: PlayerSim, item: unknown): boolean {
   if (!p) return false;
   const e = potionEffect(p.potion, p.quality);
   const maxMp = sim.progress.maxMp();
-  if (p.potion === "antidote" ? sim.poisonLeft <= 0 : e.hp > 0 ? sim.hp >= sim.stats.maxHp : sim.move.mp >= maxMp) return false;
+  if (e.cure ? sim.poisonLeft <= 0 : e.hp > 0 ? sim.hp >= sim.stats.maxHp : sim.move.mp >= maxMp) return false;
   if (!sim.progress.removeItem(item, 1)) return false;
   if (e.cure) curePoison(sim);
   if (e.hp > 0) sim.hp = Math.min(sim.stats.maxHp, sim.hp + e.hp);

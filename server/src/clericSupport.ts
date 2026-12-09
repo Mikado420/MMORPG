@@ -1,4 +1,4 @@
-import { MARCH_SEC, healAmount, inSupportRange, statPowerMult, type HitEvent } from "@mmorpg/shared";
+import { MARCH_SEC, healAmount, inSupportRange, type HitEvent } from "@mmorpg/shared";
 import type { PlayerSim } from "./playerSim.js";
 
 /** 演奏の補正（聖職者のスキルツリーのパッシブで変わる。何もなければ基本のまま） */
@@ -36,7 +36,7 @@ export function playSupport(
       continue;
     }
     const before = p.hp;
-    p.hp = Math.min(p.stats.maxHp, p.hp + Math.round(healAmount(p.stats.maxHp, caster.stats.attack) * mods.healMult * statPowerMult(caster.progress.job, caster.progress.statsNow())));
+    p.hp = Math.min(p.stats.maxHp, p.hp + Math.round(healAmount(p.stats.maxHp, caster.stats.attack) * mods.healMult * caster.progress.statPower()));
     if (p.hp > before) hits.push({ attackerId: casterId, targetId: id, damage: p.hp - before, hp: p.hp, heal: true });
     onHealed(p);
   }

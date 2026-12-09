@@ -16,7 +16,7 @@ const KEYWORDS: readonly [Kind, RegExp][] = [
 
 function kindOf(item: ItemId): Kind {
   if (parseDishItem(item) || parsePotionItem(item)) return parseDishItem(item) ? "dish" : "potion";
-  if (item === "potion" || item === "antidote" || item === "mp_potion" || item === "hi_potion") return "potion";
+  if (/^(potion|antidote|mp_potion|hi_potion|hi_mp_potion|panacea)$/.test(item)) return "potion";
   return KEYWORDS.find(([, re]) => re.test(item))?.[0] ?? "bag";
 }
 

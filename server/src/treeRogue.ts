@@ -42,6 +42,7 @@ import {
   WEAK_SHOT_RANGE,
   WILD_TRAP_BONUS,
   statCritChance,
+  buffCrit,
   angleDiff,
   isInAttackFan,
   sanitizeCharge,
@@ -143,7 +144,7 @@ export class RogueSkills {
     const dist = Math.hypot(enemy.x - sim.move.x, enemy.z - sim.move.z);
     let m = 1 + (p.passive("eagle") * dist) / EAGLE_DIST_UNIT;
     if (BEAST_KINDS.includes(enemy.kind)) m *= 1 + p.passive("beast");
-    let chance = statCritChance(p.statsNow());
+    let chance = statCritChance(p.statsNow()) + buffCrit(p.currentBuff());
     if (p.passive("backstab") > 0 && this.behind(sim, enemy)) chance += p.passive("backstab");
     chance += p.passive("focus") * Math.min(1, r.stillSec / FOCUS_FULL_SEC);
     if (opts.critOnWeak && weak) return { mult: m * WEAK_CRIT_MULT, crit: true };

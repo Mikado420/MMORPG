@@ -2,7 +2,7 @@ import "./cook.css";
 import { DISH_DEFS, DISH_NAMES, buffText, type BuffSave, type DishId } from "@mmorpg/shared";
 
 /** 料理の印（絵文字） */
-const DISH_ICON: Record<DishId, string> = { meat_skewer: "🍖", fish_soup: "🍲", boar_stew: "🥘", shell_porridge: "🍚", wind_salad: "🥗" };
+const DISH_ICON: Record<DishId, string> = { meat_skewer: "🍖", fish_soup: "🍲", boar_stew: "🥘", shell_porridge: "🍚", wind_salad: "🥗", frog_fritter: "🍤", apple_tart: "🥧", moss_soup: "🍵", trout_meuniere: "🐟" };
 
 /** 画面の上に出る、効いている料理と残り時間の印。残り時間は server から届いた値から client が数える */
 export class BuffBadge {

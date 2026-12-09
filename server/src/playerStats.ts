@@ -2,7 +2,11 @@ import {
   allocateStats,
   copyStats,
   emptyStats,
+  buffMaxMpMult,
+  buffMagicMult,
+  jobAttackKind,
   jobMaxMp,
+  statPowerMult,
   statPointsSpent,
   statResetCost,
   type StatOutcome,
@@ -27,7 +31,13 @@ export class StatProgress extends ProgressData {
 
   /** 今の職業の MP の最大値（知力で増える） */
   maxMp(): number {
-    return jobMaxMp(this.job, this.stats[this.job]);
+    return Math.round(jobMaxMp(this.job, this.stats[this.job]) * buffMaxMpMult(this.buff));
+  }
+
+  /** 攻撃・回復の威力にかける倍率（ステータス。魔法・回復の職業は、効いている料理の分も足される） */
+  statPower(magicSword = false): number {
+    const mult = statPowerMult(this.job, this.stats[this.job], magicSword);
+    return jobAttackKind(this.job) === "magic" ? mult * buffMagicMult(this.buff) : mult;
   }
 
   /** 今の職業のステータスにポイントを振る（add はステータスごとに足す数） */

@@ -37,6 +37,15 @@ export const BREW_DEFS: Record<PotionId, BrewDef> = {
     id: "hi_potion", materials: [{ item: "herb", count: 3 }, { item: "sanctuary_flower", count: 1 }],
     stages: 5, targets: [0.5, 0.2, 0.8, 0.35, 0.65], exp: 30, minLevel: 3, starter: true,
   },
+  // 第10段階 I3：どちらも森の村の薬草屋のレシピ書（recipeBooks.ts）で覚える
+  hi_mp_potion: {
+    id: "hi_mp_potion", materials: [{ item: "glow_moss", count: 2 }, { item: "crystal_shard", count: 1 }],
+    stages: 4, targets: [0.35, 0.8, 0.25, 0.6], exp: 24, minLevel: 3, starter: false,
+  },
+  panacea: {
+    id: "panacea", materials: [{ item: "fairy_dust", count: 1 }, { item: "herb", count: 2 }],
+    stages: 4, targets: [0.7, 0.3, 0.55, 0.85], exp: 22, minLevel: 2, starter: false,
+  },
 };
 
 /** そのレシピが使える（見える）か（鍛冶・料理と同じく、最初から使えるか、レシピ書を覚えたもの） */

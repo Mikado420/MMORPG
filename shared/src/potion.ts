@@ -1,14 +1,16 @@
 // 薬の種類と、薬のアイテム（E8）。薬は品質（★1〜5）ごとに別のアイテムとして持ち物に入る。
 // ★1は店で買える薬と同じアイテム（potion・antidote）なので、店の薬と調合した★1は重なって数える
 
-export type PotionId = "potion" | "antidote" | "mp_potion" | "hi_potion";
-export const POTION_IDS: readonly PotionId[] = ["potion", "antidote", "mp_potion", "hi_potion"];
+export type PotionId = "potion" | "antidote" | "mp_potion" | "hi_potion" | "hi_mp_potion" | "panacea";
+export const POTION_IDS: readonly PotionId[] = ["potion", "antidote", "mp_potion", "hi_potion", "hi_mp_potion", "panacea"];
 
 export const POTION_NAMES: Record<PotionId, string> = {
   potion: "ポーション",
   antidote: "アンチドート",
   mp_potion: "マナポーション",
   hi_potion: "ハイポーション",
+  hi_mp_potion: "ハイマナポーション",
+  panacea: "パナケア",
 };
 
 /** 薬の品質の最大（装備・料理と同じ★5） */
@@ -27,6 +29,10 @@ export const HI_POTION_HEAL_HP = 150;
 export const MP_POTION_HEAL_RATIO = 0.3;
 /** アンチドートは毒を治し、★が1つ上がるごとに HP も少し回復する */
 export const ANTIDOTE_HEAL_PER_STAR = 15;
+/** ハイマナポーション（★1）で回復する MP の割合 */
+export const HI_MP_POTION_HEAL_RATIO = 0.7;
+/** パナケアは状態異常をすべて治し、★が1つ上がるごとに HP も回復する */
+export const PANACEA_HEAL_PER_STAR = 25;
 /** ★が1つ上がるごとに増える割合（ポーション・ハイポーション・MP ポーションの回復量） */
 export const POTION_PER_STAR = 0.25;
 
@@ -72,6 +78,8 @@ export function potionEffect(potion: PotionId, quality: number): PotionEffect {
     case "potion": return { hp: Math.round(POTION_HEAL_HP * mult), mpRatio: 0, cure: false };
     case "hi_potion": return { hp: Math.round(HI_POTION_HEAL_HP * mult), mpRatio: 0, cure: false };
     case "mp_potion": return { hp: 0, mpRatio: Math.min(1, MP_POTION_HEAL_RATIO * mult), cure: false };
+    case "hi_mp_potion": return { hp: 0, mpRatio: Math.min(1, HI_MP_POTION_HEAL_RATIO * mult), cure: false };
+    case "panacea": return { hp: PANACEA_HEAL_PER_STAR * (q - 1), mpRatio: 0, cure: true };
     default: return { hp: ANTIDOTE_HEAL_PER_STAR * (q - 1), mpRatio: 0, cure: true };
   }
 }
@@ -80,7 +88,7 @@ export function potionEffect(potion: PotionId, quality: number): PotionEffect {
 export function potionText(potion: PotionId, quality: number): string {
   const e = potionEffect(potion, quality);
   const parts: string[] = [];
-  if (e.cure) parts.push("毒を治す");
+  if (e.cure) parts.push(potion === "panacea" ? "状態異常をすべて治す" : "毒を治す");
   if (e.hp > 0) parts.push(`HP +${e.hp}`);
   if (e.mpRatio > 0) parts.push(`MP +${Math.round(e.mpRatio * 100)}%`);
   return parts.join("・");
