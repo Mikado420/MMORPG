@@ -16,7 +16,7 @@ import {
 import { PlayerProgress } from "./playerProgress.js";
 import { WorldSim } from "./worldSim.js";
 
-// 霧の渓谷（D2）：魔晶スライムの魔法の跳ね返し、ハーピーの声（動きを遅くする）、岩トカゲの待ち伏せ
+// 霧の渓谷（D2・I0）：ミストドラゴンの尾の薙ぎ払い、魔晶スライムの魔法の跳ね返し、ミストフェアリーの冷たい霧（動きを遅くする）、岩トカゲの待ち伏せ
 
 const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url));
 const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHTMAP_SIZE);
@@ -92,7 +92,7 @@ describe("魔晶スライムの魔法の跳ね返し", () => {
   });
 });
 
-describe("ハーピーの声", () => {
+describe("ミストフェアリーの冷たい霧", () => {
   const camp: EnemyCamp = { kind: "harpy", level: 26, x: FIELD.x, z: FIELD.z + 6, count: 1, spread: 0 };
 
   it("構えのあと、まわりの人に小さなダメージと、動きが遅くなる状態を与える", () => {
@@ -156,5 +156,39 @@ describe("岩トカゲの待ち伏せ", () => {
     const e = enemy(sim, "rock_lizard-1");
     expect(e.hp).toBeLessThan(e.maxHp);
     expect(e.hide).toBe(0);
+  });
+});
+
+describe("ミストドラゴンの尾の薙ぎ払い", () => {
+  const camp: EnemyCamp = { kind: "mist_lord", level: 29, x: FIELD.x, z: FIELD.z + 5, count: 1, spread: 0 };
+  const tail = ENEMY_DEFS.mist_lord.tail!;
+
+  it("近くの人だけに当たり、体から遠ざかる向きへはじく。離れた人は当たらない", () => {
+    const sim = makeSim([camp]);
+    sim.addPlayer("a", FIELD);
+    sim.addPlayer("far", { x: FIELD.x, z: FIELD.z - 10 });
+    sim.setHp("far", 10000);
+    let seq = 0;
+    for (let i = 0; i < 100 && enemy(sim, "mist_lord-1").tail !== 1; i++) step(sim, ++seq);
+    const boss = enemy(sim, "mist_lord-1");
+    expect(boss.tail).toBe(1);
+    expect(boss.act).toBe("windup");
+    const before = Math.hypot(player(sim, "a").x - boss.x, player(sim, "a").z - boss.z);
+    const farHp = player(sim, "far").hp;
+    for (let i = 0; i < tail.windupSec / SIM_DT + 3 && player(sim, "a").hp === player(sim, "a").maxHp; i++) step(sim, ++seq);
+    expect(player(sim, "a").hp).toBeLessThan(player(sim, "a").maxHp);
+    const after = Math.hypot(player(sim, "a").x - boss.x, player(sim, "a").z - boss.z);
+    expect(after).toBeGreaterThan(before + tail.knockback * 0.2);
+    expect(player(sim, "far").hp).toBe(farHp);
+    expect(enemy(sim, "mist_lord-1").act).toBe("dash");
+  });
+
+  it("近くに誰もいなければ、尾は構えず、ふつうの急降下の構えになる", () => {
+    const sim = makeSim([{ ...camp, z: FIELD.z + 14 }]);
+    sim.addPlayer("a", FIELD);
+    let seq = 0;
+    for (let i = 0; i < 200 && enemy(sim, "mist_lord-1").act !== "windup"; i++) step(sim, ++seq);
+    expect(enemy(sim, "mist_lord-1").act).toBe("windup");
+    expect(enemy(sim, "mist_lord-1").tail).toBe(0);
   });
 });

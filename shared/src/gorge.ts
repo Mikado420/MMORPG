@@ -93,9 +93,9 @@ export function suspensionDeckHeight(data: Float32Array, x: number, z: number): 
   return suspensionHeightAt(y0, y1, t);
 }
 
-// ---- 霧の主の霧 ----
+// ---- ミストドラゴンの霧 ----
 
-/** 霧の主のまわりの霧の濃さ（0〜1）。dist は霧の主までの距離（m）、radius は mist.radius。半径の 0.6 倍の中は 1、1.4 倍の外は 0 */
+/** ミストドラゴンのまわりの霧の濃さ（0〜1）。dist はミストドラゴンまでの距離（m）、radius は mist.radius。半径の 0.6 倍の中は 1、1.4 倍の外は 0 */
 export function bossMistLevel(dist: number, radius: number): number {
   return 1 - smoothstep(radius * 0.6, radius * 1.4, dist);
 }

@@ -5,8 +5,8 @@ import { GORGE_ENEMY_LOOK as L } from "./gorge/gorgeConfig";
 import { cone, leg, sphere } from "./hillEnemyMeshes";
 import { bakeTemplate, paint } from "./modelKit";
 
-// 霧の渓谷の敵の見た目（霧の大鷲・岩トカゲ・ハーピー・魔晶スライム・霧の主）。どれも足元が y=0、前が +z。
-// 飛ぶ敵（大鷲・ハーピー・霧の主）の浮かぶ高さは、見た目の動き（gorgeEnemyAnim.ts）で足す
+// 霧の渓谷の敵の見た目（ミストフライ・岩トカゲ・ミストフェアリー・魔晶スライム・ミストドラゴン）。どれも足元が y=0、前が +z。
+// 飛ぶ敵（ミストフライ・ミストフェアリー・ミストドラゴン）の浮かぶ高さは、見た目の動き（gorgeEnemyAnim.ts）で足す
 
 /** 翼：横に広い平らな板（side は左右、span は広がり、spread は前後の幅） */
 function wing(scene: Scene, color: string, side: number, span: number, spread: number, y: number, z: number): Mesh {
@@ -16,7 +16,7 @@ function wing(scene: Scene, color: string, side: number, span: number, spread: n
   return m;
 }
 
-/** 大鷲の形（霧の主は同じ形を大きく作り、冠羽を付ける）。k は大きさの倍率 */
+/** ミストフライの形（ミストドラゴンは同じ形を大きく作り、冠羽を付ける）。k は大きさの倍率 */
 function eagle(scene: Scene, c: typeof L.eagle | typeof L.lord, k: number, crest: boolean): Mesh[] {
   const parts: Mesh[] = [
     sphere(scene, c.body, 0.7 * k, 0, 0.9 * k, 0, 0.8, 0.75, 1.5),
@@ -35,12 +35,12 @@ function eagle(scene: Scene, c: typeof L.eagle | typeof L.lord, k: number, crest
   return parts;
 }
 
-/** 霧の大鷲：灰褐色の羽に白い腹、黄色いくちばしと目。大きく翼を広げる */
+/** ミストフライ：灰褐色の羽に白い腹、黄色いくちばしと目。大きく翼を広げる */
 export function buildMistEagle(scene: Scene): Mesh {
   return bakeTemplate(scene, "mistEagleTemplate", eagle(scene, L.eagle, 1.15, false));
 }
 
-/** 霧の主：白い羽に金の冠羽、青く光る目の大鷲（大きい） */
+/** ミストドラゴン：白い羽に金の冠羽、青く光る目のミストフライ（大きい） */
 export function buildMistLord(scene: Scene): Mesh {
   return bakeTemplate(scene, "mistLordTemplate", eagle(scene, L.lord, 2.2, true), L.glow * 0.5);
 }
@@ -64,7 +64,7 @@ export function buildRockLizard(scene: Scene): Mesh {
   return bakeTemplate(scene, "rockLizardTemplate", parts);
 }
 
-/** ハーピー：人に似た体に、大きな紫の翼と、かぎ爪の足 */
+/** ミストフェアリー：人に似た体に、大きな紫の翼と、かぎ爪の足 */
 export function buildHarpy(scene: Scene): Mesh {
   const c = L.harpy;
   const parts = [

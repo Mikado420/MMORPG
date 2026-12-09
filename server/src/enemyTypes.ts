@@ -54,6 +54,8 @@ export interface EnemySim extends CombatTarget {
   skillTimer: number;
   /** 苔で回復するぶんのたまり（HP は整数なので、1以上たまったぶんだけ足す） */
   regenAcc: number;
+  /** 構えているのが尾の薙ぎ払いか（ミストドラゴン。false なら、ふつうの急降下の構え） */
+  tailing: boolean;
   /** 岩に化けて待ち伏せしているか（岩トカゲ。正体を現すまで動かない） */
   hidden: boolean;
   /** 激昂しているか */
@@ -116,6 +118,6 @@ export interface AiContext {
   summon: (enemy: EnemySim) => void;
   /** プレイヤーを (x, z) へ動かす（引き寄せ）。入れない場所なら動かさず false */
   movePlayer: (playerId: string, x: number, z: number) => boolean;
-  /** プレイヤーの動きを sec 秒のあいだ遅くする（ハーピーの声） */
+  /** プレイヤーの動きを sec 秒のあいだ遅くする（ミストフェアリーの冷たい霧） */
   slowPlayer: (playerId: string, sec: number) => void;
 }

@@ -69,7 +69,7 @@ export interface MoveState {
   dashTime: number;
   /** 攻撃の自動追従が入か（切のとき、向きの補正は前方だけ）。持ち物の「設定」で選ぶ */
   autoAim: boolean;
-  /** 動きが遅くなっている残り時間（秒。ハーピーの声）。0 なら遅くなっていない。遅いあいだ、歩く・ダッシュの速さは SLOW_SPEED_MULT 倍 */
+  /** 動きが遅くなっている残り時間（秒。ミストフェアリーの冷たい霧）。0 なら遅くなっていない。遅いあいだ、歩く・ダッシュの速さは SLOW_SPEED_MULT 倍 */
   slowLeft: number;
   /** 蔦に拘束されている残り時間（秒。森の守護獣）。0 なら動ける。拘束中は歩く・回避・攻撃・スキルができない。減らすのは server */
   holdLeft: number;
@@ -244,7 +244,7 @@ function stepWalk(state: MoveState, input: MoveInput, dt: number, walkable?: Wal
     state.dashTime = 0;
   }
   const dashing = isDashing(state);
-  // 声で動きが遅くなっているあいだは、歩きもダッシュも遅い（加速はふつうなので、今の速さが目標より速ければ速やかに落ちる）
+  // 冷たい霧で動きが遅くなっているあいだは、歩きもダッシュも遅い（加速はふつうなので、今の速さが目標より速ければ速やかに落ちる）
   // 聖職者の演奏中も、ゆっくり動ける
   const slow = (state.slowLeft > 0 ? SLOW_SPEED_MULT : 1) * (state.playLeft > 0 ? CLERIC_PLAY_SPEED_MULT : 1);
   const target = (dashing ? PLAYER_DASH_SPEED : PLAYER_WALK_SPEED * tilt) * slow;

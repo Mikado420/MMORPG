@@ -53,7 +53,7 @@ function look(c: LookConfig): Look {
   };
 }
 
-/** 区間の重み（x, z と、その場所の地面の高さ。boss は霧の主のそばの霧の濃さ 0〜1） */
+/** 区間の重み（x, z と、その場所の地面の高さ。boss はミストドラゴンのそばの霧の濃さ 0〜1） */
 type ZoneWeight = (x: number, z: number, height: number, boss: number) => number;
 
 /**
@@ -65,7 +65,7 @@ const ZONES: ReadonlyArray<{ weight: ZoneWeight; look: Look }> = [
   { weight: lakeWeight, look: look(LAKE_AMBIENCE) },
   { weight: forestWeight, look: look(FOREST_AMBIENCE) },
   { weight: forestDepth, look: look(DEEP_FOREST_AMBIENCE) },
-  // 霧の渓谷は霧が濃い場所。草原などの霧を弱めたぶん、ここだけ区間の設定で濃くする。霧の主のそばはさらに濃い
+  // 霧の渓谷は霧が濃い場所。草原などの霧を弱めたぶん、ここだけ区間の設定で濃くする。ミストドラゴンのそばはさらに濃い
   { weight: gorgeWeight, look: look(GORGE_AMBIENCE) },
   { weight: (_x, _z, _h, boss) => boss, look: look(BOSS_MIST_AMBIENCE) },
   // 守護獣の聖域：結界をくぐると、青緑の色合いのやわらかい光に変わる
@@ -80,7 +80,7 @@ export class Ambience {
   private weights: number[] = ZONES.map(() => -1);
   private meadow = look(SCENE);
   private cur: Look = look(SCENE);
-  /** 霧の主のそばの霧の濃さ（0〜1。毎フレーム、近くの霧の主までの距離から決めて入れる） */
+  /** ミストドラゴンのそばの霧の濃さ（0〜1。毎フレーム、近くのミストドラゴンまでの距離から決めて入れる） */
   bossMist = 0;
   /** 夜の度合い（0：昼 〜 1：夜。毎フレーム、時刻から決めて入れる） */
   night = 0;

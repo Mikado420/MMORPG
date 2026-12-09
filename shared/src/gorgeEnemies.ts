@@ -1,16 +1,22 @@
-// 霧の渓谷の敵（D2）：霧の大鷲・岩トカゲ・ハーピー・魔晶スライムと、フィールドボス「霧の主」。数値はまだ仮。あとで調整する。
+// 霧の渓谷の敵（D2）：ミストフライ・岩トカゲ・ミストフェアリー・魔晶スライムと、フィールドボス「ミストドラゴン」。数値はまだ仮。あとで調整する。
 // 動きを決めるのは server（enemyAi.ts・enemyGorgeAi.ts）。client は見た目にだけ使う
 
 import { colToWorld, rowToWorld } from "./terrain.js";
 import type { EnemyDef } from "./enemyDefs.js";
 import type { EnemyCamp } from "./enemySpawns.js";
 
+/** ミストドラゴンの尾の薙ぎ払い：体のふちから届く距離（m）・構える時間（秒）・後ろへはじく距離（m）・攻撃力の倍率 */
+export const DRAGON_TAIL_RANGE = 4;
+export const DRAGON_TAIL_WINDUP_SEC = 0.7;
+export const DRAGON_TAIL_KNOCKBACK = 6;
+export const DRAGON_TAIL_POWER = 0.9;
+
 export type GorgeEnemyKind = "mist_eagle" | "rock_lizard" | "harpy" | "crystal_slime" | "mist_lord";
 
 export const GORGE_ENEMY_DEFS: Record<GorgeEnemyKind, EnemyDef> = {
-  // 霧の大鷲：高く舞い、遠くから構えて、一直線に急降下する（遠距離の攻撃で落とすと楽）
+  // ミストフライ（灰色の大きなコウモリ）：霧の中で旋回し、急に向きを変えて遠くから飛びかかる（遠距離の攻撃で落とすと楽）
   mist_eagle: {
-    name: "霧の大鷲",
+    name: "ミストフライ",
     radius: 0.9,
     element: "wind",
     hp: 110,
@@ -69,9 +75,9 @@ export const GORGE_ENEMY_DEFS: Record<GorgeEnemyKind, EnemyDef> = {
     ],
     ambush: { revealRange: 4 },
   },
-  // ハーピー：群れで宙を舞い、甲高い声で近くの全員の動きを遅くする
+  // ミストフェアリー（霧でできた小さな妖精）：群れで宙を舞い、ときどき霧に溶けて見えにくくなる。冷たい霧を吹きかけて近くの全員の動きを遅くする
   harpy: {
-    name: "ハーピー",
+    name: "ミストフェアリー",
     radius: 0.7,
     element: "wind",
     hp: 85,
@@ -129,9 +135,9 @@ export const GORGE_ENEMY_DEFS: Record<GorgeEnemyKind, EnemyDef> = {
     drops: [{ item: "crystal_shard", chance: 0.7, min: 1, max: 2 }],
     reflect: { ratio: 0.5, physical: 1.5 },
   },
-  // 霧の主（フィールドボス）：渓谷の高台に住む大鷲。霧をまとって視界を悪くし、構えてから広く急降下する
+  // ミストドラゴン（フィールドボス）：渓谷の高台に止まる翼竜。霧のブレスを吐いてまわりに霧を広げ、構えてから広く急降下する。近くの人は尾で薙ぎ払って後ろへはじく
   mist_lord: {
-    name: "霧の主",
+    name: "ミストドラゴン",
     radius: 1.8,
     element: "wind",
     hp: 700,
@@ -164,6 +170,7 @@ export const GORGE_ENEMY_DEFS: Record<GorgeEnemyKind, EnemyDef> = {
     boss: true,
     flies: { hover: 4 },
     mist: { radius: 30 },
+    tail: { range: DRAGON_TAIL_RANGE, windupSec: DRAGON_TAIL_WINDUP_SEC, knockback: DRAGON_TAIL_KNOCKBACK, power: DRAGON_TAIL_POWER },
   },
 };
 
@@ -173,7 +180,7 @@ function g(kind: GorgeEnemyKind, level: number, col: number, row: number, count:
 }
 
 export const GORGE_CAMPS: readonly EnemyCamp[] = [
-  // 東の高台（霧の主のいる側）。森の村から橋を渡り、坂を登って入る
+  // 東の高台（ミストドラゴンのいる側）。森の村から橋を渡り、坂を登って入る
   g("rock_lizard", 23, 880, 330, 1),
   g("rock_lizard", 24, 920, 310, 1),
   g("rock_lizard", 25, 870, 290, 1),
@@ -186,7 +193,7 @@ export const GORGE_CAMPS: readonly EnemyCamp[] = [
   g("mist_eagle", 28, 915, 178, 1),
   g("harpy", 28, 925, 100, 3),
   g("rock_lizard", 29, 920, 92, 1),
-  // 霧の主（吊り橋の東の端の先の高台）
+  // ミストドラゴン（吊り橋の東の端の先の高台）
   g("mist_lord", 29, 902, 208, 1),
   // 西の崖の上（吊り橋の西の端のまわり）
   g("mist_eagle", 27, 800, 110, 1),

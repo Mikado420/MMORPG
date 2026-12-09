@@ -60,7 +60,7 @@ export class EnemyView {
   private guardianFx: GuardianFx;
   /** 樹人の叩きつけの予告と、毒キノコ人の胞子の雲 */
   private forestFx: ForestFx;
-  /** ハーピーの声の輪 */
+  /** ミストフェアリーの冷たい霧の輪 */
   private gorgeFx: GorgeFx;
   /** プレイヤーの今の足元の位置（のけぞる向きを決める）。main が設定する */
   attackerFoot: (id: string) => Vector3 | null = () => null;
@@ -191,7 +191,7 @@ export class EnemyView {
   }
 
   /**
-   * 霧の主のそばの霧の濃さ（0〜1）。(x, z) は自分の位置。生きている霧の主が近いほど濃い（画面の霧を濃くするのに使う）
+   * ミストドラゴンのそばの霧の濃さ（0〜1）。(x, z) は自分の位置。生きているミストドラゴンが近いほど濃い（画面の霧を濃くするのに使う）
    */
   mistLevel(x: number, z: number): number {
     let level = 0;

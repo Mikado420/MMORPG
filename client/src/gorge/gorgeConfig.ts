@@ -2,7 +2,7 @@
 
 /**
  * 霧の渓谷の空・霧・光。霧は濃い（遠くがかすむ）。草原などの霧を弱めた（D1）ぶん、ここだけ区間の設定で濃くする。
- * 霧の主のそばは、さらに濃い（BOSS_MIST_AMBIENCE）
+ * ミストドラゴンのそばは、さらに濃い（BOSS_MIST_AMBIENCE）
  */
 export const GORGE_AMBIENCE = {
   fogColor: "#DDE5EA",
@@ -106,5 +106,5 @@ export const GORGE_ENEMY_ANIM = {
   rockSquash: 0.7,
 } as const;
 
-/** ハーピーの声の輪の見た目 */
+/** ミストフェアリーの冷たい霧の輪の見た目 */
 export const SCREECH_FX = { color: "#C8A0F0", sec: 0.6, ringHeight: 0.4, thickness: 0.35 } as const;

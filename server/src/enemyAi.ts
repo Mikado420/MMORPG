@@ -16,7 +16,7 @@ import { finishHeal, restoreForm, retreat, startShot, stepShot, tickSkills, tryS
 import { stepPull } from "./enemyLakeAi.js";
 import { startBeam, stepBeam } from "./enemyRuinAi.js";
 import { startSlam, stepSlam } from "./enemyForestAi.js";
-import { disguise, lookForAmbush, reveal, startScreech } from "./enemyGorgeAi.js";
+import { disguise, lookForAmbush, reveal, startScreech, startTail } from "./enemyGorgeAi.js";
 import { stepFlee } from "./enemyNightAi.js";
 import { moveToward } from "./enemyMove.js";
 import type { AiContext, AiPlayer, EnemySim } from "./enemyTypes.js";
@@ -41,6 +41,7 @@ export function actOf(e: EnemySim): EnemyAct {
 /** 止まって、しばらくしたらうろつく */
 export function startIdle(e: EnemySim, rng: () => number): void {
   e.state = "idle";
+  e.tailing = false;
   e.targetId = null;
   e.timer = ENEMY_IDLE_MIN_SEC + rng() * (ENEMY_IDLE_MAX_SEC - ENEMY_IDLE_MIN_SEC);
 }
@@ -109,6 +110,10 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
     case "windup": {
       const t = targetOf(e, ctx);
       // 光線・叩きつけは、構えのはじめの向きのまま放つ（構えを見て、横や後ろへ回る・離れれば当たらない）
+      if (e.tailing) {
+        if (e.timer <= 0) startTail(e, ctx);
+        return;
+      }
       if (t && !e.healTargetId && !d.beam && !d.slam && !d.lockAim) e.facing = facingTo(e, t.x, t.z);
       if (e.timer <= 0 && e.healTargetId) finishHeal(e, ctx);
       else if (e.timer <= 0 && d.shot) startShot(e);
@@ -128,13 +133,14 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
     case "dash":
       if (d.shot) stepShot(e, dt, ctx);
       else if (d.beam) stepBeam(e, dt, ctx);
-      else if (d.slam || d.screech) stepSlam(e, dt);
+      else if (d.slam || d.screech || e.tailing) stepSlam(e, dt);
       else dash(e, dt, ctx);
       return;
     case "recover":
       if (e.pullId) stepPull(e, dt, ctx);
       if (e.timer <= 0) {
         e.state = "chase";
+        e.tailing = false;
         e.pullId = null;
       }
       return;
@@ -188,9 +194,17 @@ function chase(e: EnemySim, dt: number, ctx: AiContext): void {
   // 呪術師は傷ついた仲間の回復を先にする。弓兵・呪術師は近づかれたら下がる
   if (tryStartHeal(e, ctx) || retreat(e, t, dt, ctx)) return;
   const gap = Math.hypot(t.x - e.x, t.z - e.z) - e.radius - PLAYER_RADIUS;
+  // 尾のある敵は、近くに人がいると、急降下より先に尾で薙ぎ払う
+  if (d.tail && ctx.players.some((p) => p.hp > 0 && Math.hypot(p.x - e.x, p.z - e.z) - e.radius - PLAYER_RADIUS <= d.tail!.range)) {
+    e.state = "windup";
+    e.tailing = true;
+    e.timer = d.tail.windupSec;
+    return;
+  }
   // 囲む敵は、自分の持ち場の近くまで回り込んでから構える
   if (gap <= d.attackRange && (!d.surround || Math.abs(slotDiff(e, t)) <= ENEMY_SURROUND_ATTACK_RAD)) {
     e.state = "windup";
+    e.tailing = false;
     e.timer = d.windupSec;
     return;
   }
@@ -275,6 +289,7 @@ function startWander(e: EnemySim, ctx: AiContext): void {
 
 function startReturn(e: EnemySim): void {
   e.state = "return";
+  e.tailing = false;
   e.targetId = null;
   e.timer = ENEMY_RETURN_TIMEOUT_SEC;
 }

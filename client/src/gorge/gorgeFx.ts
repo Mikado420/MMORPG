@@ -7,16 +7,16 @@ import { fxMaterial } from "../forest/sporeCloudFx";
 import { hoverOf } from "../gorgeEnemyAnim";
 import { SCREECH_FX as F } from "./gorgeConfig";
 
-/** 声の輪1つ（ハーピー1体につき1つ）。声を出しているあいだ（dash）、足元から声の届く半径まで広がる */
+/** 霧の輪1つ（ミストフェアリー1体につき1つ）。霧を吹いているあいだ（dash）、足元から霧の届く半径まで広がる */
 interface Ring {
   mesh: Mesh;
-  /** 声を出し始めてからの時間（秒）。声を出していなければ -1 */
+  /** 霧を吹き始めてからの時間（秒）。吹いていなければ -1 */
   t: number;
 }
 
 /**
  * 霧の渓谷の敵の見た目の効果。server と同じ決まり（shared の数値）で出す：
- * - ハーピー：声を出す（構えが終わって dash に入る）と、体の高さから、声の届く半径（screech.range）まで輪が広がる
+ * - ミストフェアリー：冷たい霧を吹く（構えが終わって dash に入る）と、体の高さから、霧の届く半径（screech.range）まで輪が広がる
  */
 export class GorgeFx {
   private rings = new Map<string, Ring>();

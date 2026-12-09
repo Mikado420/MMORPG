@@ -60,6 +60,7 @@ function createEnemy(s: EnemySpawn, rng: () => number, summoned = false): EnemyS
     healTargetId: null,
     skillTimer: def.summon ? def.summon.everySec / 2 : 0,
     regenAcc: 0,
+    tailing: false,
     hidden: !!def.ambush,
     enraged: false,
     summoned,
@@ -400,6 +401,7 @@ export class Enemies {
       if (e.baseDef.enrage) snap.rage = e.enraged ? 1 : 0;
       if (e.baseDef.ambush) snap.hide = e.hidden ? 1 : 0;
       if (e.baseDef.cloak) snap.hide = e.cloaked ? 1 : 0;
+      if (e.baseDef.tail) snap.tail = e.tailing ? 1 : 0;
       return snap;
     });
   }

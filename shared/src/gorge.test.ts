@@ -88,7 +88,7 @@ describe("吊り橋", () => {
 describe("霧の渓谷の敵の置き場所", () => {
   const spawns = expandCamps(GORGE_CAMPS);
 
-  it("5種類すべていて、霧の主は1体。どれも渓谷の中の入れる場所で、うろつく範囲も入れる", () => {
+  it("5種類すべていて、ミストドラゴンは1体。どれも渓谷の中の入れる場所で、うろつく範囲も入れる", () => {
     for (const kind of ["mist_eagle", "rock_lizard", "harpy", "crystal_slime"] as const) {
       expect(spawns.filter((s) => s.kind === kind).length, kind).toBeGreaterThanOrEqual(3);
     }
@@ -106,7 +106,7 @@ describe("霧の渓谷の敵の置き場所", () => {
     }
   });
 
-  it("森の村から歩いて、霧の主のいる高台まで行ける（吊り橋を使っても使わなくても）", () => {
+  it("森の村から歩いて、ミストドラゴンのいる高台まで行ける（吊り橋を使っても使わなくても）", () => {
     const step = 6;
     const reach = (useBridge: boolean): Set<string> => {
       const ok = (x: number, z: number) => (useBridge ? isWalkable(heights, x, z) : isWalkable(heights, x, z) && !onSuspensionBridge(x, z));
@@ -131,7 +131,7 @@ describe("霧の渓谷の敵の置き場所", () => {
     expect(reach(true).has(bi)).toBe(true);
   });
 
-  it("吊り橋の東の端のすぐ先に霧の主がいる。吊り橋で渡った所に、霧の主の高台がある", () => {
+  it("吊り橋の東の端のすぐ先にミストドラゴンがいる。吊り橋で渡った所に、ミストドラゴンの高台がある", () => {
     const boss = spawns.find((s) => s.kind === "mist_lord")!;
     expect(Math.hypot(boss.x - SUSPENSION_ENDS.to.x, boss.z - SUSPENSION_ENDS.to.z)).toBeLessThan(ENEMY_DEFS.mist_lord.aggroRange * 2);
     expect(ENEMY_DEFS.mist_lord.boss).toBe(true);
@@ -139,7 +139,7 @@ describe("霧の渓谷の敵の置き場所", () => {
   });
 });
 
-describe("動きが遅くなる状態（ハーピーの声）", () => {
+describe("動きが遅くなる状態（ミストフェアリーの声）", () => {
   const walk = (slowSec: number, sec: number): number => {
     const m = createMoveState(0, 0);
     m.slowLeft = slowSec;

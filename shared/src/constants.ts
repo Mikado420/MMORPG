@@ -14,7 +14,7 @@ export const PLAYER_WALK_SPEED = 7.5;
 
 /** 自動ダッシュの速さ（m/秒） */
 export const PLAYER_DASH_SPEED = 10;
-/** 声（ハーピー）で動きが遅くなっているあいだの、歩く・ダッシュの速さの倍率 */
+/** 冷たい霧（ミストフェアリー）で動きが遅くなっているあいだの、歩く・ダッシュの速さの倍率 */
 export const SLOW_SPEED_MULT = 0.5;
 
 /** 同じ方向へ動き続けると、自動ダッシュが始まるまでの時間（秒） */

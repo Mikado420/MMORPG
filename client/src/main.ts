@@ -135,9 +135,9 @@ net.onState = (state, selfId) => {
     mode.onSelf?.({ job: self.job, level: self.level });
   }
   selfPoison = self?.poison ?? 0;
-  // ハーピーの声で動きが遅くなったら知らせる（遅くなっていなかったところから遅くなったとき）
+  // ミストフェアリーの冷たい霧で動きが遅くなったら知らせる（遅くなっていなかったところから遅くなったとき）
   const slow = self?.slowLeft ?? 0;
-  if (slow > 0 && selfSlow <= 0) notices.show("声で動きが遅くなった！");
+  if (slow > 0 && selfSlow <= 0) notices.show("冷たい霧で動きが遅くなった！");
   selfSlow = slow;
   hud.showPoison(selfPoison);
   hud.showMarch(self?.march ?? 0);

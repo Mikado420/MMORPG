@@ -152,7 +152,7 @@ export interface EnemyDef {
   slam?: { radius: number; reach: number };
   /** 毒の胞子（毒キノコ人）：倒れると、その場に半径 radius（m）の胞子の雲が sec（秒）残り、中にいる人が毒になる */
   spores?: { radius: number; sec: number };
-  /** 空を飛ぶ（霧の大鷲・ハーピー・霧の主）：見た目だけ。hover（m）の高さに浮かび、構え・突進のときに上下する */
+  /** 空を飛ぶ（ミストフライ・ミストフェアリー・ミストドラゴン）：見た目だけ。hover（m）の高さに浮かび、構え・突進のときに上下する */
   flies?: { hover: number };
   /**
    * 岩に化けて待ち伏せ（岩トカゲ）：動かず岩の姿でいて、プレイヤーが revealRange（m）に近づくか、攻撃を受けると正体を現して襲う。
@@ -160,17 +160,22 @@ export interface EnemyDef {
    */
   ambush?: { revealRange: number };
   /**
-   * 声で動きを遅くする（ハーピー）：体当たりのかわりに、構えの最後に、range（m）以内の全員に power 倍の小ダメージを与え、
-   * slowSec（秒）のあいだ歩く速さを SLOW_SPEED_MULT 倍にする（movement.ts）。声を出したあと dashSec（秒）は動かない
+   * 冷たい霧を吹きかけて動きを遅くする（ミストフェアリー）：体当たりのかわりに、構えの最後に、range（m）以内の全員に power 倍の小ダメージを与え、
+   * slowSec（秒）のあいだ歩く速さを SLOW_SPEED_MULT 倍にする（movement.ts）。吹きかけたあと dashSec（秒）は動かない
    */
   screech?: { range: number; slowSec: number };
   /**
-   * 魔法を跳ね返す（魔晶スライム）：魔法の攻撃（魔道士の魔力弾・火球）は、敵にダメージを与えず、
+   * 魔法を跳ね返す（水晶スライム）：魔法の攻撃（魔道士の魔力弾・火球）は、敵にダメージを与えず、
    * 撃った人に本来のダメージの ratio 倍が返る。物理の攻撃のダメージは physical 倍になる（物理に弱い）
    */
   reflect?: { ratio: number; physical: number };
-  /** 霧で視界を悪くする（霧の主）：生きているあいだ、半径 radius（m）以内にいる人の画面の霧が濃くなる（見た目だけ） */
+  /** 霧を広げて視界を悪くする（ミストドラゴン）：生きているあいだ、半径 radius（m）以内にいる人の画面の霧が濃くなる（見た目だけ） */
   mist?: { radius: number };
+  /**
+   * 尾の薙ぎ払い（ミストドラゴン）：体のふち（半径）から range（m）以内に人がいると、windupSec（秒）構えて、
+   * そのまわりの全員に power 倍のダメージを与え、体から遠ざかる向きへ knockback（m）はじく。そのあと dashSec（秒）は動かない
+   */
+  tail?: { range: number; windupSec: number; knockback: number; power: number };
   /** 構えのあいだ向きを変えない（森の守護獣の突進。構えを見て横へ避ければ当たらない） */
   lockAim?: boolean;
   /** 苔で少しずつ回復する（苔の番人）：生きているあいだ、1秒に最大 HP の ratioPerSec（割合）ずつ回復する */

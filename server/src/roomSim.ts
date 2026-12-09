@@ -183,7 +183,7 @@ export abstract class RoomSim extends RoomSimBase {
     return this.walkable;
   }
 
-  /** ハーピーの声で、動きが sec 秒のあいだ遅くなる（倒れている人は遅くしない。すでに遅いなら長いほうにそろえる） */
+  /** ミストフェアリーの冷たい霧で、動きが sec 秒のあいだ遅くなる（倒れている人は遅くしない。すでに遅いなら長いほうにそろえる） */
   private slowPlayer(id: string, sec: number): void {
     const sim = this.players.get(id);
     if (!sim || sim.hp <= 0) return;
