@@ -1,3 +1,4 @@
+import { audio } from "./audio/audio";
 import {
   EXT_SKILL_DEFS,
   SKILL_SLOT_COUNT,
@@ -150,5 +151,7 @@ export class SkillButtons {
     if (text === cell.text) return;
     cell.text = text;
     cell.time.textContent = text;
+    // 溜めの段階が上がるたびに、高くなる音
+    if (stage >= 0) audio.play("charge", { pitch: 1 + stage * 0.22 });
   }
 }

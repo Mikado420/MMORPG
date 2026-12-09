@@ -1,4 +1,5 @@
 import { audio } from "./audio/audio";
+import { SelfSounds } from "./audio/gameSounds";
 import { setupUiClick } from "./audio/uiClick";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -268,7 +269,7 @@ if (serverUrl) {
 }
 
 const sendInput = net.sendInput.bind(net);
-let wasDown = false;
+const selfSounds = new SelfSounds();
 
 engine.runRenderLoop(() => {
   // 一時停止などで大きく飛ばないよう、1フレームの経過時間に上限をつける
@@ -292,10 +293,7 @@ engine.runRenderLoop(() => {
   hud.show(net.status, Math.max(1, net.names.size));
   hud.showHp(player.hp, player.maxHp);
   hud.showDeath(player.respawnLeft);
-  audio.setListener(player.position.x, player.position.z);
-  const down = player.hp <= 0;
-  if (down !== wasDown) audio.play(down ? "down" : "revive");
-  wasDown = down;
+  selfSounds.update(player.position.x, player.position.z, player.hp <= 0);
   hud.showMp(player.mp, player.maxMp);
   hud.showLevel(JOB_DEFS[player.job].name, player.level, player.exp);
   equipment.setLevel(player.level);

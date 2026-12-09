@@ -4,6 +4,9 @@ import type { Scene } from "@babylonjs/core/scene";
 import { PLAYER_HEIGHT, PLAYER_WALK_SPEED, RAPID_INTERVAL, RAPID_SHOTS, REMOTE_INTERP_DELAY_MS, STATE_PATCH_INTERVAL_MS, type JobId, type SkillId, type WorldStateView, isDashing, isMeleeJob } from "@mmorpg/shared";
 import { SwingEffect } from "./attackFx";
 import { MeleeEffects } from "./meleeFx";
+import { audio } from "./audio/audio";
+import { ATTACK_SOUND } from "./audio/audioConfig";
+import { playRemoteSkill } from "./audio/gameSounds";
 import { SkillEffects } from "./skillFx";
 import { SpiritView } from "./spiritFx";
 import type { Ground } from "./ground";
@@ -130,6 +133,7 @@ export class RemotePlayers {
         remote.shownAttackCount = a.attackCount;
         mesh.rotation.y = a.facing;
         remote.avatar.anim.playAttack(a.job);
+        audio.play(ATTACK_SOUND[a.job], { at: { x: foot.x, z: foot.z }, others: true });
         if (isMeleeJob(a.job)) remote.meleeFx.attack(a.job, foot.x, foot.y, foot.z, a.facing);
         else if (a.job === "mage") this.magic.fire("bolt", foot.x, foot.z, a.facing);
         else if (a.job === "hunter") this.magic.fire("arrow", foot.x, foot.z, a.facing);
@@ -140,6 +144,7 @@ export class RemotePlayers {
         remote.shownSkillCount = a.skillCount;
         mesh.rotation.y = a.facing;
         remote.avatar.anim.playSkill(a.job, a.lastSkill);
+        playRemoteSkill(a.job, a.lastSkill, { x: foot.x, z: foot.z });
         if (isMeleeJob(a.job)) remote.meleeFx.skill(a.job, a.lastSkill, foot.x, foot.y, foot.z, a.facing);
         else if (a.job === "hunter") {
           if (a.lastSkill === 1) this.magic.fireVolley("rapid", foot.x, foot.z, a.facing, RAPID_SHOTS, RAPID_INTERVAL);

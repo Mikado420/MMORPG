@@ -1,4 +1,5 @@
 import { audio } from "./audio/audio";
+import { playEnemyVoice } from "./audio/gameSounds";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Scene } from "@babylonjs/core/scene";
@@ -105,6 +106,7 @@ export class EnemyView {
       } else {
         e.buf.push(frame);
       }
+      this.callVoice(e.snap, snap);
       e.snap = snap;
     }
     for (const [id, e] of this.enemies) {
@@ -125,6 +127,7 @@ export class EnemyView {
       pos.y += COMBAT_UI.damageNumberHeight;
       if (hit.heal) {
         this.overlay.addFloat(pos, `+${hit.damage}`, "heal");
+        audio.play("heal", { at: { x: pos.x, z: pos.z } });
         continue;
       }
       e.anim.shake = COMBAT_UI.hitShakeSec;
@@ -141,6 +144,15 @@ export class EnemyView {
       const text = hit.weak ? `弱点！${hit.damage}` : String(hit.damage);
       this.overlay.addFloat(pos, text, hit.crit ? "crit" : hit.attackerId === selfId ? "mine" : "other", heavy);
     }
+  }
+
+  /** 構え・突進・倒れたときの声（前の状態 a から新しい状態 b への変わり目で鳴らす） */
+  private callVoice(a: EnemySnapshot, b: EnemySnapshot): void {
+    const at = { x: b.x, z: b.z };
+    if (a.hp > 0 && b.hp <= 0) playEnemyVoice(b.kind, at, "down");
+    else if (b.hp > 0 && b.act === "windup" && a.act !== "windup") playEnemyVoice(b.kind, at, "windup");
+    else if (b.hp > 0 && b.act === "dash" && a.act !== "dash" && a.act !== "windup") playEnemyVoice(b.kind, at, "attack");
+    else if (b.hp > 0 && b.tail === 1 && a.tail !== 1) playEnemyVoice(b.kind, at, "windup");
   }
 
   /** 毎フレーム呼ぶ（now は performance.now()。cameraPos から遠い敵の HP のバーは出さない） */

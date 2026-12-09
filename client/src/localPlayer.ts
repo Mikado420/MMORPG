@@ -34,6 +34,7 @@ import {
 import { isAutoAim } from "./settings";
 import { audio } from "./audio/audio";
 import { ATTACK_SOUND } from "./audio/audioConfig";
+import { playSlotSkill } from "./audio/gameSounds";
 import { SwingEffect } from "./attackFx";
 import { MeleeEffects } from "./meleeFx";
 import { SkillEffects } from "./skillFx";
@@ -173,6 +174,7 @@ export class LocalPlayer {
       if (!dead && !held && impl && tryStartJobSkill(this.job, this.cur, impl, this.targets(), this.walkable)) {
         cmd.skill = skill;
         this.showSkill(impl, fromX, fromZ);
+        if (slot) playSlotSkill(this.job, slot);
         this.prev.facing = this.cur.facing;
       } else if (!dead && !held && slot?.ext && tryStartExtSkill(this.cur, slot.ext, this.treeCd[slot.ext] ?? 0, this.targets(), this.walkable)) {
         // 新しいスキル：待ち時間は client で数える（server も同じ長さで数える）
@@ -180,6 +182,7 @@ export class LocalPlayer {
         if (charge > 0) cmd.charge = charge;
         this.treeCd[slot.ext] = EXT_SKILL_DEFS[slot.ext].cooldown;
         this.showExtSkill(slot.ext);
+        playSlotSkill(this.job, slot);
         this.prev.facing = this.cur.facing;
       }
       // 攻撃できるときだけ攻撃を送る（待ち時間はサーバーと同じ計算なので、ふつうは食い違わない）

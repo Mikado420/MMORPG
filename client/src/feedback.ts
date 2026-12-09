@@ -38,6 +38,7 @@ export class Feedback {
       // 聖職者の癒しの調べで回復した（緑の数字。まわりの人にも見える）
       if (hit.heal) {
         this.overlay.addFloat(pos, `+${hit.damage}`, "heal");
+        audio.play("heal", hit.targetId === selfId ? {} : { at: { x: pos.x, z: pos.z }, others: true });
         continue;
       }
       // 敵の攻撃を避けた（判定は server）
