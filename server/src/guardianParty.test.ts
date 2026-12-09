@@ -25,7 +25,7 @@ const CLERIC_HEALER = [["attack", 2], ["skill1", 5], ["blessing_song", 3], ["pur
 function member(job: JobId, name: string, stats?: Partial<StatSave>): PlayerProgress {
   const gear = BALANCE_GEAR_TIERS[2]!;
   const save = buildSave(job, BALANCE_TEST_ENEMY.levels[2]!, name, job === "cleric" ? CLERIC_HEALER : undefined, stats);
-  save.equipment = { weapon: { id: WEAPON_LINES[job][gear.weaponStage]!, quality: gear.quality, plus: gear.plus }, armor: { id: "moss_hide_armor", quality: 1, plus: 0 } };
+  save.equipment = { weapon: { id: WEAPON_LINES[job][gear.weaponStage]!, quality: gear.quality, plus: 5 }, armor: { id: "moss_hide_armor", quality: 1, plus: 0 } };
   save.items = [{ item: "potion", count: 20 }];
   return new PlayerProgress(save);
 }

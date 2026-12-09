@@ -6,20 +6,24 @@ import type { JobId } from "./save.js";
 /** 測る相手：段階ごとの敵のレベル（Lv10・Lv20・Lv30・Lv35）。攻撃しない・無属性・HPを段階ごとに決めた値にして、与えるダメージだけを比べる */
 export const BALANCE_TEST_ENEMY: { kind: EnemyKind; levels: readonly number[]; hp: readonly number[] } = {
   kind: "slime",
-  levels: [10, 20, 30, 35],
-  hp: [1500, 4000, 7500, 10000],
+  levels: [10, 20, 30, 30, 35],
+  hp: [1500, 4000, 7500, 8500, 10000],
 };
 
 /**
  * 段階ごとの装備。キャラのレベルは敵と同じにし、武器は WEAPON_LINES の何番目か（1 銅 / 3 角飾り / 4 王胞子 / 6 守護神の角）と
  * 品質★・強化 + を、どの職業も同じ段階で着けたものとして比べる
  */
-export const BALANCE_GEAR_TIERS: readonly { weaponStage: number; quality: number; plus: number }[] = [
-  { weaponStage: 1, quality: 2, plus: 2 },
-  { weaponStage: 3, quality: 3, plus: 5 },
-  { weaponStage: 4, quality: 4, plus: 10 },
-  { weaponStage: 6, quality: 4, plus: 10 },
+export const BALANCE_GEAR_TIERS: readonly { weaponStage: number; quality: number }[] = [
+  { weaponStage: 1, quality: 2 },
+  { weaponStage: 3, quality: 3 },
+  { weaponStage: 4, quality: 4 },
+  { weaponStage: 5, quality: 4 },
+  { weaponStage: 6, quality: 4 },
 ];
+
+/** 測る強化の段階（+0 と +5） */
+export const BALANCE_PLUS_LEVELS: readonly number[] = [0, 5];
 
 /**
  * 職業ごとの代表的な振り方（設計資料の「型の例」から1つ）。skills は枠に入れる順（1〜4 キー）、
@@ -63,4 +67,4 @@ export const BALANCE_BUILDS: Record<JobId, { name: string; raise: readonly (read
 export const BALANCE_MAX_RATIO = 2;
 
 /** 極端な振り方（ポイントを全部1つに振る。職業に合わない振り方も含む）でも、おすすめ振りの何倍以内の時間で倒せるか */
-export const BALANCE_EXTREME_MAX_RATIO = 5.2; // 強化の伸びを 5% にしたため少し緩めた（I5 で見直す）
+export const BALANCE_EXTREME_MAX_RATIO = 5;

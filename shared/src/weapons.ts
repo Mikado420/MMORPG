@@ -47,7 +47,7 @@ const KIND_NAME: Record<WeaponKind, string> = { sword: "剣", greatsword: "大�
 const NEW_ATTACK: Record<JobId, readonly [number, number, number, number, number, number]> = {
   swordsman: [10, 15, 20, 25, 28, 30],
   mage: [10, 14, 16, 21, 23, 25],
-  gladiator: [12, 16, 20, 23, 27, 30],
+  gladiator: [12, 16, 18, 23, 27, 30],
   thief: [8, 12, 17, 21, 23, 25],
   hunter: [8, 12, 19, 25, 28, 30],
   cleric: [5, 8, 10, 13, 14, 15],
