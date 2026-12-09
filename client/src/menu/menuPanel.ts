@@ -4,6 +4,7 @@ import { isTyping } from "../input";
 export const MENU_TABS = [
   { id: "bag", label: "持ち物" },
   { id: "equip", label: "装備" },
+  { id: "stat", label: "ステータス" },
   { id: "skill", label: "スキル" },
   { id: "map", label: "地図" },
   { id: "log", label: "記録" },
@@ -86,7 +87,7 @@ export class MenuPanel {
     return this.current;
   }
 
-  /** 使えるスキルポイントがあるとき、ボタンに印を付ける */
+  /** 使えるスキル・ステータスのポイントがあるとき、ボタンに印を付ける */
   setBadge(on: boolean): void {
     this.btn.classList.toggle("has-points", on);
   }

@@ -1,0 +1,99 @@
+/* ステータスのタブ（羊皮紙のページ）。左に5つのステータス、右に最終的な強さ */
+.stat-page {
+  display: flex;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.sp-left {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sp-head {
+  flex: none;
+  font-size: var(--ui-fs-m);
+}
+
+.sp-head b {
+  color: #8a3a12;
+  font-size: var(--ui-fs-l);
+}
+
+.sp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-bottom: 1px solid rgba(125, 90, 22, 0.35);
+}
+
+.sp-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.sp-eff {
+  color: #6b5430;
+  font-size: 11px;
+}
+
+.sp-up {
+  color: #b8541a;
+  font-weight: bold;
+}
+
+#menu button.sp-step {
+  flex: none;
+  width: 40px;
+  min-height: 34px;
+  padding: 0;
+  font-size: var(--ui-fs-l);
+  font-weight: bold;
+}
+
+.sp-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+#menu .sp-btns button {
+  min-height: 34px;
+  padding: 4px 12px;
+}
+
+#menu button:disabled {
+  opacity: 0.45;
+}
+
+.sp-finals {
+  flex: 0 0 38%;
+  align-self: flex-start;
+  padding: 6px 8px;
+  border: 1px solid var(--ui-gold-3);
+  border-radius: var(--ui-radius);
+  background: rgba(255, 245, 210, 0.45);
+}
+
+.sp-title {
+  margin-bottom: 3px;
+  color: #8a3a12;
+  font-weight: bold;
+}
+
+.sp-final {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 1px 0;
+}

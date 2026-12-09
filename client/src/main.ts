@@ -1,6 +1,6 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { JOB_DEFS, PLAYER_HEIGHT, dungeonOfCaveId, parsePotionItem } from "@mmorpg/shared";
+import { JOB_DEFS, PLAYER_HEIGHT, dungeonOfCaveId, parsePotionItem, type EquipmentView } from "@mmorpg/shared";
 import { createCaveMode } from "./cave/caveMode";
 import { CombatOverlay } from "./combatOverlay";
 import { DropView } from "./dropView";
@@ -32,6 +32,7 @@ import { Notices } from "./notices";
 import { createEmptyScene } from "./scene";
 import { SkillButtons } from "./skillButtons";
 import { SkillTreePanel } from "./skillTreePanel";
+import { StatPanel } from "./statPanel";
 import { setupTouchControls } from "./touchControls";
 import { showTitleScreen } from "./titleScreen";
 import { createWorldMode } from "./worldMode";
@@ -75,6 +76,7 @@ hud.respawnPlace = mode.respawnPlace;
 const skillButtons = new SkillButtons(input);
 const menu = new MenuPanel();
 const skillTree = new SkillTreePanel(menu.page("skill"));
+const statPanel = new StatPanel(menu.page("stat"));
 const inventory = new InventoryPanel(menu.page("bag"));
 const equipment = new EquipmentList();
 const settings = new SettingsPage(menu.page("settings"));
@@ -87,10 +89,14 @@ const worldMap = new WorldMapPage(menu.page("map"), mapData);
 const minimap = mapData ? new Minimap(mapData, { enemies: () => enemies.targets(), players: () => remotes.positions() }) : null;
 if (minimap) minimap.onTap = () => menu.show("map");
 skillButtons.onEmptyTap = () => menu.show("skill");
-skillTree.onPoints = (left) => menu.setBadge(left > 0);
+let skillLeft = 0;
+let statLeft = 0;
+skillTree.onPoints = (left) => menu.setBadge((skillLeft = left) > 0 || statLeft > 0);
+statPanel.onPoints = (left) => menu.setBadge(skillLeft > 0 || (statLeft = left) > 0);
 menu.onTab = (id) => {
   if (id === "map") worldMap.refresh();
   if (id === "skill") skillTree.reset();
+  if (id === "stat") statPanel.reset();
 };
 const nameTags = new NameTags(overlay);
 const notices = new Notices();
@@ -163,16 +169,20 @@ inventory.onUse = (item) => {
   }
   net.useItem(item);
 };
+let lastView: EquipmentView | null = null;
 net.onEquipment = (view) => {
   buffBadge.set(view.buff);
   player.skills = view.skills;
   equipment.set(view);
+  lastView = view;
   mode.onEquipment(view);
 };
 equipment.onEquip = (i) => net.equip(i);
 skillTree.onUp = (id) => net.skillUp(id);
 skillTree.onSlot = (slot, id) => net.skillSlot(slot, id);
 net.onSkillResult = (r) => skillTree.showResult(r);
+statPanel.onAlloc = (add) => net.statAlloc(add);
+net.onStatResult = (r) => statPanel.showResult(r);
 equipment.onUnequip = (slot) => net.unequip(slot);
 net.onNames = () => {
   settings.setName(net.selfName, net.online);
@@ -215,6 +225,7 @@ net.onStatusChange = (status) => {
     lastGold = null;
     player.skills = null;
     equipment.set(null);
+    lastView = null;
     remotes.clear();
     magic.clear();
     enemies.clear();
@@ -264,6 +275,7 @@ engine.runRenderLoop(() => {
   equipment.setLevel(player.level);
   skillButtons.update(player.job, player.activeSkills(), player.slashCooldownLeft, player.thrustCooldownLeft, player.mp, (id) => player.treeCooldownLeft(id));
   skillTree.set(player.job, player.level, player.skills);
+  statPanel.set(player.job, player.level, lastView?.job === player.job ? lastView : null);
   scene.render();
   // 描いたあとのカメラで、HP のバーとダメージの数字の位置を合わせる
   overlay.begin();
