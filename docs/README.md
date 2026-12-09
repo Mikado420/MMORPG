@@ -4,7 +4,8 @@
 
 ## まず見るもの
 
-- iota-plan.md：第10段階の進め方（今の作業はこれに従う）
+- kappa-plan.md：第11段階の進め方（今の作業はこれに従う）
+- iota-plan.md：第10段階の進め方（完了）
 - theta-plan.md：第9段階の進め方（完了）
 - eta-plan.md：第8段階の進め方（完了）
 - zeta-plan.md：第7段階の進め方（完了）
