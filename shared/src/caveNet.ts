@@ -16,7 +16,7 @@ export interface EnterCaveMessage {
   dungeon?: DungeonId;
 }
 
-/** 洞窟の出口（族長を倒したあとは、最奥の帰り道の光でも）で、外に出たいと伝える */
+/** 洞窟の出口（ゴブリンロードを倒したあとは、最奥の帰り道の光でも）で、外に出たいと伝える */
 export interface LeaveCaveMessage {
   type: "leaveCave";
 }
@@ -28,7 +28,7 @@ export interface StruggleMessage {
 
 // ---- server → client ----
 
-/** 森の守護獣の戦いの様子（D4 だけ。変わったときに届く） */
+/** 大樹の守護神の戦いの様子（D4 だけ。変わったときに届く） */
 export interface GuardianStatus {
   /** 今の段階（1〜3。HP 100〜70%・70〜40%・40〜0%） */
   phase: 1 | 2 | 3;
@@ -51,20 +51,20 @@ export type CaveEnterMessage = { type: "caveEnter" } & ({ ok: true; cave: string
 /** 洞窟の今の様子（洞窟の中の人にだけ届く。入ったときと、変わったときに届く） */
 export interface CaveStatusMessage {
   type: "cave";
-  /** 族長を倒したか（宝箱と、最奥の帰り道の光が出る） */
+  /** ゴブリンロードを倒したか（宝箱と、最奥の帰り道の光が出る） */
   cleared: boolean;
   /** 自分が宝箱を開けたか */
   opened: boolean;
   /** D2 だけ：仕掛け扉ごとの、開いているか（同じ番号のスイッチが踏まれたら開く） */
   doors?: boolean[];
   /**
-   * D2・D3 だけ：起動している床の仕掛け（D3 は茸の王の胞子撒き）の位置（x, z, x, z, …）。
-   * 消えたら、その場所で仕掛けが作動した（D3 は、そこに毒の胞子の雲が残る）
+   * D2・D3 だけ：起動している床の仕掛け（D3 はマッシドキングの胞子撒き）の位置（x, z, x, z, …）。
+   * 消えたら、その場所で仕掛けが作動した（D3 は、そこにポイズンスポアの雲が残る）
    */
   traps?: number[];
   /** 中ボスを倒したあとだけ：自分が中ボスを倒したダンジョン（これまでの記録。聖域の結界に使う） */
   bosses?: DungeonId[];
-  /** D4 だけ：森の守護獣の戦いの様子 */
+  /** D4 だけ：大樹の守護神の戦いの様子 */
   guardian?: GuardianStatus;
 }
 

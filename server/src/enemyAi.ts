@@ -83,7 +83,7 @@ export function stepEnemy(e: EnemySim, dt: number, ctx: AiContext): void {
     dt *= e.slowMult;
   }
   e.timer -= dt;
-  // 苔の番人：苔で少しずつ回復する
+  // 森の番人：苔で少しずつ回復する
   if (d.regen && e.hp < e.stats.maxHp) {
     e.regenAcc += e.stats.maxHp * d.regen.ratioPerSec * dt;
     const n = Math.floor(e.regenAcc);

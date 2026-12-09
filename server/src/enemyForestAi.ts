@@ -1,5 +1,5 @@
-// 古樹の森の敵の特別な動き（C7）：樹人の範囲の叩きつけ。server だけで使う。
-// 毒キノコ人の胞子の雲は sporeClouds.ts、ふつうの動きは enemyAi.ts
+// 古樹の森の敵の特別な動き（C7）：トレントの範囲の叩きつけ。server だけで使う。
+// マッシドの胞子の雲は sporeClouds.ts、ふつうの動きは enemyAi.ts
 
 import { PLAYER_RADIUS, slamCenter } from "@mmorpg/shared";
 import type { AiContext, EnemySim } from "./enemyTypes.js";

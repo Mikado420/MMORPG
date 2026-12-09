@@ -86,13 +86,13 @@ export const RUIN_BOSS_EXIT = { x: 8, z: 139 } as const;
  * 遺跡の敵（広間ごと。group が同じ敵は、1体が気づくと広間の全員が来る）。レベルは奥ほど高い
  */
 export const RUIN_CAMPS: readonly EnemyCamp[] = [
-  // 入口の間：水の精
+  // 入口の間：水の精霊
   { kind: "water_spirit", level: 16, x: 0, z: 35, count: 2, spread: 3, facing: Math.PI, group: 1 },
-  // 石兵の間：石兵と水の精。東の小部屋のスイッチの前にも石兵
+  // 石兵の間：石兵と水の精霊。東の小部屋のスイッチの前にも石兵
   { kind: "ruin_golem", level: 17, x: 26, z: 58, count: 1, spread: 0, facing: Math.PI, group: 2 },
   { kind: "water_spirit", level: 17, x: 31, z: 64, count: 2, spread: 3, facing: Math.PI, group: 2 },
   { kind: "ruin_golem", level: 18, x: 50, z: 50, count: 1, spread: 0, facing: -Math.PI / 2, group: 3 },
-  // 奥の間：石兵2体と水の精
+  // 奥の間：石兵2体と水の精霊
   { kind: "ruin_golem", level: 19, x: 28, z: 95, count: 2, spread: 3, facing: Math.PI, group: 4 },
   { kind: "water_spirit", level: 19, x: 32, z: 100, count: 1, spread: 0, facing: Math.PI, group: 4 },
   // 番人の間：遺跡の番人

@@ -87,7 +87,7 @@ describe("宝箱・採取・店（通信）", () => {
     await again.close();
   });
 
-  it("店：遠いと売り買いできず、近くで素材を売って回復薬を買い、回復薬を使える。保存される", async () => {
+  it("店：遠いと売り買いできず、近くで素材を売ってポーションを買い、ポーションを使える。保存される", async () => {
     const a = await TestClient.connect();
     await waitFor(() => a.inventory !== null);
     a.give("herb", 4);

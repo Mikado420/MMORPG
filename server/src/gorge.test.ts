@@ -16,7 +16,7 @@ import {
 import { PlayerProgress } from "./playerProgress.js";
 import { WorldSim } from "./worldSim.js";
 
-// 霧の渓谷（D2・I0）：ミストドラゴンの尾の薙ぎ払い、魔晶スライムの魔法の跳ね返し、ミストフェアリーの冷たい霧（動きを遅くする）、岩トカゲの待ち伏せ
+// 霧の渓谷（D2・I0）：ミストドラゴンの尾の薙ぎ払い、水晶スライムの魔法の跳ね返し、ミストフェアリーの冷たい霧（動きを遅くする）、岩トカゲの待ち伏せ
 
 const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url));
 const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHTMAP_SIZE);
@@ -46,7 +46,7 @@ function step(sim: WorldSim, seq: number, attack = false, mx = 0, mz = 0.01): vo
   sim.tick(TICK_MS);
 }
 
-describe("魔晶スライムの魔法の跳ね返し", () => {
+describe("水晶スライムの魔法の跳ね返し", () => {
   const camp: EnemyCamp = { kind: "crystal_slime", level: 26, x: FIELD.x, z: FIELD.z + 12, count: 1, spread: 0 };
 
   it("魔道士の魔力弾は、スライムにダメージを与えず、撃った人が跳ね返しのダメージを受ける", () => {

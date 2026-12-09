@@ -5,9 +5,9 @@ import { cone, leg, sphere } from "./hillEnemyMeshes";
 import { LAKE_ENEMY_LOOK } from "./lake/lakeConfig";
 import { bakeTemplate, paint } from "./modelKit";
 
-// 鏡の湖の敵の見た目（湖ガエル・湖の大ナマズ・水の精）。どれも足元が y=0、前が +z
+// 鏡の湖の敵の見た目（レイクトード・アギト・水の精霊）。どれも足元が y=0、前が +z
 
-/** 湖ガエル：平たく大きな体、頭の上の大きな目、折りたたんだ後ろ足と、白い腹 */
+/** レイクトード：平たく大きな体、頭の上の大きな目、折りたたんだ後ろ足と、白い腹 */
 export function buildLakeFrog(scene: Scene): Mesh {
   const c = LAKE_ENEMY_LOOK.frog;
   const parts = [
@@ -29,7 +29,7 @@ export function buildLakeFrog(scene: Scene): Mesh {
   return bakeTemplate(scene, "lakeFrogTemplate", parts);
 }
 
-/** 湖の大ナマズ：太く長い体、平たい頭、長いひげ、背びれと尾びれ */
+/** アギト：太く長い体、平たい頭、長いひげ、背びれと尾びれ */
 export function buildGiantCatfish(scene: Scene): Mesh {
   const c = LAKE_ENEMY_LOOK.catfish;
   const parts = [
@@ -51,7 +51,7 @@ export function buildGiantCatfish(scene: Scene): Mesh {
   return bakeTemplate(scene, "giantCatfishTemplate", parts);
 }
 
-/** 水の精：しずくの形の青い体が宙に浮かび、胸に光る玉と、まわりに水の輪をまとう（自分で光る） */
+/** 水の精霊：しずくの形の青い体が宙に浮かび、胸に光る玉と、まわりに水の輪をまとう（自分で光る） */
 export function buildWaterSpirit(scene: Scene): Mesh {
   const c = LAKE_ENEMY_LOOK.spirit;
   const ring = paint(CreateTorus("spiritRing", { diameter: 1.15, thickness: 0.05, tessellation: 18 }, scene), c.ring);

@@ -23,7 +23,7 @@ function cabin(p: Parts, b: ForestBuildingDef, v: number): void {
   for (let k = 0; k < 3; k++) p.cyl(C.logEnd, 0.35, 0.35, 1.6, b.w / 2 + 0.6, 0.25 + k * 0.32, -0.8 + (k % 2) * 0.35, 6).rotation.x = Math.PI / 2;
 }
 
-/** 薬草の店：家に、葉の看板・吊るした薬草の束・鉢植えの並んだ台を足す */
+/** ハーブの店：家に、葉の看板・吊るしたハーブの束・鉢植えの並んだ台を足す */
 function herbShop(p: Parts, b: ForestBuildingDef): void {
   cabin(p, b, 0);
   p.box(C.log[0], 0.15, 0.15, 1.6, b.w * 0.45, 3.9, b.d / 2 + 0.8);
@@ -85,7 +85,7 @@ function lanterns(scene: Scene, terrain: Terrain): void {
 }
 
 /**
- * 森の村：丸太の家・薬草の店・調合室と、広場の灯りを置く（見た目だけ）。quality で家を減らす。
+ * 森の村：丸太の家・ハーブの店・調合室と、広場の灯りを置く（見た目だけ）。quality で家を減らす。
  * 名前を出す場所（村・薬草屋・調合室・石碑）を返す
  */
 export function createForestVillage(scene: Scene, terrain: Terrain, quality: number): TownLabel[] {

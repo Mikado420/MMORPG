@@ -6,7 +6,7 @@ import type { RingTouchResult } from "./plainsSites.js";
 export type ShardFailReason = "dead" | "far" | "unknown" | "taken" | "none" | "bag";
 import type { ShopId, ShopOutcome } from "./shop.js";
 
-// 採取・採掘・釣り・宝箱・祈り・店・回復薬のメッセージ（net.ts の ClientMessage・ServerMessage に含まれる）
+// 採取・採掘・釣り・宝箱・祈り・店・ポーションのメッセージ（net.ts の ClientMessage・ServerMessage に含まれる）
 
 // ---- client → server ----
 

@@ -80,7 +80,7 @@ describe("洞窟の地図", () => {
     expect(seen.has(key(CAVE_CHEST_X, CAVE_CHEST_Z))).toBe(true);
   });
 
-  it("弓兵・呪術師・族長がいて、族長は最奥に1体だけ", () => {
+  it("弓兵・呪術師・ゴブリンロードがいて、ゴブリンロードは最奥に1体だけ", () => {
     const spawns = expandCamps(CAVE_CAMPS);
     expect(new Set(spawns.map((s) => s.id)).size).toBe(spawns.length);
     for (const kind of ["goblin", "goblin_archer", "goblin_shaman"] as const) {

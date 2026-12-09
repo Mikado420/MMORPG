@@ -1,5 +1,5 @@
 // 洞窟の敵の特別な動き（B7）：飛び道具（弓兵の矢・呪術師の闇の弾）、近づかれたら下がる、
-// 仲間の回復（呪術師）、手下を呼ぶ・激昂（族長）。server だけで使う。ふつうの動きは enemyAi.ts
+// 仲間の回復（呪術師）、手下を呼ぶ・激昂（ゴブリンロード）。server だけで使う。ふつうの動きは enemyAi.ts
 
 import { PLAYER_RADIUS, type EnemyDef, type WalkableFn } from "@mmorpg/shared";
 import { startPull } from "./enemyLakeAi.js";

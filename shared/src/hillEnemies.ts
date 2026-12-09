@@ -1,4 +1,4 @@
-// 風車の丘の敵（B6）：野犬・大猪・ゴブリンと、フィールドボス「猪王」。数値はまだ仮。あとで調整する。
+// 風車の丘の敵（B6）：ハウンド・ワイルドボア・ゴブリンと、フィールドボス「キングボア」。数値はまだ仮。あとで調整する。
 // 動きを決めるのは server（server/src/enemyAi.ts）。client は見た目にだけ使う
 
 import type { EnemyDef } from "./enemyDefs.js";
@@ -6,9 +6,9 @@ import type { EnemyDef } from "./enemyDefs.js";
 export type HillEnemyKind = "wild_dog" | "boar" | "goblin" | "boar_king";
 
 export const HILL_ENEMY_DEFS: Record<HillEnemyKind, EnemyDef> = {
-  // 野犬：群れで、相手のまわりに回り込んでから噛みつく
+  // ハウンド：群れで、相手のまわりに回り込んでから噛みつく
   wild_dog: {
-    name: "野犬",
+    name: "ハウンド",
     radius: 0.5,
     element: "wind",
     hp: 60,
@@ -38,9 +38,9 @@ export const HILL_ENEMY_DEFS: Record<HillEnemyKind, EnemyDef> = {
     ],
     surround: 0.06,
   },
-  // 大猪：硬い。長く構えてから、まっすぐ遠くまで突進する（横へよければ当たらない）
+  // ワイルドボア：硬い。長く構えてから、まっすぐ遠くまで突進する（横へよければ当たらない）
   boar: {
-    name: "大猪",
+    name: "ワイルドボア",
     radius: 0.95,
     element: "earth",
     hp: 90,
@@ -97,10 +97,10 @@ export const HILL_ENEMY_DEFS: Record<HillEnemyKind, EnemyDef> = {
     expPerLevel: 3,
     drops: [{ item: "crude_iron", chance: 0.65, min: 1, max: 2 }],
   },
-  // 猪王（フィールドボス）：丘を広くうろつく。大きく構えてから、通り道の全員をはね飛ばす広い突進。
+  // キングボア（フィールドボス）：丘を広くうろつく。大きく構えてから、通り道の全員をはね飛ばす広い突進。
   // 一定時間ごとに出現する：倒されると respawnSec（秒）たって、同じ場所にまた現れる
   boar_king: {
-    name: "猪王",
+    name: "キングボア",
     radius: 1.8,
     element: "earth",
     hp: 400,

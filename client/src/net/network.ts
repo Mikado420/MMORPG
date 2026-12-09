@@ -296,7 +296,7 @@ export class Network {
     if (this.online) this.send({ type: "poiFinish" });
   }
 
-  /** 店で買う・売る・持ち物を使う（回復薬）。やってよいかは server が決める */
+  /** 店で買う・売る・持ち物を使う（ポーション）。やってよいかは server が決める */
   shopBuy(item: ItemId, count: number): void {
     if (this.online) this.send({ type: "shopBuy", item, count });
   }

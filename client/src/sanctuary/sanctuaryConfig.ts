@@ -1,4 +1,4 @@
-// 守護獣の聖域（D3）の見た目の設定。動きの数値は shared/src/sanctuary.ts・sanctuaryEnemies.ts
+// 守護神の聖域（D3）の見た目の設定。動きの数値は shared/src/sanctuary.ts・sanctuaryEnemies.ts
 
 /**
  * 空・霧・光（hills/ambience.ts で混ぜる）。時が止まったような、青緑のやわらかい光。
@@ -62,7 +62,7 @@ export const BARRIER_LOOK = {
   postColor: "#E4FDFF",
 } as const;
 
-/** 苔の番人の見た目 */
+/** 森の番人の見た目 */
 export const MOSS_GUARDIAN_LOOK = {
   stone: "#6D7A74",
   stoneDark: "#4F5C58",
@@ -72,5 +72,5 @@ export const MOSS_GUARDIAN_LOOK = {
   glow: 0.12,
 } as const;
 
-/** 祭壇の見た目（D4 で守護獣の入口になる） */
+/** 祭壇の見た目（D4 で守護神の入口になる） */
 export const ALTAR_LOOK = { stone: "#8C9A96", stoneDark: "#667874", moss: "#5CC8A8", glow: "#9FFFE6" } as const;

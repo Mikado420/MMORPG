@@ -32,28 +32,28 @@ export interface DishDef {
 
 export const DISH_DEFS: Record<DishId, DishDef> = {
   meat_skewer: {
-    id: "meat_skewer", name: "獣肉の串焼き", kind: "attack", base: 0.1, perStar: 0.03, label: "攻撃力",
+    id: "meat_skewer", name: "ワイルドミートのグリル", kind: "attack", base: 0.1, perStar: 0.03, label: "攻撃力",
     materials: [{ item: "beast_meat", count: 2 }, { item: "rock_salt", count: 1 }],
     cues: 3, exp: 10, minLevel: 1, starter: true,
   },
   fish_soup: {
-    id: "fish_soup", name: "魚のスープ", kind: "defense", base: 0.1, perStar: 0.03, label: "防御力",
+    id: "fish_soup", name: "シルバーミノーのスープ", kind: "defense", base: 0.1, perStar: 0.03, label: "防御力",
     materials: [{ item: "fish_small", count: 2 }, { item: "herb", count: 1 }, { item: "rock_salt", count: 1 }],
     cues: 3, exp: 12, minLevel: 1, starter: true,
   },
   boar_stew: {
-    id: "boar_stew", name: "猪肉の煮込み", kind: "maxHp", base: 0.12, perStar: 0.03, label: "最大HP",
+    id: "boar_stew", name: "ボアミートのシチュー", kind: "maxHp", base: 0.12, perStar: 0.03, label: "最大HP",
     materials: [{ item: "boar_meat", count: 2 }, { item: "orchard_fruit", count: 1 }, { item: "herb", count: 1 }],
     cues: 4, exp: 20, minLevel: 2, starter: true,
   },
   shell_porridge: {
-    id: "shell_porridge", name: "貝と魚の雑炊", kind: "regen", base: 1, perStar: 0.5, label: "戦っていないときの回復の速さ",
+    id: "shell_porridge", name: "シーフードリゾット", kind: "regen", base: 1, perStar: 0.5, label: "戦っていないときの回復の速さ",
     materials: [{ item: "fish_big", count: 1 }, { item: "tide_shell", count: 2 }, { item: "rock_salt", count: 1 }],
     cues: 5, exp: 30, minLevel: 3, starter: true,
   },
   // 風の欠片20個のごほうび（冒険者ギルドの受付からレシピ書をもらうと使える。H7）
   wind_salad: {
-    id: "wind_salad", name: "風草のサラダ", kind: "attack", base: 0.14, perStar: 0.035, label: "攻撃力",
+    id: "wind_salad", name: "翠風のハーブサラダ", kind: "attack", base: 0.14, perStar: 0.035, label: "攻撃力",
     materials: [{ item: "herb", count: 2 }, { item: "orchard_fruit", count: 2 }, { item: "rock_salt", count: 1 }],
     cues: 4, exp: 24, minLevel: 2, starter: false,
   },

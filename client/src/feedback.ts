@@ -46,7 +46,7 @@ export class Feedback {
       }
       // 毒で減ったぶんは紫の数字
       this.overlay.addFloat(pos, String(hit.damage), hit.poison ? "poison" : hit.targetId === selfId ? "taken" : "other");
-      // 魔晶スライムに魔法を跳ね返された
+      // 水晶スライムに魔法を跳ね返された
       if (hit.reflect && hit.targetId === selfId) this.notices.show("魔法を跳ね返された！ 物理で攻めよう");
     }
 

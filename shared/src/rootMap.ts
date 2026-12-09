@@ -22,21 +22,21 @@ export const ROOT_RETURN_Z = ANCIENT_TREE_Z - 23;
 
 /**
  * 広間：入口の間 → 分かれ道 → 西と東に分かれ、中ほどの分かれ道で合う → 西奥・東奥に分かれ、
- * 迷いの小部屋で合う → 茸の王の間（最奥）。ところどころに行き止まりがある
+ * 迷いの小部屋で合う → マッシドキングの間（最奥）。ところどころに行き止まりがある
  */
 export const ROOT_HALLS: readonly CaveHall[] = [
   { x: 0, z: 0, r: 8 }, // 0 入口の間
   { x: 0, z: 26, r: 5 }, // 1 最初の分かれ道
   { x: -22, z: 32, r: 5 }, // 2 西の小部屋
   { x: 20, z: 40, r: 7 }, // 3 東の茸の間
-  { x: -20, z: 54, r: 6.5 }, // 4 西の樹人の間
+  { x: -20, z: 54, r: 6.5 }, // 4 西のトレントの間
   { x: 30, z: 68, r: 4.5 }, // 5 東の行き止まり
   { x: 0, z: 70, r: 5.5 }, // 6 中ほどの分かれ道
   { x: -26, z: 88, r: 7.5 }, // 7 西奥の間
   { x: -48, z: 98, r: 4.5 }, // 8 西の行き止まり
   { x: 16, z: 96, r: 8 }, // 9 東奥の間
   { x: -6, z: 114, r: 5 }, // 10 迷いの小部屋
-  { x: 0, z: 140, r: 15 }, // 11 茸の王の間
+  { x: 0, z: 140, r: 15 }, // 11 マッシドキングの間
 ];
 
 /** 広間 a と b を結ぶ通路（両端は、それぞれの広間の壁から少し内側） */
@@ -54,8 +54,8 @@ export const ROOT_CORRIDORS: readonly CaveCorridor[] = [
   link(0, 1, 2.2), // 入口の間 → 分かれ道
   link(1, 2, 1.9), // 分かれ道 → 西の小部屋
   link(1, 3, 1.9), // 分かれ道 → 東の茸の間
-  link(2, 4, 1.8), // 西の小部屋 → 西の樹人の間
-  link(4, 6, 1.8), // 西の樹人の間 → 中ほどの分かれ道
+  link(2, 4, 1.8), // 西の小部屋 → 西のトレントの間
+  link(4, 6, 1.8), // 西のトレントの間 → 中ほどの分かれ道
   link(3, 6, 1.8), // 東の茸の間 → 中ほどの分かれ道
   link(3, 5, 1.7), // 東の茸の間 → 東の行き止まり
   link(6, 7, 1.8), // 中ほどの分かれ道 → 西奥の間
@@ -63,7 +63,7 @@ export const ROOT_CORRIDORS: readonly CaveCorridor[] = [
   link(7, 8, 1.7), // 西奥の間 → 西の行き止まり
   link(7, 10, 1.8), // 西奥の間 → 迷いの小部屋
   link(9, 10, 1.8), // 東奥の間 → 迷いの小部屋
-  link(10, 11, 2.2), // 迷いの小部屋 → 茸の王の間
+  link(10, 11, 2.2), // 迷いの小部屋 → マッシドキングの間
 ];
 
 export const ROOT_MAP: DungeonMap = { halls: ROOT_HALLS, corridors: ROOT_CORRIDORS };
@@ -72,30 +72,30 @@ export const ROOT_MAP: DungeonMap = { halls: ROOT_HALLS, corridors: ROOT_CORRIDO
 export const ROOT_START = { x: 0, z: 1, radius: 2.5 } as const;
 /** 出口（入口の間の南の端。外の光が差しこむ根の隙間） */
 export const ROOT_EXIT = { x: 0, z: -5 } as const;
-/** 茸の王の間の宝箱と、王を倒すと開く帰り道の光 */
+/** マッシドキングの間の宝箱と、王を倒すと開く帰り道の光 */
 export const ROOT_CHEST = { x: 0, z: 151 } as const;
 export const ROOT_BOSS_EXIT = { x: 8, z: 149 } as const;
 
 /**
  * 迷宮の敵（広間ごと。group が同じ敵は、1体が気づくと広間の全員が来る）。レベルは奥ほど高い。
- * 毒キノコ人と樹人は古樹の森と同じ種類
+ * マッシドとトレントは古樹の森と同じ種類
  */
 export const ROOT_CAMPS: readonly EnemyCamp[] = [
-  // 西の小部屋・東の茸の間：毒キノコ人の群れ
+  // 西の小部屋・東の茸の間：マッシドの群れ
   { kind: "poison_shroom", level: 23, x: -22, z: 33, count: 2, spread: 2.5, facing: Math.PI, group: 1 },
   { kind: "poison_shroom", level: 23, x: 20, z: 41, count: 3, spread: 3, facing: Math.PI, group: 2 },
-  // 西の樹人の間：樹人
+  // 西のトレントの間：トレント
   { kind: "treant", level: 24, x: -20, z: 55, count: 1, spread: 0, facing: Math.PI, group: 3 },
-  // 東の行き止まり：毒キノコ人
+  // 東の行き止まり：マッシド
   { kind: "poison_shroom", level: 24, x: 30, z: 68, count: 2, spread: 2, facing: Math.PI, group: 4 },
-  // 西奥の間：樹人と毒キノコ人
+  // 西奥の間：トレントとマッシド
   { kind: "treant", level: 25, x: -26, z: 90, count: 1, spread: 0, facing: Math.PI, group: 5 },
   { kind: "poison_shroom", level: 25, x: -27, z: 85, count: 2, spread: 2.5, facing: Math.PI, group: 5 },
-  // 東奥の間：樹人2体
+  // 東奥の間：トレント2体
   { kind: "treant", level: 26, x: 16, z: 97, count: 2, spread: 3.5, facing: Math.PI, group: 6 },
-  // 迷いの小部屋：毒キノコ人
+  // 迷いの小部屋：マッシド
   { kind: "poison_shroom", level: 26, x: -6, z: 115, count: 2, spread: 2, facing: Math.PI, group: 7 },
-  // 茸の王の間：茸の王
+  // マッシドキングの間：マッシドキング
   { kind: "mushroom_king", level: 29, x: 0, z: 142, count: 1, spread: 0, facing: Math.PI, group: 8 },
 ];
 

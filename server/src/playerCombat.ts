@@ -362,7 +362,7 @@ export class PlayerCombat {
     // ステータス：近接は筋力、弓は器用、魔法・演奏は知力（魔法剣の技は筋力と知力の大きい方）で強くなる
     const stat = statPowerMult(sim.progress.job, sim.progress.statsNow(), opts.magicSword);
     let damage = calcDamage(sim.stats.attack * power * bless * stat, element, target);
-    // 魔晶スライム：魔法は跳ね返す（敵にはダメージなし）。物理には弱い
+    // 水晶スライム：魔法は跳ね返す（敵にはダメージなし）。物理には弱い
     const reflect = enemy.def.reflect;
     if (reflect && magic) {
       this.reflectMagic(id, sim, enemy, damage * reflect.ratio);

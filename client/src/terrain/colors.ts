@@ -40,7 +40,7 @@ const GORGE_WET = hex(GORGE_GROUND.wet);
 const SANCT_MOSS = hex(SANCTUARY_GROUND.moss);
 const SANCT_LIGHT = hex(SANCTUARY_GROUND.mossLight);
 const SANCT_ROCK = hex(SANCTUARY_GROUND.rock);
-/** これより東（m）・南には守護獣の聖域の区間がない（色の計算を省く） */
+/** これより東（m）・南には守護神の聖域の区間がない（色の計算を省く） */
 const SANCT_EAST_LIMIT = -500;
 const SANCT_SOUTH_LIMIT = 380;
 /** これより西（m）には霧の渓谷の区間がない（色の計算を省く） */
@@ -151,7 +151,7 @@ function gorgeGround(c: Rgb, x: number, z: number, height: number, normalY: numb
 }
 
 /**
- * 守護獣の聖域：地面を光る苔の青緑にし（まだらに明るい所を混ぜる）、急な所は苔むした青灰色の岩にする。
+ * 守護神の聖域：地面を光る苔の青緑にし（まだらに明るい所を混ぜる）、急な所は苔むした青灰色の岩にする。
  * 聖域らしさが 0 の所では何もしない（高さによる岩・雪の色を塗り直す）
  */
 function sanctuaryGround(c: Rgb, x: number, z: number, height: number, normalY: number): Rgb {

@@ -78,7 +78,7 @@ export class Hud {
 
   /** 毒のあいだ、HP のバーを紫にして、残りの秒数を出す（0 なら消す） */
   showPoison(sec: number): void {
-    const text = sec > 0 ? `毒 ${sec}秒（解毒薬で治る）` : "";
+    const text = sec > 0 ? `毒 ${sec}秒（アンチドートで治る）` : "";
     if (text === this.poisonLabel) return;
     this.poisonLabel = text;
     this.poisonEl.hidden = text === "";

@@ -4,7 +4,7 @@ import { GORGE_ENEMY_LOOK as L } from "./gorge/gorgeConfig";
 import { cone, leg, sphere } from "./hillEnemyMeshes";
 import { bakeTemplate, paint } from "./modelKit";
 
-// 霧の渓谷の敵の見た目（岩トカゲ・魔晶スライム。空を飛ぶ3体は gorgeFlyerMeshes.ts）。どれも足元が y=0、前が +z。
+// 霧の渓谷の敵の見た目（岩トカゲ・水晶スライム。空を飛ぶ3体は gorgeFlyerMeshes.ts）。どれも足元が y=0、前が +z。
 
 /** 岩トカゲ：苔むした岩の背中の板、低い体、長い尾。岩に化けているときは、体を伏せて岩に見せる */
 export function buildRockLizard(scene: Scene): Mesh {
@@ -25,7 +25,7 @@ export function buildRockLizard(scene: Scene): Mesh {
   return bakeTemplate(scene, "rockLizardTemplate", parts);
 }
 
-/** 魔晶スライム：すき通った水色の体に、背中から生える魔晶のとげ、青い芯 */
+/** 水晶スライム：すき通った水色の体に、背中から生える水晶のとげ、青い芯 */
 export function buildCrystalSlime(scene: Scene): Mesh {
   const c = L.crystal;
   const parts = [

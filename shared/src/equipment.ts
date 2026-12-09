@@ -65,11 +65,11 @@ export const EQUIP_DEFS: Record<EquipId, EquipDef> = {
   // 古樹の根の迷宮の宝箱のレシピ書で覚える（C8）
   spore_sword: { id: "spore_sword", name: "深緑の剣", slot: "weapon", job: "swordsman", attack: 25, defense: 0 },
   bark_armor: { id: "bark_armor", name: "古樹皮の鎧", slot: "armor", job: null, attack: 0, defense: 27 },
-  // 守護獣の戦いの場の宝箱のレシピ書で覚える（D4）。守護獣の苔皮と角で作る、誰でも着られる鎧
+  // 守護神の戦いの場の宝箱のレシピ書で覚える（D4）。守護神の苔皮と角で作る、誰でも着られる鎧
   moss_hide_armor: { id: "moss_hide_armor", name: "守護神の苔皮鎧", slot: "armor", job: null, attack: 0, defense: 34 },
-  // 風の欠片30個のごほうび（冒険者ギルドの受付からもらう。H7）。強さは樹皮の鎧と守護獣の苔皮鎧の間
+  // 風の欠片30個のごほうび（冒険者ギルドの受付からもらう。H7）。強さは古樹皮の鎧と守護神の苔皮鎧の間
   verdant_cloak: { id: "verdant_cloak", name: "翠風の外套", slot: "armor", job: null, attack: 0, defense: VERDANT_CLOAK_DEFENSE },
-  // 剣士以外の上位の武器と、6職業の守護獣の角の武器（Z1。weapons.ts）
+  // 剣士以外の上位の武器と、6職業の守護角の武器（Z1。weapons.ts）
   ...NEW_WEAPON_DEFS,
 };
 
@@ -119,7 +119,7 @@ export function canEquip(job: JobId, slot: EquipSlot, e: EquipSave): boolean {
   return def.slot === slot && (def.job === null || def.job === job);
 }
 
-/** 装備の表示名（「木の剣 ★1 +3」） */
+/** 装備の表示名（「樫の木剣 ★1 +3」） */
 export function equipLabel(e: EquipSave): string {
   const name = isEquipId(e.id) ? EQUIP_DEFS[e.id].name : e.id;
   return `${name} ${"★".repeat(e.quality)}${e.plus > 0 ? ` +${e.plus}` : ""}`;

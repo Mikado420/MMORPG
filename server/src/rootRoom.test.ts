@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { TestClient, caveUrl, useLocalWorker, waitFor } from "../test/testClient.js";
 
 // wrangler で Worker を起動し、古樹の根元から D3 古樹の根の迷宮（洞窟と同じ仕組みの別の部屋）へ入り、
-// 茸の王を倒して帰り道の光から出るまでと、中ボスを倒した記録が外の部屋に戻っても残ることを確かめる
+// マッシドキングを倒して帰り道の光から出るまでと、中ボスを倒した記録が外の部屋に戻っても残ることを確かめる
 
 useLocalWorker();
 
@@ -32,7 +32,7 @@ async function beatBoss(c: TestClient, x: number, z: number): Promise<void> {
 }
 
 describe("D3 古樹の根の迷宮（洞窟と同じ仕組みの別の部屋）", () => {
-  it("古樹の根元から入り、茸の王を倒すと記録が残り、帰り道の光から出ると入口の前に立つ。記録はほかのダンジョンでも残っている", async () => {
+  it("古樹の根元から入り、マッシドキングを倒すと記録が残り、帰り道の光から出ると入口の前に立つ。記録はほかのダンジョンでも残っている", async () => {
     const a = await TestClient.connect();
     // 入口から遠い所では入れない
     a.sendRaw({ type: "enterCave", dungeon: "d3" });
@@ -44,7 +44,7 @@ describe("D3 古樹の根の迷宮（洞窟と同じ仕組みの別の部屋）"
     expect(c.cave).toEqual({ type: "cave", cleared: false, opened: false, traps: [] });
     const me = c.see(c.id)!;
     expect(Math.hypot(me.x - d3.start.x, me.z - d3.start.z)).toBeLessThanOrEqual(d3.start.radius + 0.01);
-    // 毒キノコ人・樹人と、最奥の茸の王が見える
+    // マッシド・トレントと、最奥のマッシドキングが見える
     await c.teleport(-20, 50);
     await waitFor(() => c.enemies.some((e) => e.kind === "treant"));
     await beatBoss(c, 0, 132);
@@ -64,7 +64,7 @@ describe("D3 古樹の根の迷宮（洞窟と同じ仕組みの別の部屋）"
     const p = back.see(back.id)!;
     expect(Math.hypot(p.x - gate.returnX, p.z - gate.returnZ)).toBeLessThan(0.01);
 
-    // ゴブリンの洞窟で族長を倒すと、茸の王の記録も残っている
+    // ゴブリンの洞窟でゴブリンロードを倒すと、マッシドキングの記録も残っている
     const c1 = await enter(back, "d1", CAVE_ENTRANCE_X, CAVE_ENTRANCE_Z - 2);
     await beatBoss(c1, 0, 128);
     expect(c1.cave?.bosses).toEqual(["d1", "d3"]);

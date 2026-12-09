@@ -7,7 +7,7 @@ import { cone, leg, sphere } from "./hillEnemyMeshes";
 import { bakeTemplate, paint } from "./modelKit";
 import { ENEMY_LOOK } from "./sceneConfig";
 
-// ゴブリンの洞窟の敵の見た目（弓兵・呪術師・族長）。どれも足元が y=0、前が +z
+// ゴブリンの洞窟の敵の見た目（弓兵・呪術師・ゴブリンロード）。どれも足元が y=0、前が +z
 
 /** ゴブリンの体（頭・耳・目・足・手）。服や持ち物は呼ぶ側で足す */
 function goblinBody(scene: Scene, skin: string, eye: string, cloth: string): Mesh[] {
@@ -25,7 +25,7 @@ function goblinBody(scene: Scene, skin: string, eye: string, cloth: string): Mes
   ];
 }
 
-/** ゴブリン弓兵：頭巾をかぶり、弓と背中の矢筒を持つ */
+/** ゴブリンアーチャー：頭巾をかぶり、弓と背中の矢筒を持つ */
 export function buildGoblinArcher(scene: Scene): Mesh {
   const c = ENEMY_LOOK.goblinArcher;
   const hood = cone(scene, c.hood, 0.5, 0.62, 0, 1.62, -0.02);
@@ -41,7 +41,7 @@ export function buildGoblinArcher(scene: Scene): Mesh {
   return bakeTemplate(scene, "goblinArcherTemplate", [...goblinBody(scene, c.skin, c.eye, c.hood), hood, bow, string, quiver]);
 }
 
-/** ゴブリン呪術師：紫の衣、骨の飾りと、光る玉の付いた杖 */
+/** ゴブリンメイジ：紫の衣、骨の飾りと、光る玉の付いた杖 */
 export function buildGoblinShaman(scene: Scene): Mesh {
   const c = ENEMY_LOOK.goblinShaman;
   const skirt = paint(CreateCylinder("shamanSkirt", { height: 0.55, diameterTop: 0.4, diameterBottom: 0.7, tessellation: 8 }, scene), c.robe);
@@ -54,7 +54,7 @@ export function buildGoblinShaman(scene: Scene): Mesh {
   return bakeTemplate(scene, "goblinShamanTemplate", [...goblinBody(scene, c.skin, c.eye, c.robe), skirt, staff, skull, orb, necklace]);
 }
 
-/** ゴブリン族長：大きな体に革の鎧、角飾りの冠と、とげの付いた大きな棍棒 */
+/** ゴブリンロード：大きな体に革の鎧、角飾りの冠と、とげの付いた大きな棍棒 */
 export function buildGoblinChief(scene: Scene): Mesh {
   const c = ENEMY_LOOK.goblinChief;
   const club = paint(CreateCylinder("chiefClub", { height: 1.3, diameterTop: 0.36, diameterBottom: 0.12, tessellation: 6 }, scene), c.club);

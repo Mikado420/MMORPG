@@ -20,7 +20,7 @@ export function hoverOf(kind: EnemyKind): number {
  * - ミストフェアリー：ふわふわ浮かび、ときどき霧に溶けて小さく薄くなる。霧を吹くとき（構え・dash）は体をそらす
  * - ミストドラゴン：ふだんは高台の岩に止まってゆっくり翼を動かす。急降下の構えで高く上がり、尾の構えでは体をひねって薙ぎ払う
  * - 岩トカゲ：岩に化けているときは体を伏せて動かない。現すと跳びかかる
- * - 魔晶スライム：ぷるぷる揺れて跳ねる
+ * - 水晶スライム：ぷるぷる揺れて跳ねる
  */
 export function animateGorgeEnemy(mesh: AbstractMesh, kind: EnemyKind, act: EnemyAct, t: number, hide: boolean, tail = false): void {
   if (kind === "rock_lizard") return animateLizard(mesh, act, t, hide);

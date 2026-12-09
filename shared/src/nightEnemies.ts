@@ -22,7 +22,7 @@ export const SKELETON_RISE_HP_RATIO = 0.5;
 /** 姿を消している敵（インプ）に当たる範囲攻撃の、扇の広さ（度）の下限。火球・跳躍斬り・これ以上広い扇（薙ぎ払い）は姿をあぶり出す */
 export const CLOAK_AREA_ARC_DEG = 180;
 
-/** 盗まれない持ち物（店で買える回復薬・解毒薬）。それ以外の素材から盗む */
+/** 盗まれない持ち物（店で買えるポーション・アンチドート）。それ以外の素材から盗む */
 const NOT_STOLEN: readonly ItemId[] = ["potion", "antidote"];
 
 /** 盗める素材か */

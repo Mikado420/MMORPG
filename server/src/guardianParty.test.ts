@@ -5,7 +5,7 @@ import { botInput } from "./guardianBot.js";
 import { GuardianSim } from "./guardianSim.js";
 import { PlayerProgress } from "./playerProgress.js";
 
-// 6職業で、守護獣を4人で倒せる強さか（E9）。人数は4人。2組で6職業がすべて入る。乱数は固定
+// 6職業で、守護神を4人で倒せる強さか（E9）。人数は4人。2組で6職業がすべて入る。乱数は固定
 
 const TICK_MS = SIM_DT * 1000;
 const LIMIT_SEC = 10 * 60;
@@ -20,7 +20,7 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** 守護獣の戦いに来た人：Lv30、その職業の代表的な振り方、王胞子の段階の武器、守護獣の苔皮鎧。回復薬20個。聖職者は癒し型（癒しの調べ・祝福の歌） */
+/** 守護神の戦いに来た人：Lv30、その職業の代表的な振り方、深緑の段階の武器、守護神の苔皮鎧。ポーション20個。聖職者は癒し型（癒しの調べ・祝福の歌） */
 const CLERIC_HEALER = [["attack", 2], ["skill1", 5], ["blessing_song", 3], ["purify", 3], ["instrument_mastery", 3], ["mercy", 3]] as const;
 function member(job: JobId, name: string, stats?: Partial<StatSave>): PlayerProgress {
   const gear = BALANCE_GEAR_TIERS[2]!;
@@ -55,7 +55,7 @@ const PARTIES: Array<[string, JobId[]]> = [
   ["剣闘士・狩人・剣士・聖職者", ["gladiator", "hunter", "swordsman", "cleric"]],
 ];
 
-describe("守護獣を4人で倒せる", () => {
+describe("守護神を4人で倒せる", () => {
   it.each(PARTIES)("%s の4人で、10分以内に倒せる", (_name, jobs) => {
     const r = fight(jobs, 5);
     console.log(_name, JSON.stringify(r));
@@ -65,7 +65,7 @@ describe("守護獣を4人で倒せる", () => {
 });
 
 // 極端な振り方（全員が体力だけ・敏捷だけ）でも、10分以内に倒せる
-describe("守護獣を、極端なステータスの4人で倒せる", () => {
+describe("守護神を、極端なステータスの4人で倒せる", () => {
   it.each([["体力だけ", { vit: 1 }], ["敏捷だけ", { agi: 1 }]] as const)("%s", (_n, stats) => {
     const r = fight(PARTIES[0]![1], 5, stats);
     console.log(_n, JSON.stringify(r));

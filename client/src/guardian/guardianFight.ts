@@ -8,12 +8,12 @@ import { GuardianFx } from "./guardianFx";
 
 /** 段階が上がったときの知らせ */
 const PHASE_TEXT: Record<2 | 3, string> = {
-  2: "守護獣のまわりで蔦がうごめきはじめた！（蔦に捕まったら連打で振りほどく）",
-  3: "守護獣の角が光を帯びた！ 角が光ったら柱の陰へ隠れよう",
+  2: "守護神のまわりで蔦がうごめきはじめた！（蔦に捕まったら連打で振りほどく）",
+  3: "守護神の角が光を帯びた！ 角が光ったら柱の陰へ隠れよう",
 };
 
 /**
- * 森の守護獣の戦いの場（D4）の画面：広場の柱と小物、技の知らせ、蔦の拘束を振りほどくボタン。
+ * 大樹の守護神の戦いの場（D4）の画面：広場の柱と小物、技の知らせ、蔦の拘束を振りほどくボタン。
  * 振りほどくのは、PC はスペースの連打、スマホは画面の真ん中に出る「振りほどく」ボタンの連打（どちらも server に送るだけ）
  */
 export class GuardianFight {
@@ -66,7 +66,7 @@ export class GuardianFight {
     if (!s) return;
     const prev = this.status;
     if (prev && s.phase > prev.phase && (s.phase === 2 || s.phase === 3)) this.notices?.show(PHASE_TEXT[s.phase], true);
-    if (s.roar > 0 && (!prev || prev.roar <= 0)) this.notices?.show("守護獣の角が光った！ 柱の陰に隠れろ！", true);
+    if (s.roar > 0 && (!prev || prev.roar <= 0)) this.notices?.show("守護神の角が光った！ 柱の陰に隠れろ！", true);
     if (prev && s.roars > prev.roars) {
       this.fx.roared(this.guardian());
       this.notices?.show("森の咆哮！");

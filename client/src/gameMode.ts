@@ -36,6 +36,6 @@ export interface GameMode {
   /** 自分の職業と、今の職業のレベル（状態が届くたびに呼ぶ） */
   onSelf?(self: { job: JobId; level: number }): void;
   onStatus(status: NetStatus): void;
-  /** 部屋の状態が届くたびに呼ぶ（守護獣の戦いの場が、守護獣の向き・縛られた人の位置に使う） */
+  /** 部屋の状態が届くたびに呼ぶ（守護神の戦いの場が、守護神の向き・縛られた人の位置に使う） */
   onWorld?(state: WorldStateView, selfId: string): void;
 }

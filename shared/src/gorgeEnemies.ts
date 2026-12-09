@@ -1,4 +1,4 @@
-// 霧の渓谷の敵（D2）：ミストフライ・岩トカゲ・ミストフェアリー・魔晶スライムと、フィールドボス「ミストドラゴン」。数値はまだ仮。あとで調整する。
+// 霧の渓谷の敵（D2）：ミストフライ・岩トカゲ・ミストフェアリー・水晶スライムと、フィールドボス「ミストドラゴン」。数値はまだ仮。あとで調整する。
 // 動きを決めるのは server（enemyAi.ts・enemyGorgeAi.ts）。client は見た目にだけ使う
 
 import { colToWorld, rowToWorld } from "./terrain.js";
@@ -106,9 +106,9 @@ export const GORGE_ENEMY_DEFS: Record<GorgeEnemyKind, EnemyDef> = {
     flies: { hover: 2.4 },
     screech: { range: 9, slowSec: 4 },
   },
-  // 魔晶スライム：魔晶のそばにいる。魔法は跳ね返し、剣などの物理に弱い
+  // 水晶スライム：水晶のそばにいる。魔法は跳ね返し、剣などの物理に弱い
   crystal_slime: {
-    name: "魔晶スライム",
+    name: "水晶スライム",
     radius: 0.8,
     element: "water",
     hp: 150,

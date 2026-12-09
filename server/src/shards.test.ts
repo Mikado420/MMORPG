@@ -57,7 +57,7 @@ describe("風の欠片を拾う", () => {
 });
 
 describe("風の欠片のごほうび", () => {
-  it("10個で、お金と回復薬を1回だけもらえる", () => {
+  it("10個で、お金とポーションを1回だけもらえる", () => {
     const { sim, progress } = collector(10);
     const r = sim.shardClaim("a");
     expect(r).toMatchObject({ ok: true, reward: 10, gold: SHARD_REWARDS[0]!.gold });

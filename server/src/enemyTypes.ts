@@ -46,7 +46,7 @@ export interface EnemySim extends CombatTarget {
   /** 飛んでいる弾（矢・闇の弾）の位置。弾の向きと残りの距離は dashDirX・dashDirZ・dashLeft */
   shotX: number;
   shotZ: number;
-  /** 舌で引き寄せている人の id（湖ガエル。すきのあいだ引っぱる） */
+  /** 舌で引き寄せている人の id（レイクトード。すきのあいだ引っぱる） */
   pullId: string | null;
   /** 回復の構えのとき、回復する仲間の id */
   healTargetId: string | null;
@@ -60,7 +60,7 @@ export interface EnemySim extends CombatTarget {
   hidden: boolean;
   /** 激昂しているか */
   enraged: boolean;
-  /** 族長に呼ばれた手下か（倒されると消え、戻ってこない） */
+  /** ゴブリンロードに呼ばれた手下か（倒されると消え、戻ってこない） */
   summoned: boolean;
   /** HP が 0 になってから戻ってくるまでの残り時間（秒）。生きている間は 0 */
   respawnLeft: number;

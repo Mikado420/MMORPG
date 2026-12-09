@@ -5,20 +5,20 @@ export const FOREST_ENEMY_LOOK = {
   wolf: { body: "#5A5E58", belly: "#9A9C90", mane: "#3A3E3A", eye: "#9AF06A", nose: "#141614", leg: "#44484A" },
   shroom: { stem: "#E8DEC8", cap: "#8A4AA8", spot: "#E6F27A", gill: "#C8B0C8", eye: "#2A1A2A", arm: "#D8CCB4" },
   treant: { bark: "#5E4630", barkDark: "#463220", leaf: ["#3E6E34", "#4E7E3A", "#335E2E"], eye: "#D8F27A", moss: "#6E8E4A" },
-  /** 毒キノコ人の傘・樹人の目が自分で光る強さ（0〜1） */
+  /** マッシドの傘・トレントの目が自分で光る強さ（0〜1） */
   glow: 0.25,
 } as const;
 
 /** 森の敵の動きの見た目 */
 export const FOREST_ENEMY_ANIM = {
-  /** 毒キノコ人がよちよち歩く速さと揺れ */
+  /** マッシドがよちよち歩く速さと揺れ */
   shroomWaddleSpeed: 7,
   shroomWaddle: 0.12,
-  /** 樹人が歩く重い揺れの速さ */
+  /** トレントが歩く重い揺れの速さ */
   treantStepSpeed: 2.6,
 } as const;
 
-/** 叩きつけの予告（地面の円）と、毒の胞子の雲の見た目 */
+/** 叩きつけの予告（地面の円）と、ポイズンスポアの雲の見た目 */
 export const FOREST_FX = {
   warnColor: "#FF7A3A",
   /** 予告の円の濃さ（構えの終わりに向かって濃くなる） */

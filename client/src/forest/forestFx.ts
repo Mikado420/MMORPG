@@ -9,14 +9,14 @@ import { SporeCloudFx, fxMaterial } from "./sporeCloudFx";
 
 /**
  * 古樹の森の敵の見た目の効果。server と同じ決まり（shared の数値）で出す：
- * - 樹人：構え（windup）のあいだ、叩きつける円を地面に出し、叩きつけ（dash）で土煙の輪を広げる
- * - 毒キノコ人・茸の王の分身：倒れたら、その場所に胞子の雲を決まった時間だけ出す（中にいると毒になる）
+ * - トレント：構え（windup）のあいだ、叩きつける円を地面に出し、叩きつけ（dash）で土煙の輪を広げる
+ * - マッシド・マッシドキングの分身：倒れたら、その場所に胞子の雲を決まった時間だけ出す（中にいると毒になる）
  */
 export class ForestFx {
   private warns = new Map<string, Mesh>();
   private alive = new Map<string, boolean>();
   private mats: { warn: StandardMaterial; impact: StandardMaterial } | null = null;
-  /** 胞子の雲（茸の王の胞子撒きの雲も、ここに出す） */
+  /** 胞子の雲（マッシドキングの胞子撒きの雲も、ここに出す） */
   readonly clouds: SporeCloudFx;
 
   constructor(

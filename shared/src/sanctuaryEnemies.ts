@@ -1,4 +1,4 @@
-// 守護獣の聖域の敵（D3）：苔の番人。結界から聖域までの森にいる。数値はまだ仮。あとで調整する。
+// 守護神の聖域の敵（D3）：森の番人。結界から聖域までの森にいる。数値はまだ仮。あとで調整する。
 // 動きを決めるのは server（enemyAi.ts）。client は見た目にだけ使う
 
 import { colToWorld, rowToWorld } from "./terrain.js";
@@ -8,9 +8,9 @@ import type { EnemyCamp } from "./enemySpawns.js";
 export type SanctuaryEnemyKind = "moss_guardian";
 
 export const SANCTUARY_ENEMY_DEFS: Record<SanctuaryEnemyKind, EnemyDef> = {
-  // 苔の番人：苔むした石の巨体。硬くて遅く、腕を振り下ろして地面を叩く。戦っていなくても苔で少しずつ回復する
+  // 森の番人：苔むした石の巨体。硬くて遅く、腕を振り下ろして地面を叩く。戦っていなくても苔で少しずつ回復する
   moss_guardian: {
-    name: "苔の番人",
+    name: "森の番人",
     radius: 1.7,
     element: "earth",
     hp: 300,
@@ -43,7 +43,7 @@ export const SANCTUARY_ENEMY_DEFS: Record<SanctuaryEnemyKind, EnemyDef> = {
   },
 };
 
-/** 苔の番人の群れ（マスの番号で置く）。結界のすぐ西から聖域の窪地へ向かって、だんだん強くなる（Lv32〜35） */
+/** 森の番人の群れ（マスの番号で置く）。結界のすぐ西から聖域の窪地へ向かって、だんだん強くなる（Lv32〜35） */
 function m(level: number, col: number, row: number): EnemyCamp {
   return { kind: "moss_guardian", level, x: colToWorld(col), z: rowToWorld(row), count: 1, spread: 0 };
 }

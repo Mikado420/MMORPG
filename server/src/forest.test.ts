@@ -21,7 +21,7 @@ import {
 import { PlayerProgress } from "./playerProgress.js";
 import { WorldSim } from "./worldSim.js";
 
-// 古樹の森（C7）：樹人の叩きつけ、毒キノコ人の毒の胞子、毒と解毒薬、精霊の泉、森の村の薬草屋
+// 古樹の森（C7）：トレントの叩きつけ、マッシドのポイズンスポア、毒とアンチドート、精霊の泉、森の村の薬草屋
 
 const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url));
 const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHTMAP_SIZE);
@@ -42,7 +42,7 @@ function step(sim: WorldSim, ids: string[], seq: number): void {
   sim.tick(TICK_MS);
 }
 
-/** 毒キノコ人を1体置き、すぐに倒して、そばに胞子の雲を残した部屋 */
+/** マッシドを1体置き、すぐに倒して、そばに胞子の雲を残した部屋 */
 function sporeRoom(playerAt = { x: FIELD.x + 1.5, z: FIELD.z }, progress = new PlayerProgress()) {
   const sim = makeSim([{ kind: "poison_shroom", level: 17, ...FIELD, count: 1, spread: 0 }]);
   sim.addPlayer("a", playerAt, progress);
@@ -52,7 +52,7 @@ function sporeRoom(playerAt = { x: FIELD.x + 1.5, z: FIELD.z }, progress = new P
   return sim;
 }
 
-describe("樹人の叩きつけ", () => {
+describe("トレントの叩きつけ", () => {
   const camp: EnemyCamp = { kind: "treant", level: 21, ...FIELD, count: 1, spread: 0 };
 
   it("振り上げのあと、前の円の中にいる全員に当たる", () => {
@@ -88,7 +88,7 @@ describe("樹人の叩きつけ", () => {
   });
 });
 
-describe("毒キノコ人の毒の胞子と、毒", () => {
+describe("マッシドのポイズンスポアと、毒", () => {
   it("倒れた場所の胞子の雲の中にいると毒になり、少しずつ HP が減る（回復はしない）", () => {
     const sim = sporeRoom();
     sim.tick(TICK_MS);
@@ -126,7 +126,7 @@ describe("毒キノコ人の毒の胞子と、毒", () => {
     expect(player(sim, "a").hp).toBe(POISON_MIN_HP);
   });
 
-  it("解毒薬で治る。毒でないときは使わない。倒れて復活すると毒は消える", () => {
+  it("アンチドートで治る。毒でないときは使わない。倒れて復活すると毒は消える", () => {
     const p = new PlayerProgress();
     p.addItem("antidote", 2);
     const sim = makeSim();
@@ -182,7 +182,7 @@ describe("精霊の泉", () => {
 });
 
 describe("森の村の薬草屋", () => {
-  it("解毒薬を買える", () => {
+  it("アンチドートを買える", () => {
     const p = new PlayerProgress();
     const price = SHOPS.herbalist.stock.find((s) => s.item === "antidote")!.price;
     p.addGold(price * 2);

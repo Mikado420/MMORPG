@@ -1,18 +1,18 @@
-// 大ボス「森の守護獣」（D4）と、守護獣が呼ぶ森の精。数値はまだ仮。あとで調整する。
+// 大ボス「大樹の守護神」（D4）と、守護神が呼ぶ森の精霊。数値はまだ仮。あとで調整する。
 // 動きを決めるのは server（guardianSim.ts）。client は見た目にだけ使う。
-// 守護獣は、攻撃のたびに「突進・角の薙ぎ払い・踏みつけ」のどれかを選び、その技の決まり（GUARDIAN_MOVES）に入れ替わる
+// 守護神は、攻撃のたびに「突進・角の薙ぎ払い・踏みつけ」のどれかを選び、その技の決まり（GUARDIAN_MOVES）に入れ替わる
 
 import type { EnemyDef } from "./enemyDefs.js";
 
 export type GuardianEnemyKind = "forest_guardian" | "forest_spirit";
 
-/** 守護獣の体の半径（m）。踏みつけの衝撃波を体の真ん中から広げるのに使う */
+/** 守護神の体の半径（m）。踏みつけの衝撃波を体の真ん中から広げるのに使う */
 export const GUARDIAN_RADIUS = 2.2;
 
 export const GUARDIAN_ENEMY_DEFS: Record<GuardianEnemyKind, EnemyDef> = {
-  // 森の守護獣：光る苔と花をまとった巨大な鹿。ここの値は「突進・薙ぎ払い・踏みつけ」の共通の部分
+  // 大樹の守護神：光る苔と花をまとった巨大な鹿。ここの値は「突進・薙ぎ払い・踏みつけ」の共通の部分
   forest_guardian: {
-    name: "森の守護獣",
+    name: "大樹の守護神",
     radius: GUARDIAN_RADIUS,
     element: "wind",
     hp: 3200,
@@ -43,9 +43,9 @@ export const GUARDIAN_ENEMY_DEFS: Record<GuardianEnemyKind, EnemyDef> = {
     ],
     boss: true,
   },
-  // 森の精：守護獣が呼ぶ小さな光の精。ふわふわ近づいて体当たりする（弱い）
+  // 森の精霊：守護神が呼ぶ小さな光の精。ふわふわ近づいて体当たりする（弱い）
   forest_spirit: {
-    name: "森の精",
+    name: "森の精霊",
     radius: 0.6,
     element: "wind",
     hp: 90,
@@ -74,7 +74,7 @@ export const GUARDIAN_ENEMY_DEFS: Record<GuardianEnemyKind, EnemyDef> = {
   },
 };
 
-/** 守護獣のふつうの技（突進・角の薙ぎ払い・踏みつけ） */
+/** 守護神のふつうの技（突進・角の薙ぎ払い・踏みつけ） */
 export type GuardianMove = "charge" | "sweep" | "stomp";
 
 /** 技ごとに、元の決まりから入れ替える値 */
@@ -87,7 +87,7 @@ export const GUARDIAN_MOVES: Record<GuardianMove, Partial<EnemyDef>> = {
   stomp: { attackRange: 2.2, windupSec: 1.3, dashSec: 0.6, recoverSec: 1.6, power: 1.0, slam: { radius: 6.5, reach: -GUARDIAN_RADIUS } },
 };
 
-/** 段階2から：森の精を呼ぶ（戦っているあいだ、決まった間隔で） */
+/** 段階2から：森の精霊を呼ぶ（戦っているあいだ、決まった間隔で） */
 export const GUARDIAN_SUMMON: NonNullable<EnemyDef["summon"]> = { kind: "forest_spirit", level: 30, count: 2, everySec: 22, max: 2 };
 
 /** 段階3から：地面から根が次々に生える範囲攻撃（床の仕掛けと同じ仕組み） */

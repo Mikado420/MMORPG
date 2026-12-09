@@ -36,11 +36,11 @@ export const ROOT_PROPS = {
   shroomStem: "#D8D0B8",
   /** 広間ごとの光る茸の数（描く設定で減る） */
   shroomsPerHall: 5,
-  /** 茸の王の胞子撒き（起動中の印） */
+  /** マッシドキングの胞子撒き（起動中の印） */
   sporeWarn: "#C86AF0",
 } as const;
 
-/** 根の迷宮の敵の色（茸の王・分身） */
+/** 根の迷宮の敵の色（マッシドキング・分身） */
 export const ROOT_ENEMY_LOOK = {
   king: { stem: "#EEE4CE", cap: "#7A2E9A", spot: "#F0F27A", gill: "#D0B0D0", eye: "#F0FF8A", crown: "#E8C850", arm: "#DCD0B8" },
   clone: { stem: "#D8D4E4", cap: "#9A6ABA", spot: "#E0E8B0", gill: "#C8B8D8", eye: "#E0F0A0", crown: "#B8B0C8", arm: "#CCC8D8" },

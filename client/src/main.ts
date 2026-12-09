@@ -161,7 +161,7 @@ net.onInventory = (items, gold) => {
   lastGold = gold;
 };
 const buffBadge = new BuffBadge();
-// 解毒薬は毒のときだけ使う
+// アンチドートは毒のときだけ使う
 inventory.onUse = (item) => {
   if (parsePotionItem(item)?.potion === "antidote" && selfPoison <= 0) {
     notices.show("毒にはかかっていません");

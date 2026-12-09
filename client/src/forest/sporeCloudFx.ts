@@ -29,7 +29,7 @@ export function fxMaterial(scene: Scene, name: string, hex: string, add: boolean
 }
 
 /**
- * 毒の胞子の雲の見た目（毒キノコ人・茸の王の分身が倒れた所と、茸の王の胞子撒きが作動した所）。
+ * ポイズンスポアの雲の見た目（マッシド・マッシドキングの分身が倒れた所と、マッシドキングの胞子撒きが作動した所）。
  * 中にいると毒になるのは server が決める。ここでは同じ場所・同じ時間だけ見せる
  */
 export class SporeCloudFx {

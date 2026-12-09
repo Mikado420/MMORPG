@@ -24,7 +24,7 @@ const flat = <T extends Mesh>(m: T): T => {
 };
 
 /**
- * 守護獣の技の見た目（当たりは server が決める。ここは知らせと演出だけ）：
+ * 守護神の技の見た目（当たりは server が決める。ここは知らせと演出だけ）：
  * 構えの知らせ（突進の道・角の薙ぎ払いの扇・踏みつけの円）、根の範囲攻撃の印と根、
  * 森の咆哮（光る角・柱の陰の印・咆哮の波）、蔦の拘束（縛られた人の足元の蔦）
  */
@@ -122,7 +122,7 @@ export class GuardianFx {
   }
 
   /**
-   * 毎フレーム呼ぶ。g は守護獣（いなければ null）、roarLeft は咆哮までの残り秒、
+   * 毎フレーム呼ぶ。g は守護神（いなければ null）、roarLeft は咆哮までの残り秒、
    * bound は縛られている人の足元
    */
   update(dt: number, g: EnemySnapshot | null, status: GuardianStatus | null, roarLeft: number, bound: ReadonlyArray<{ x: number; z: number }>): void {
@@ -163,7 +163,7 @@ export class GuardianFx {
     });
   }
 
-  /** 構えの知らせを、守護獣の位置と向きに合わせる */
+  /** 構えの知らせを、守護神の位置と向きに合わせる */
   private placeWarn(g: EnemySnapshot, status: GuardianStatus): void {
     const dx = Math.sin(g.facing);
     const dz = Math.cos(g.facing);
@@ -182,7 +182,7 @@ export class GuardianFx {
     }
   }
 
-  /** 光る角と、守護獣から見た柱の陰（柱の向こう側）の印 */
+  /** 光る角と、守護神から見た柱の陰（柱の向こう側）の印 */
   private placeRoar(g: EnemySnapshot, roarLeft: number): void {
     const pulse = 1 + 0.25 * Math.sin(this.t * (10 + (3 - roarLeft) * 6));
     this.horn.position.set(g.x + Math.sin(g.facing) * 2.3, 7, g.z + Math.cos(g.facing) * 2.3);

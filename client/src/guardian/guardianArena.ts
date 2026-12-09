@@ -4,7 +4,7 @@ import { Parts, pick } from "../town/parts";
 import { GUARDIAN_PROPS as C } from "./guardianConfig";
 
 /**
- * 守護獣の戦いの場の動かない小物：苔むした石の柱4本（光る苔と結晶）、広場の縁の光る苔、床の輪の模様。
+ * 守護神の戦いの場の動かない小物：苔むした石の柱4本（光る苔と結晶）、広場の縁の光る苔、床の輪の模様。
  * quality（?deco=）で縁の苔を減らせる。まとめて描く回数を減らす
  */
 export function createGuardianArena(scene: Scene, quality: number): void {

@@ -23,7 +23,7 @@ const FAIL_TEXT: Record<ShopFailReason, string> = {
   full: "それ以上は持てません。",
 };
 
-/** 店の画面：買う（回復薬）と、売る（持っている素材）。値段・売り買いしてよいかは server が決める */
+/** 店の画面：買う（ポーション）と、売る（持っている素材）。値段・売り買いしてよいかは server が決める */
 export class ShopUi {
   /** 買う・売るボタンを押した */
   onBuy: (item: ItemId, count: number) => void = () => {};

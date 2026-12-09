@@ -1,4 +1,4 @@
-// ダンジョン（入った人たちだけの部屋）の一覧（C6・C8）：D1 ゴブリンの洞窟・D2 湖底の遺跡・D3 古樹の根の迷宮・D4 守護獣の戦いの場。
+// ダンジョン（入った人たちだけの部屋）の一覧（C6・C8）：D1 ゴブリンの洞窟・D2 湖底の遺跡・D3 古樹の根の迷宮・D4 守護神の戦いの場。
 // 外の大陸の入口・戻る場所と、中の地図・宝箱などをまとめる。どのダンジョンかは洞窟の番号の前に付く（D1 は付かない）
 
 import {
@@ -72,7 +72,7 @@ import {
 } from "./guardian.js";
 import { RUIN_BOSS_EXIT, RUIN_CAMPS, RUIN_CHEST, RUIN_CHEST_LOOT, RUIN_EXIT, RUIN_MAP, RUIN_RECIPE_BOOKS, RUIN_START } from "./ruinMap.js";
 
-/** ボスのいるダンジョン（d4 は大ボス「森の守護獣」の戦いの場。聖域の祭壇から入る） */
+/** ボスのいるダンジョン（d4 は大ボス「大樹の守護神」の戦いの場。聖域の祭壇から入る） */
 export type BossDungeonId = "d1" | "d2" | "d3" | "d4";
 
 /** ダンジョンの種類（d5 は草原の小さな洞穴。ボスはいない） */
@@ -87,7 +87,7 @@ export const ALL_DUNGEON_IDS: readonly DungeonId[] = [...DUNGEON_IDS, "d5"];
 /** 中ボスがいるダンジョン（聖域の結界は、この3体を倒した記録で通れる） */
 export const MIDBOSS_DUNGEONS: readonly BossDungeonId[] = ["d1", "d2", "d3"];
 
-/** そのダンジョンに一緒に入れる人数（守護獣の戦いの場は6人まで） */
+/** そのダンジョンに一緒に入れる人数（守護神の戦いの場は6人まで） */
 export function dungeonMaxPlayers(dungeon: DungeonId): number {
   return dungeon === "d4" ? GUARDIAN_MAX_PLAYERS : CAVE_MAX_PLAYERS;
 }
@@ -98,10 +98,10 @@ export function isDungeonId(v: unknown): v is DungeonId {
 
 /** ダンジョンごとの中ボスの名前（倒した記録の表示に使う） */
 export const DUNGEON_BOSS_NAMES: Record<BossDungeonId, string> = {
-  d1: "ゴブリン族長",
+  d1: "ゴブリンロード",
   d2: "遺跡の番人",
-  d3: "茸の王",
-  d4: "森の守護獣",
+  d3: "マッシドキング",
+  d4: "大樹の守護神",
 };
 
 /** 外の大陸の側（入口と、出口から出たときに立つ場所） */
@@ -156,7 +156,7 @@ export const DUNGEON_ENTRANCES: Record<DungeonId, DungeonEntrance> = {
     returnZ: ROOT_RETURN_Z,
   },
   d4: {
-    name: "守護獣の祭壇",
+    name: "守護神の祭壇",
     x: ALTAR_X,
     z: ALTAR_Z,
     enterRange: 6,

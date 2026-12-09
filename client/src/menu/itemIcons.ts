@@ -31,7 +31,7 @@ const ICONS: Record<Kind, { color: string; svg: string; text: string }> = {
   cloth: { color: "#8a6b4a", text: "皮や布などの素材。防具づくりなどに使う。", svg: `<path d="M5 5h14l-2 14H7z" /><path d="M8 9h8M9 13h6" />` },
   feather: { color: "#7a6bb8", text: "羽根の素材。矢や飾りに使う。", svg: `<path d="M20 4C10 4 6 10 6 16l-2 4 4-2c6 0 12-4 12-14z" /><path d="M6 16L16 8" />` },
   fang: { color: "#9a8f7a", text: "牙や骨などの素材。装備づくりに使う。", svg: `<path d="M6 4c8 0 13 5 13 13-8 0-13-5-13-13z" /><path d="M6 4L19 17" />` },
-  coin: { color: "#c9a227", text: "古い金貨。店で売れる。", svg: `<circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" />` },
+  coin: { color: "#c9a227", text: "アンティークコイン。店で売れる。", svg: `<circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" />` },
   bag: { color: "#8a7a5a", text: "素材。", svg: `<path d="M8 6h8l3 14H5z" /><path d="M9 6q3-4 6 0" />` },
 };
 

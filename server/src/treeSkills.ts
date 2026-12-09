@@ -58,7 +58,7 @@ export interface HitOptions {
   dot?: boolean;
   /** 弱点に当たったとき、会心が確定する */
   critOnWeak?: boolean;
-  /** 魔法のダメージ（魔晶スライムが跳ね返す） */
+  /** 魔法のダメージ（水晶スライムが跳ね返す） */
   magic?: boolean;
   /** 剣士の魔法剣の技（筋力と知力の大きい方で強くなる） */
   magicSword?: boolean;

@@ -176,7 +176,7 @@ function buildResource(poi: PoiDef, p: Parts): void {
   }
 }
 
-/** 光る部分（光苔） */
+/** 光る部分（ヒカリゴケ） */
 function buildGlow(poi: PoiDef, glow: Parts): void {
   if (poi.yields?.[0]?.item === "glow_moss") for (const [x, z] of [[0.3, 0.2], [-1, 0.7], [1.2, -0.5]] as const) glow.sphere("#7FF0E8", 0.5, x, 0.4, z, 0.6);
 }

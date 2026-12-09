@@ -16,21 +16,21 @@ import {
 import type { EnemySim } from "./enemyTypes.js";
 import type { PlayerSim } from "./playerSim.js";
 
-/** 守護獣の技が使う、部屋のもの */
+/** 守護神の技が使う、部屋のもの */
 export interface GuardianSkillHost {
   players: () => ReadonlyMap<string, PlayerSim>;
   rng: () => number;
-  /** 守護獣の攻撃が当たった（power は攻撃力の倍率） */
+  /** 守護神の攻撃が当たった（power は攻撃力の倍率） */
   hit: (g: EnemySim, id: string, power: number) => void;
   /** 戦いの様子が変わった（全員に送り直す） */
   changed: () => void;
 }
 
 /**
- * 守護獣の特別な技（server だけ）：
+ * 守護神の特別な技（server だけ）：
  * - 蔦の拘束（段階2から）：決まった間隔で、生きている1人をその場に縛る（MoveState の holdLeft）。
  *   縛られた人は少しずつ締め付けられ、振りほどく（struggle）たびに早くほどける。何もしなくても BIND_SEC 秒でほどける
- * - 森の咆哮（段階3から）：角が光ってから ROAR_WINDUP_SEC 秒後に、守護獣から見て柱の陰にいない全員に大ダメージ
+ * - 森の咆哮（段階3から）：角が光ってから ROAR_WINDUP_SEC 秒後に、守護神から見て柱の陰にいない全員に大ダメージ
  */
 export class GuardianSkills {
   private bindTimer = BIND_FIRST_SEC;
@@ -56,7 +56,7 @@ export class GuardianSkills {
   }
 
   /**
-   * 戦っているあいだ毎回呼ぶ。canStart は咆哮を始めてよいか（守護獣が攻撃の合間にいる）。
+   * 戦っているあいだ毎回呼ぶ。canStart は咆哮を始めてよいか（守護神が攻撃の合間にいる）。
    * 角が光っている（咆哮の構え）あいだは true
    */
   tick(g: EnemySim, dt: number, phase: 1 | 2 | 3, canStart: boolean): boolean {
@@ -68,7 +68,7 @@ export class GuardianSkills {
     return this.roarLeft > 0;
   }
 
-  /** 戦いが止まった（守護獣が倒れた・誰もいなくなった）：角の光と拘束を消す */
+  /** 戦いが止まった（守護神が倒れた・誰もいなくなった）：角の光と拘束を消す */
   stop(): void {
     if (this.roarLeft > 0) {
       this.roarLeft = 0;

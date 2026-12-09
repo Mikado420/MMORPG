@@ -17,10 +17,10 @@ import { HAZE, HILL_COLOR, LANDMARK_NIGHT, type Cell } from "./landmarkConfig";
 export class LandmarkBatch {
   private lit: Mesh[] = [];
   private glow: Mesh[] = [];
-  /** 昼だけ見える虹と、夜に明るさが増す魔晶 */
+  /** 昼だけ見える虹と、夜に明るさが増す水晶 */
   private rainbow: Mesh[] = [];
   private crystal: Mesh[] = [];
-  /** 夜に、魔晶のまわりの地面をほのかに照らす光の円 */
+  /** 夜に、水晶のまわりの地面をほのかに照らす光の円 */
   readonly halo: NightGlow;
   private built: { rainbow?: StandardMaterial; crystal?: StandardMaterial } = {};
 
@@ -43,7 +43,7 @@ export class LandmarkBatch {
     return mesh;
   }
 
-  /** 昼夜に合わせて見た目を変える（night は 0：昼 〜 1：夜）。虹は昼だけ、魔晶は夜に強く光る */
+  /** 昼夜に合わせて見た目を変える（night は 0：昼 〜 1：夜）。虹は昼だけ、水晶は夜に強く光る */
   setNight(night: number): void {
     this.halo.update(night);
     const r = this.built.rainbow;

@@ -5,9 +5,9 @@ import { sphere } from "./hillEnemyMeshes";
 import { bakeTemplate } from "./modelKit";
 import { MOSS_GUARDIAN_LOOK as L } from "./sanctuary/sanctuaryConfig";
 
-// 守護獣の聖域の敵の見た目（苔の番人）。足元が y=0、前が +z
+// 守護神の聖域の敵の見た目（森の番人）。足元が y=0、前が +z
 
-/** 苔の番人：苔むした石を積んだ巨体。太い腕と小さな頭、背中と肩に生えた光る苔、緑に光る目 */
+/** 森の番人：苔むした石を積んだ巨体。太い腕と小さな頭、背中と肩に生えた光る苔、緑に光る目 */
 export function buildMossGuardian(scene: Scene): Mesh {
   const parts = [
     cyl(scene, L.stone, 2.4, 3.0, 2.6, 0, 1.9, 0),

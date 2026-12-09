@@ -88,7 +88,7 @@ describe("古樹の根の迷宮の地図", () => {
     expect(degree.filter((n) => n === 1).length).toBeGreaterThanOrEqual(3);
   });
 
-  it("毒キノコ人と樹人がいて、茸の王は最奥に1体だけ", () => {
+  it("マッシドとトレントがいて、マッシドキングは最奥に1体だけ", () => {
     const spawns = expandCamps(d3.camps);
     expect(spawns.some((s) => s.kind === "poison_shroom")).toBe(true);
     expect(spawns.some((s) => s.kind === "treant")).toBe(true);
@@ -104,7 +104,7 @@ describe("古樹の根の迷宮の地図", () => {
   });
 });
 
-describe("茸の王", () => {
+describe("マッシドキング", () => {
   const king = ENEMY_DEFS.mushroom_king;
 
   it("分身を呼び、胞子を撒く。分身は中ボスではなく、倒れると胞子を撒き、経験値もアイテムもない", () => {

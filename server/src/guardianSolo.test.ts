@@ -23,7 +23,7 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** 守護獣の聖域まで来た剣士（根の迷宮の剣と樹皮の鎧、回復薬20個） */
+/** 守護神の聖域まで来た剣士（根の迷宮の剣と古樹皮の鎧、ポーション20個） */
 function soloSwordsman(): PlayerProgress {
   const save = newPlayerSave("ソロ");
   save.equipment = { weapon: { id: "spore_sword", quality: 1, plus: 0 }, armor: { id: "bark_armor", quality: 1, plus: 0 } };
@@ -32,8 +32,8 @@ function soloSwordsman(): PlayerProgress {
 }
 
 /**
- * ソロの人の動き（ふつうの人がする程度）：守護獣に近づいて攻撃し続ける。構えを見たら離れる（突進は横へ避ける）。
- * 角が光ったら、いちばん近い柱の陰へ走る。縛られたら連打で振りほどく。HP が減ったら回復薬を飲む
+ * ソロの人の動き（ふつうの人がする程度）：守護神に近づいて攻撃し続ける。構えを見たら離れる（突進は横へ避ける）。
+ * 角が光ったら、いちばん近い柱の陰へ走る。縛られたら連打で振りほどく。HP が減ったらポーションを飲む
  */
 function botStep(sim: GuardianSim, seq: number): void {
   const me = sim.snapshot().find((p) => p.id === "a")!;
@@ -44,7 +44,7 @@ function botStep(sim: GuardianSim, seq: number): void {
   if ((me.holdLeft ?? 0) > 0) sim.struggle("a");
   if (me.hp < 70) sim.useItem("a", "potion");
   if (status.roar > 0) {
-    // 守護獣から見て、いちばん近い柱の真後ろへ
+    // 守護神から見て、いちばん近い柱の真後ろへ
     const p = PILLARS.reduce((a, b) => (Math.hypot(b.x - me.x, b.z - me.z) < Math.hypot(a.x - me.x, a.z - me.z) ? b : a));
     const d = Math.hypot(p.x - g.x, p.z - g.z);
     const k = PILLAR_RADIUS + PLAYER_RADIUS + 0.8;
@@ -88,7 +88,7 @@ function botStep(sim: GuardianSim, seq: number): void {
 }
 
 describe("ソロで倒せる", () => {
-  it.each([3, 11, 29])("聖域まで来た剣士1人で、10分以内に守護獣を倒せる（乱数 %i）", (seed) => {
+  it.each([3, 11, 29])("聖域まで来た剣士1人で、10分以内に守護神を倒せる（乱数 %i）", (seed) => {
     const sim = new GuardianSim({ spawns: expandCamps(GUARDIAN_CAMPS), rng: seeded(seed) });
     sim.addPlayer("a", undefined, soloSwordsman());
     let deaths = 0;

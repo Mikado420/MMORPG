@@ -70,7 +70,7 @@ describe("調合の点数・品質", () => {
 });
 
 describe("薬の品質と回復量・店の薬との重なり", () => {
-  it("★が高いほど回復量が多い。★1は店の回復薬と同じ", () => {
+  it("★が高いほど回復量が多い。★1は店のポーションと同じ", () => {
     expect(potionEffect("potion", 1).hp).toBe(POTION_HEAL_HP);
     expect(potionEffect("potion", 5).hp).toBeGreaterThan(potionEffect("potion", 3).hp);
     expect(potionEffect("hi_potion", 1).hp).toBe(HI_POTION_HEAL_HP);
@@ -97,7 +97,7 @@ describe("薬の品質と回復量・店の薬との重なり", () => {
     expect(SELL_PRICES.potion_5).toBeGreaterThan(SELL_PRICES.potion);
   });
 
-  it("古い保存データ（調合の欄がない）は、調合レベル1で読め、持っている回復薬・解毒薬はそのまま", () => {
+  it("古い保存データ（調合の欄がない）は、調合レベル1で読め、持っているポーション・アンチドートはそのまま", () => {
     const old = JSON.parse(JSON.stringify(newPlayerSave("古い人"))) as Record<string, unknown>;
     old.crafts = { smithing: { level: 3, exp: 5 }, cooking: { level: 2, exp: 1 } };
     old.items = [{ item: "potion", count: 4 }, { item: "antidote", count: 2 }];
@@ -139,7 +139,7 @@ describe("調合のミニゲーム・薬を使う（WorldSim）", () => {
     expect(progress.count("herb")).toBe(30);
   });
 
-  it("品質の高い回復薬ほど多く回復する。HP が満タンなら使わない", () => {
+  it("品質の高いポーションほど多く回復する。HP が満タンなら使わない", () => {
     const p = brewer();
     p.addItem("potion_5", 2);
     p.addItem("antidote_3", 1);
@@ -154,7 +154,7 @@ describe("調合のミニゲーム・薬を使う（WorldSim）", () => {
     expect(p.count("antidote_3")).toBe(1);
   });
 
-  it("MP 回復薬は MP が減っているときだけ使え、割合で回復する", () => {
+  it("MP ポーションは MP が減っているときだけ使え、割合で回復する", () => {
     const p = brewer();
     p.addItem("mp_potion_3", 2);
     const { sim } = setup(town, p);

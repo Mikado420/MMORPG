@@ -1,4 +1,4 @@
-// 鏡の湖の敵（C5）：湖ガエル・湖の大ナマズ・水の精。数値はまだ仮。あとで調整する。
+// 鏡の湖の敵（C5）：レイクトード・アギト・水の精霊。数値はまだ仮。あとで調整する。
 // 動きを決めるのは server（server/src/enemyAi.ts・enemyLakeAi.ts）。client は見た目にだけ使う
 
 import type { EnemyAct, EnemyDef } from "./enemyDefs.js";
@@ -7,9 +7,9 @@ import { isLakeCell, worldToCol, worldToRow } from "./terrain.js";
 export type LakeEnemyKind = "lake_frog" | "giant_catfish" | "water_spirit";
 
 export const LAKE_ENEMY_DEFS: Record<LakeEnemyKind, EnemyDef> = {
-  // 湖ガエル：少し離れた所で構えて舌をのばす。舌に当たると、カエルの目の前まで引き寄せられる
+  // レイクトード：少し離れた所で構えて舌をのばす。舌に当たると、カエルの目の前まで引き寄せられる
   lake_frog: {
-    name: "湖ガエル",
+    name: "レイクトード",
     radius: 0.6,
     element: "water",
     hp: 80,
@@ -36,10 +36,10 @@ export const LAKE_ENEMY_DEFS: Record<LakeEnemyKind, EnemyDef> = {
     drops: [{ item: "frog_leg", chance: 0.65, min: 1, max: 2 }],
     shot: { width: 0.35, pull: 1.4 },
   },
-  // 湖の大ナマズ：ふだんは水の中に潜っていて攻撃できない。岸に近づいた人へ、水の中から飛び出して体当たりする。
+  // アギト：ふだんは水の中に潜っていて攻撃できない。岸に近づいた人へ、水の中から飛び出して体当たりする。
   // 陸に上がると動きは遅く、体当たりのあとのすきが長い
   giant_catfish: {
-    name: "湖の大ナマズ",
+    name: "アギト",
     radius: 1.0,
     element: "water",
     hp: 120,
@@ -69,9 +69,9 @@ export const LAKE_ENEMY_DEFS: Record<LakeEnemyKind, EnemyDef> = {
     ],
     swims: true,
   },
-  // 水の精：宙に浮かび、近づかれると下がって間をとり、離れた所から水の魔法を放つ（2体の群れ）
+  // 水の精霊：宙に浮かび、近づかれると下がって間をとり、離れた所から水の魔法を放つ（2体の群れ）
   water_spirit: {
-    name: "水の精",
+    name: "水の精霊",
     radius: 0.5,
     element: "water",
     hp: 75,

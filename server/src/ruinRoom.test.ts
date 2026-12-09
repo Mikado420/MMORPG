@@ -34,7 +34,7 @@ describe("D2 湖底の遺跡（洞窟と同じ仕組みの別の部屋）", () =
     await waitFor(() => c.inventory !== null && c.cave !== null);
     expect(c.count("frog_leg")).toBe(2);
     expect(c.cave).toEqual({ type: "cave", cleared: false, opened: false, doors: [false, false], traps: [] });
-    // 舟着き場に立ち、遺跡の敵（水の精）が見える
+    // 舟着き場に立ち、遺跡の敵（水の精霊）が見える
     const me = c.see(c.id)!;
     expect(Math.hypot(me.x - d2.start.x, me.z - d2.start.z)).toBeLessThanOrEqual(d2.start.radius + 0.01);
     await c.teleport(0, 24);

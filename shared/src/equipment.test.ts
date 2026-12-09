@@ -66,8 +66,8 @@ describe("装備の強さ", () => {
   });
 
   it("表示名に品質と段階が入る", () => {
-    expect(equipLabel({ id: "wood_sword", quality: 3, plus: 2 })).toBe("木の剣 ★★★ +2");
-    expect(equipLabel({ id: "cloth_clothes", quality: 1, plus: 0 })).toBe("布の服 ★");
+    expect(equipLabel({ id: "wood_sword", quality: 3, plus: 2 })).toBe("樫の木剣 ★★★ +2");
+    expect(equipLabel({ id: "cloth_clothes", quality: 1, plus: 0 })).toBe("旅人の服 ★");
   });
 });
 

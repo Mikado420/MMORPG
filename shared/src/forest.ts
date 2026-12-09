@@ -66,7 +66,7 @@ export function forestDepth(x: number, z: number, height: number): number {
   return forestWeight(x, z, height) * smoothstep(380, 170, worldToRow(z));
 }
 
-/** 森の村の建物の種類（家・調合室・薬草の店） */
+/** 森の村の建物の種類（家・調合室・ハーブの店） */
 export type ForestBuildingKind = "house" | "alchemy" | "herb";
 
 /** 森の村の建物（村の中心からの位置。w・d・h は幅・奥行き・壁の高さ。priority は設定で減らすときの順） */
@@ -108,15 +108,15 @@ const VILLAGE = { x: FOREST_VILLAGE_X, z: FOREST_VILLAGE_Z };
 export const FOREST_NPCS: readonly NpcDef[] = [
   {
     id: "forest_herbalist", name: "薬草屋 リーネ", role: "herbalist", origin: VILLAGE, dx: 14, dz: 10, wander: 0, priority: 0,
-    lines: ["いらっしゃい。解毒薬なら、ここにそろっていますよ。", "毒キノコ人を倒すときは気をつけて。倒れるときに毒の胞子をまき散らすの。"],
+    lines: ["いらっしゃい。アンチドートなら、ここにそろっていますよ。", "マッシドを倒すときは気をつけて。倒れるときにポイズンスポアをまき散らすの。"],
   },
   {
     id: "forest_alchemist", name: "調合師 オルガ", role: "alchemist", origin: VILLAGE, dx: 15, dz: -9, wander: 0, priority: 0,
-    lines: ["ここは村の調合室。薬草と茸から、いろいろな薬を作るのさ。", "薬草を持っておいで。色を見極めて、いい薬に仕上げてあげよう。"],
+    lines: ["ここは村の調合室。ハーブと茸から、いろいろな薬を作るのさ。", "ハーブを持っておいで。色を見極めて、いい薬に仕上げてあげよう。"],
   },
   {
     id: "forest_hunter", name: "狩人 ダン", role: "citizen", origin: VILLAGE, dx: 4, dz: 4, wander: 0, priority: 0,
-    lines: ["森狼は群れで来る。気づいたら囲まれているぞ。背中を見せるな。", "樹人の叩きつけは、腕を振り上げたらすぐ離れろ。足元が割れるほどの力だ。"],
+    lines: ["ウッドハウンドは群れで来る。気づいたら囲まれているぞ。背中を見せるな。", "トレントの叩きつけは、腕を振り上げたらすぐ離れろ。足元が割れるほどの力だ。"],
   },
   {
     id: "forest_child", name: "村の子ども ルカ", role: "citizen", origin: VILLAGE, dx: -6, dz: 14, wander: 14, priority: 1,

@@ -1,15 +1,15 @@
-// D3 古樹の根の迷宮の敵（C8）：中ボス「茸の王」と、王が出す分身。数値はまだ仮。あとで調整する。
-// 迷宮には毒キノコ人・樹人（forestEnemies.ts）も出る。動きを決めるのは server（server/src/enemyAi.ts・rootSim.ts）
+// D3 古樹の根の迷宮の敵（C8）：中ボス「マッシドキング」と、王が出す分身。数値はまだ仮。あとで調整する。
+// 迷宮にはマッシド・トレント（forestEnemies.ts）も出る。動きを決めるのは server（server/src/enemyAi.ts・rootSim.ts）
 
 import type { EnemyDef } from "./enemyDefs.js";
 
 export type RootEnemyKind = "mushroom_king" | "king_clone";
 
 export const ROOT_ENEMY_DEFS: Record<RootEnemyKind, EnemyDef> = {
-  // 茸の王（中ボス）：大きな毒キノコ。構えてから傘で前を叩きつけ、ときどき毒の胞子をまわりの広い範囲に撒く。
+  // マッシドキング（中ボス）：大きな毒キノコ。構えてから傘で前を叩きつけ、ときどきポイズンスポアをまわりの広い範囲に撒く。
   // 戦っているあいだ分身を出し、HP が半分になると激昂して、すぐに分身を呼ぶ
   mushroom_king: {
-    name: "茸の王",
+    name: "マッシドキング",
     radius: 1.5,
     element: "wind",
     hp: 1500,
@@ -43,10 +43,10 @@ export const ROOT_ENEMY_DEFS: Record<RootEnemyKind, EnemyDef> = {
     enrage: { hpRatio: 0.5, speedMult: 1.25, windupMult: 0.75, powerMult: 1.2 },
     traps: { everySec: 10, count: 4, radius: 2.6, delaySec: 1.5, power: 0.5, spores: 6 },
   },
-  // 茸の王の分身：王と同じ姿の、少し小さく弱い分身。倒れると毒の胞子を撒く。経験値もアイテムもない。
+  // マッシドキングの分身：王と同じ姿の、少し小さく弱い分身。倒れるとポイズンスポアを撒く。経験値もアイテムもない。
   // 王が倒れると、残っている分身も消える
   king_clone: {
-    name: "茸の王の分身",
+    name: "マッシドキングの分身",
     radius: 1.1,
     element: "wind",
     hp: 120,

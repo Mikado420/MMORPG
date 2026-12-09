@@ -5,7 +5,7 @@ import { FOREST_ENEMY_LOOK } from "./forest/forestConfig";
 import { cone, leg, sphere } from "./hillEnemyMeshes";
 import { bakeTemplate, paint } from "./modelKit";
 
-// 古樹の森の敵の見た目（森狼・毒キノコ人・樹人）。どれも足元が y=0、前が +z
+// 古樹の森の敵の見た目（ウッドハウンド・マッシド・トレント）。どれも足元が y=0、前が +z
 
 export function cyl(scene: Scene, color: string, dTop: number, dBottom: number, h: number, x: number, y: number, z: number, rx = 0, rz = 0): Mesh {
   const m = paint(CreateCylinder(`fc-${color}-${h}`, { height: h, diameterTop: dTop, diameterBottom: dBottom, tessellation: 7 }, scene), color);
@@ -14,7 +14,7 @@ export function cyl(scene: Scene, color: string, dTop: number, dBottom: number, 
   return m;
 }
 
-/** 森狼：野犬より大きく、灰色の毛と首のたてがみ、光る緑の目 */
+/** ウッドハウンド：ハウンドより大きく、灰色の毛と首のたてがみ、光る緑の目 */
 export function buildForestWolf(scene: Scene): Mesh {
   const c = FOREST_ENEMY_LOOK.wolf;
   const parts = [
@@ -33,7 +33,7 @@ export function buildForestWolf(scene: Scene): Mesh {
   return bakeTemplate(scene, "forestWolfTemplate", parts);
 }
 
-/** 毒キノコ人：太い白い柄の体に、紫の大きな傘と黄色い斑点。短い腕と小さな目 */
+/** マッシド：太い白い柄の体に、紫の大きな傘と黄色い斑点。短い腕と小さな目 */
 export function buildPoisonShroom(scene: Scene): Mesh {
   const c = FOREST_ENEMY_LOOK.shroom;
   const parts = [
@@ -56,7 +56,7 @@ export function buildPoisonShroom(scene: Scene): Mesh {
   return bakeTemplate(scene, "poisonShroomTemplate", parts, FOREST_ENEMY_LOOK.glow * 0.4);
 }
 
-/** 樹人：太い幹の体に葉の茂った頭、枝の腕、根の足。光る目 */
+/** トレント：太い幹の体に葉の茂った頭、枝の腕、根の足。光る目 */
 export function buildTreant(scene: Scene): Mesh {
   const c = FOREST_ENEMY_LOOK.treant;
   const parts = [

@@ -5,17 +5,17 @@ export const LAKE_ENEMY_LOOK = {
   frog: { body: "#5E8F4A", belly: "#E6E2B0", spot: "#3E6A34", eye: "#F2E06A", pupil: "#1A1A14", mouth: "#3A2A2A" },
   catfish: { body: "#4E5A58", belly: "#9AA49A", mouth: "#2A2626", eye: "#E8D27A", whisker: "#36302C", fin: "#3E4846" },
   spirit: { body: "#6EC8F0", head: "#9ADCF8", core: "#E8FCFF", eye: "#1E4A78", ring: "#C8F0FF" },
-  /** 水の精が自分で光る強さ（0〜1） */
+  /** 水の精霊が自分で光る強さ（0〜1） */
   spiritGlow: 0.45,
 } as const;
 
 /** 湖の敵の動きの見た目 */
 export const LAKE_ENEMY_ANIM = {
-  /** 水の精が浮かぶ高さ（m）と、上下にゆれる幅（m）・速さ */
+  /** 水の精霊が浮かぶ高さ（m）と、上下にゆれる幅（m）・速さ */
   spiritHover: 0.7,
   spiritBob: 0.15,
   spiritBobSpeed: 2.2,
-  /** 潜っている大ナマズの、水面からの深さ（m）と、構えたとき水面から出す高さ（m） */
+  /** 潜っているアギトの、水面からの深さ（m）と、構えたとき水面から出す高さ（m） */
   catfishDepth: 1.3,
   catfishSurface: 0.5,
   /** 体当たりで飛び出す高さ（m） */
@@ -25,7 +25,7 @@ export const LAKE_ENEMY_ANIM = {
   frogHopHeight: 0.3,
 } as const;
 
-/** 舌の見た目（湖ガエル）：口の高さ（m）と色・太さ */
+/** 舌の見た目（レイクトード）：口の高さ（m）と色・太さ */
 export const TONGUE_LOOK = { height: 0.45, color: "#E87A9A", size: 0.16 } as const;
 
 /**

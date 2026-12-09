@@ -61,7 +61,7 @@ export const CHAR_COLORS = {
   orb: "#8FD8FF",
 } as const;
 
-/** 武器の段階ごとの色（0：最初の武器は職業ごとのもとの色のまま。1：銅、2：猪牙、3：角飾り、4：王胞子、5：守護獣の角） */
+/** 武器の段階ごとの色（0：最初の武器は職業ごとのもとの色のまま。1：銅、2：王牙、3：角飾り、4：王胞子、5：守護神の角） */
 export const WEAPON_TIER_COLORS: readonly (string | null)[] = [null, "#C8794A", "#EFE6CC", "#8FA8C8", "#B58AE0", "#6FE0A0"];
 /** この段階から、武器に飾りの玉が付く */
 export const WEAPON_GEM_TIER = 4;

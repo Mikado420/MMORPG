@@ -13,7 +13,7 @@ import {
 } from "@mmorpg/shared";
 import { WorldSim } from "./worldSim.js";
 
-// 鏡の湖の敵（湖ガエル・湖の大ナマズ・水の精）の動き
+// 鏡の湖の敵（レイクトード・アギト・水の精霊）の動き
 
 const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url));
 const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHTMAP_SIZE);
@@ -45,7 +45,7 @@ function shore(): { land: { x: number; z: number }; water: { x: number; z: numbe
   return { land, water: { x, z: wz + 3 } };
 }
 
-describe("湖ガエル", () => {
+describe("レイクトード", () => {
   it("離れた所から舌をのばし、当たった人をカエルの目の前まで引き寄せる", () => {
     const sim = makeSim([{ kind: "lake_frog", level: 9, ...MARSH, count: 1, spread: 0 }]);
     const start = { x: MARSH.x, z: MARSH.z + 6.5 };
@@ -83,7 +83,7 @@ describe("湖ガエル", () => {
   });
 });
 
-describe("湖の大ナマズ", () => {
+describe("アギト", () => {
   it("水の中に潜っているあいだは攻撃が当たらず、岸に近づくと飛び出して体当たりする。陸ではすきに攻撃が当たる", () => {
     const { land, water } = shore();
     const sim = makeSim([{ kind: "giant_catfish", level: 12, ...water, count: 1, spread: 0 }]);
@@ -112,7 +112,7 @@ describe("湖の大ナマズ", () => {
   });
 });
 
-describe("水の精", () => {
+describe("水の精霊", () => {
   it("離れた所から水の魔法を放ち、近づかれると下がる", () => {
     const sim = makeSim([{ kind: "water_spirit", level: 14, ...MARSH, count: 1, spread: 0 }]);
     sim.addPlayer("a", { x: MARSH.x, z: MARSH.z + 10 });

@@ -21,7 +21,7 @@ export interface CaveCorridor {
   halfWidth: number;
 }
 
-/** 入口の広間 → 広間1 → 広間2 → 広間3 → 族長の広間（最奥）の順に、北へ進む */
+/** 入口の広間 → 広間1 → 広間2 → 広間3 → ゴブリンロードの広間（最奥）の順に、北へ進む */
 export const CAVE_HALLS: readonly CaveHall[] = [
   { x: 0, z: 0, r: 8 },
   { x: 0, z: 30, r: 9 },
@@ -46,7 +46,7 @@ export const CAVE_START_RADIUS = 2.5;
 export const CAVE_EXIT_X = 0;
 export const CAVE_EXIT_Z = -5;
 
-/** 族長の広間の宝箱と、族長を倒すと開く帰り道の光 */
+/** ゴブリンロードの広間の宝箱と、ゴブリンロードを倒すと開く帰り道の光 */
 export const CAVE_CHEST_X = 0;
 export const CAVE_CHEST_Z = 138;
 export const CAVE_BOSS_EXIT_X = 7;
@@ -107,7 +107,7 @@ export const CAVE_CAMPS: readonly EnemyCamp[] = [
   { kind: "goblin", level: 10, x: 30, z: 88, count: 2, spread: 2.5, facing: Math.PI, group: 3 },
   { kind: "goblin_archer", level: 10, x: 34, z: 96, count: 1, spread: 0, facing: Math.PI, group: 3 },
   { kind: "goblin_shaman", level: 10, x: 26, z: 97, count: 1, spread: 0, facing: Math.PI, group: 3 },
-  // 族長の広間：族長と、そばの呪術師
+  // ゴブリンロードの広間：ゴブリンロードと、そばの呪術師
   { kind: "goblin_chief", level: 14, x: 0, z: 130, count: 1, spread: 0, facing: Math.PI, group: 4 },
   { kind: "goblin_shaman", level: 11, x: -6, z: 136, count: 1, spread: 0, facing: Math.PI, group: 4 },
 ];

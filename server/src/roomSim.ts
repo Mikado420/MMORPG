@@ -45,7 +45,7 @@ export abstract class RoomSim extends RoomSimBase {
   }
 
   /**
-   * 持ち物を使う（回復薬・解毒薬）。倒れている・使っても意味がない（HP が満タン・毒ではない）・持っていないときは使わない。
+   * 持ち物を使う（ポーション・アンチドート）。倒れている・使っても意味がない（HP が満タン・毒ではない）・持っていないときは使わない。
    * 使えたら true
    */
   useItem(id: string, item: unknown): boolean {
@@ -127,7 +127,7 @@ export abstract class RoomSim extends RoomSimBase {
       (id, x, z) => this.pullPlayer(id, x, z),
       (id, sec) => this.slowPlayer(id, sec),
     );
-    // 毒の胞子の雲の中にいる人は毒になる
+    // ポイズンスポアの雲の中にいる人は毒になる
     for (const id of this.enemies.spores.tick(dt, this.targets())) {
       const sim = this.players.get(id);
       if (sim) poisonPlayer(sim);

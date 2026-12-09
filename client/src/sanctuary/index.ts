@@ -6,7 +6,7 @@ import { BarrierMesh } from "./barrierMesh";
 import { SANCTUARY_SCENERY } from "./sanctuaryConfig";
 import { SanctuaryScenery } from "./sanctuaryScenery";
 
-/** 守護獣の聖域：結界の光の壁と、聖域の景色（浮遊岩・光る苔・光の粒）。地面の色は terrain/colors.ts、空・霧は hills/ambience.ts */
+/** 守護神の聖域：結界の光の壁と、聖域の景色（浮遊岩・光る苔・光の粒）。地面の色は terrain/colors.ts、空・霧は hills/ambience.ts */
 export interface Sanctuary {
   /** 結界の通れる・通れないの知らせと、歩く判定の切り替え */
   guard: BarrierGuard;

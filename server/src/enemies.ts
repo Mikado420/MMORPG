@@ -87,7 +87,7 @@ function createEnemy(s: EnemySpawn, rng: () => number, summoned = false): EnemyS
 }
 
 /**
- * 部屋の中の敵（かかし・草原の敵・風車の丘の敵と猪王・洞窟の敵）。
+ * 部屋の中の敵（かかし・草原の敵・風車の丘の敵とキングボア・洞窟の敵）。
  * 出現・動き・攻撃・HP の増減は server だけで行い、全員に同じ値を配る。
  * 外の大陸では、倒されるとしばらくして同じ場所に戻ってくる。洞窟では戻ってこない
  */
@@ -98,7 +98,7 @@ export class Enemies {
   private summonCount = 0;
   /** 入れない場所の判定（tick で受け取ったもの。手下を呼ぶ場所に使う） */
   private walkable: WalkableFn = () => true;
-  /** 倒れた毒キノコ人が残した毒の胞子の雲（部屋の計算で、中にいる人を毒にする） */
+  /** 倒れたマッシドが残したポイズンスポアの雲（部屋の計算で、中にいる人を毒にする） */
   readonly spores = new SporeClouds();
 
   /**
@@ -220,7 +220,7 @@ export class Enemies {
       movePlayer,
       slowPlayer,
     };
-    // 泳ぐ敵（湖の大ナマズ）は、湖の水の中も動ける
+    // 泳ぐ敵（アギト）は、湖の水の中も動ける
     const swimCtx: AiContext = { ...ctx, walkable: swimWalkable(walkable) };
     for (const e of [...this.list]) {
       if (e.def.nightOnly && this.nightStep(e, dt)) continue;
@@ -341,7 +341,7 @@ export class Enemies {
     }
   }
 
-  /** 呼ばれた手下（茸の王の分身）を、すべて消す（倒れた扱い。経験値・ドロップ・胞子はない） */
+  /** 呼ばれた手下（マッシドキングの分身）を、すべて消す（倒れた扱い。経験値・ドロップ・胞子はない） */
   dismissSummons(): void {
     for (const e of this.list) {
       if (!e.summoned || e.hp <= 0) continue;

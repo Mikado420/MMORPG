@@ -9,7 +9,7 @@ import { colToWorld, rowToWorld, worldToCol, worldToRow } from "./terrain.js";
 /** 場所の種類：見どころ・採取・採掘・釣り・宝箱 */
 export type PoiKind = "sight" | "gather" | "mine" | "fish" | "chest";
 
-/** 見どころの見た目と働き（statue は祈ると強化、rest は行商人の店、spring は水を飲むと MP が回復、altar は聖域の祭壇（D4 までは「守護獣が眠っている」と出すだけ）、ほかは眺めるだけ） */
+/** 見どころの見た目と働き（statue は祈ると強化、rest は行商人の店、spring は水を飲むと MP が回復、altar は聖域の祭壇（D4 までは「守護神が眠っている」と出すだけ）、ほかは眺めるだけ） */
 export type SightLook =
   | "wreck"
   | "hut"
@@ -96,7 +96,7 @@ export const FISH_WAIT_MAX_SEC = 5;
 export const FISH_WINDOW_SEC = 1.2;
 /** 通信のずれのぶん、押せる時間に足す（秒）。合図の前に押したら失敗 */
 export const FISH_LATENCY_SLACK_SEC = 0.5;
-/** 大きな魚が釣れる確率 */
+/** レイクトラウトが釣れる確率 */
 export const FISH_BIG_CHANCE = 0.2;
 
 /** 女神像で祈ると、この時間（秒）のあいだ、攻撃力が上がり、受けるダメージが減る */
@@ -150,10 +150,10 @@ export const POIS: readonly PoiDef[] = [
   sight(610, 470, "森の入口の祠", "shrine"),
   // 採取
   gather(795, 930, "潮だまり", "tide_shell", 2, 3),
-  gather(285, 300, "森の薬草", "herb", 2, 4),
+  gather(285, 300, "森のハーブ", "herb", 2, 4),
   gather(845, 805, "果樹園", "orchard_fruit", 2, 4),
-  gather(290, 700, "薬草の群生地", "herb", 3, 5),
-  gather(510, 200, "光苔の採取地", "glow_moss", 2, 3),
+  gather(290, 700, "ハーブの群生地", "herb", 3, 5),
+  gather(510, 200, "ヒカリゴケの採取地", "glow_moss", 2, 3),
   gather(190, 925, "", "tide_shell", 2, 3),
   gather(55, 800, "", "tide_shell", 1, 3),
   gather(395, 330, "", "herb", 2, 4),
@@ -177,7 +177,7 @@ export const POIS: readonly PoiDef[] = [
   sight(680, 235, "狩人の小屋", "hunter"),
   sight(500, 35, "北の岬", "cape", [8, 20]),
   sight(360, 45, "精霊の泉", "spring", [-2, -29]),
-  // 守護獣の聖域の祭壇（D3）。窪地の真ん中。D4 で大ボスの入口になる
+  // 守護神の聖域の祭壇（D3）。窪地の真ん中。D4 で大ボスの入口になる
   sight(115, 115, "聖域の祭壇", "altar"),
   // 古い墓所（E6）。森の北の外れ。夜は骸骨兵が出る
   sight(700, 130, "古い墓所", "grave"),

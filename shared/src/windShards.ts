@@ -62,8 +62,8 @@ export interface ShardReward {
 }
 
 export const SHARD_REWARDS: readonly ShardReward[] = [
-  { count: 10, gold: 500, items: [{ item: "potion", count: 5 }], text: "お金 500 と回復薬 5個" },
-  { count: 20, gold: 0, items: [], dish: "wind_salad", text: "料理のレシピ書「風草のサラダ」" },
+  { count: 10, gold: 500, items: [{ item: "potion", count: 5 }], text: "お金 500 とポーション 5個" },
+  { count: 20, gold: 0, items: [], dish: "wind_salad", text: "料理のレシピ書「翠風のハーブサラダ」" },
   { count: 30, gold: 0, items: [], equip: "verdant_cloak", text: "防具「翠風の外套」" },
 ];
 

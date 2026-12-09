@@ -101,7 +101,7 @@ export function addFloatingRocks(b: LandmarkBatch): void {
   });
 }
 
-/** 魔晶：青く光る結晶の柱の束 */
+/** 水晶：青く光る結晶の柱の束 */
 export function addCrystals(b: LandmarkBatch): void {
   CRYSTALS.forEach(([col, row, s], i) => {
     const x = colToWorld(col);

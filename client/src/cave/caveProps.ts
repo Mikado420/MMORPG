@@ -11,7 +11,7 @@ import type { DungeonLook } from "./caveConfig";
 
 /** 宝箱・帰り道の光を出し入れし、松明をゆらす */
 export interface CaveProps {
-  /** 族長を倒した（宝箱と帰り道の光を出す） */
+  /** ゴブリンロードを倒した（宝箱と帰り道の光を出す） */
   setCleared(cleared: boolean): void;
   /** 自分が宝箱を開けた（ふたを開ける） */
   setOpened(opened: boolean): void;

@@ -29,7 +29,7 @@ const smith = NPCS.find((n) => n.role === "smith")!;
 const SMITH_SPOT = { x: PLAZA_X + smith.dx, z: PLAZA_Z + smith.dz + 1 };
 
 describe("装備を着ける・外す（PlayerProgress）", () => {
-  it("はじめての人は、木の剣と布の服を着けている", () => {
+  it("はじめての人は、樫の木剣と旅人の服を着けている", () => {
     const p = new PlayerProgress();
     expect(p.equipped("weapon")).toEqual({ id: "wood_sword", quality: 1, plus: 0 });
     expect(p.equipped("armor")).toEqual({ id: "cloth_clothes", quality: 1, plus: 0 });

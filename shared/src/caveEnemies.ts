@@ -1,4 +1,4 @@
-// D1 ゴブリンの洞窟の敵（B7）：ゴブリン弓兵・ゴブリン呪術師と、中ボス「ゴブリン族長」。数値はまだ仮。あとで調整する。
+// D1 ゴブリンの洞窟の敵（B7）：ゴブリンアーチャー・ゴブリンメイジと、中ボス「ゴブリンロード」。数値はまだ仮。あとで調整する。
 // 洞窟にはふつうのゴブリン（hillEnemies.ts）も出る。動きを決めるのは server（server/src/enemyAi.ts・enemyCaveAi.ts）
 
 import type { EnemyDef } from "./enemyDefs.js";
@@ -6,9 +6,9 @@ import type { EnemyDef } from "./enemyDefs.js";
 export type CaveEnemyKind = "goblin_archer" | "goblin_shaman" | "goblin_chief";
 
 export const CAVE_ENEMY_DEFS: Record<CaveEnemyKind, EnemyDef> = {
-  // ゴブリン弓兵：近づかれると下がって間をとり、構えてから矢を放つ（横へよければ当たらない）
+  // ゴブリンアーチャー：近づかれると下がって間をとり、構えてから矢を放つ（横へよければ当たらない）
   goblin_archer: {
-    name: "ゴブリン弓兵",
+    name: "ゴブリンアーチャー",
     radius: 0.45,
     element: "none",
     hp: 55,
@@ -39,9 +39,9 @@ export const CAVE_ENEMY_DEFS: Record<CaveEnemyKind, EnemyDef> = {
     shot: { width: 0.35 },
     keepAway: 5,
   },
-  // ゴブリン呪術師：傷ついた仲間を回復する（先に倒すべき敵）。回復しないときは遅い闇の弾を撃つ
+  // ゴブリンメイジ：傷ついた仲間を回復する（先に倒すべき敵）。回復しないときは遅い闇の弾を撃つ
   goblin_shaman: {
-    name: "ゴブリン呪術師",
+    name: "ゴブリンメイジ",
     radius: 0.45,
     element: "dark",
     hp: 60,
@@ -70,10 +70,10 @@ export const CAVE_ENEMY_DEFS: Record<CaveEnemyKind, EnemyDef> = {
     keepAway: 6,
     heal: { ratio: 0.25, below: 0.85, range: 11, cooldownSec: 5 },
   },
-  // ゴブリン族長（中ボス）：大振りの棍棒（長く構えて、前の広い範囲をなぎ払う）。
+  // ゴブリンロード（中ボス）：大振りの棍棒（長く構えて、前の広い範囲をなぎ払う）。
   // 戦っているあいだ手下を呼び、HP が半分を切ると激昂する
   goblin_chief: {
-    name: "ゴブリン族長",
+    name: "ゴブリンロード",
     radius: 0.9,
     element: "none",
     hp: 700,

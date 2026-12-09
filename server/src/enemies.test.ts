@@ -87,7 +87,7 @@ describe("草原スライム", () => {
   });
 });
 
-describe("角兎", () => {
+describe("アルミラ", () => {
   it("素早く近づき、離れた所から突進して当たる", () => {
     const sim = makeSim([{ kind: "rabbit", level: 2, ...FIELD, count: 1, spread: 0 }]);
     sim.addPlayer("a", { x: FIELD.x + 10, z: FIELD.z });

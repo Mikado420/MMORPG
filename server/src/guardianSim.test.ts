@@ -37,18 +37,18 @@ const runFor = (sim: GuardianSim, sec: number, until: () => boolean = () => fals
 const holdOf = (sim: GuardianSim, id: string) => sim.snapshot().find((p) => p.id === id)!.holdLeft ?? 0;
 const status = (sim: GuardianSim) => sim.takeStatusUpdates().at(-1)?.[1].guardian;
 
-/** 守護獣の HP を、最大 HP のその割合にする */
+/** 守護神の HP を、最大 HP のその割合にする */
 function setHpRatio(g: EnemySim, ratio: number): void {
   g.hp = Math.ceil(g.stats.maxHp * ratio);
 }
 
-/** 動かず、ふつうの技を出さない守護獣にする（蔦の拘束・咆哮だけを見る） */
+/** 動かず、ふつうの技を出さない守護神にする（蔦の拘束・咆哮だけを見る） */
 function calm(sim: GuardianSim): void {
   sim.passive = true;
 }
 
-describe("守護獣の戦いの場", () => {
-  it("D4 の洞窟の番号からは守護獣の計算が作られ、入口の間に立つ。守護獣は広場の奥にいる", () => {
+describe("守護神の戦いの場", () => {
+  it("D4 の洞窟の番号からは守護神の計算が作られ、入口の間に立つ。守護神は広場の奥にいる", () => {
     const sim = createDungeonSim("d4");
     expect(sim).toBeInstanceOf(GuardianSim);
     sim.addPlayer("a");
@@ -59,7 +59,7 @@ describe("守護獣の戦いの場", () => {
 });
 
 describe("段階の切り替わり", () => {
-  it("HP が 70% を切ると段階2で森の精を呼び、40% を切ると段階3で根の範囲攻撃を使う", () => {
+  it("HP が 70% を切ると段階2で森の精霊を呼び、40% を切ると段階3で根の範囲攻撃を使う", () => {
     const sim = makeSim();
     sim.addPlayer("a", { x: 0, z: ARENA.z - 3 });
     runFor(sim, 1);
@@ -133,7 +133,7 @@ describe("蔦の拘束", () => {
 });
 
 describe("森の咆哮と柱の陰", () => {
-  /** 柱の陰（守護獣から見て柱の真後ろ）と、陰にならない場所 */
+  /** 柱の陰（守護神から見て柱の真後ろ）と、陰にならない場所 */
   function spots(g: EnemySim) {
     const p = PILLARS[0]!;
     const d = Math.hypot(p.x - g.x, p.z - g.z);
@@ -152,7 +152,7 @@ describe("森の咆哮と柱の陰", () => {
     sim.addPlayer("a", at.hidden);
     sim.addPlayer("b", at.open);
     setHpRatio(g, 0.3);
-    // 森の精・根で倒れないよう、毎回 HP を満たし、森の精は消す（咆哮だけを見る）
+    // 森の精霊・根で倒れないよう、毎回 HP を満たし、森の精霊は消す（咆哮だけを見る）
     const keepAlive = () => {
       for (const id of ["a", "b"]) sim.setHp(id, 1000);
       sim.enemies.dismissSummons();
@@ -178,7 +178,7 @@ describe("森の咆哮と柱の陰", () => {
 });
 
 describe("人数による強さ", () => {
-  it("人数が増えると守護獣の HP が増え、減ると戻る", () => {
+  it("人数が増えると守護神の HP が増え、減ると戻る", () => {
     const sim = makeSim();
     sim.addPlayer("a");
     const solo = guardianOf(sim).stats.maxHp;

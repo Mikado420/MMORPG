@@ -70,7 +70,7 @@ export const FLOATING_ROCKS: ReadonlyArray<readonly [number, number, number]> = 
 ];
 export const FLOATING = { radiusPerSize: 2.2, hover: 60, hoverPerSize: 4 } as const;
 
-/** 魔晶：[列, 行, 大きさ] */
+/** 水晶：[列, 行, 大きさ] */
 export const CRYSTALS: ReadonlyArray<readonly [number, number, number]> = [
   [815, 200, 1.0],
   [905, 300, 0.9],
@@ -114,7 +114,7 @@ export const SEA_STACKS: readonly Cell[] = [
 ];
 export const ROCK_ARCH = { cell: [20, 690] as Cell, span: 20, height: 24 } as const;
 
-/** 昼夜での目印の見た目：魔晶の光り方は昼が弱く夜に最大。夜の光の円（魔晶のまわりのほのかな照らし）の色・大きさ（魔晶の大きさに対する割合）・濃さ */
+/** 昼夜での目印の見た目：水晶の光り方は昼が弱く夜に最大。夜の光の円（水晶のまわりのほのかな照らし）の色・大きさ（水晶の大きさに対する割合）・濃さ */
 export const LANDMARK_NIGHT = {
   crystalDay: 0.55,
   haloColor: "#7FD8FF",

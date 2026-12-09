@@ -1,4 +1,4 @@
-// プレイヤーの状態異常（毒）と、持ち物から使う消耗品（回復薬・解毒薬）（C7）。server だけで使う
+// プレイヤーの状態異常（毒）と、持ち物から使う消耗品（ポーション・アンチドート）（C7）。server だけで使う
 
 import { POISON_MIN_HP, POISON_SEC, POISON_TICK_SEC, isUsableItem, parseDishItem, parsePotionItem, poisonDamage, potionEffect } from "@mmorpg/shared";
 import type { PlayerSim } from "./playerSim.js";
@@ -33,7 +33,7 @@ export function tickPoison(sim: PlayerSim, dt: number): number {
 }
 
 /**
- * 持ち物を1つ使う。薬は品質に応じた効き目（回復薬・上級回復薬は HP、MP 回復薬は MP、解毒薬は毒を治して少し HP）。
+ * 持ち物を1つ使う。薬は品質に応じた効き目（ポーション・ハイポーションは HP、MP ポーションは MP、アンチドートは毒を治して少し HP）。
  * 料理は食べて、強さが上がる（効き目は1つだけ。新しく食べると入れ替わる）。
  * 倒れている・使っても意味がない（HP/MP が満タン・毒ではない）・持っていないときは使わず false
  */

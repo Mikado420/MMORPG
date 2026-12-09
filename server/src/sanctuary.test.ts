@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { ENEMY_DEFS, SANCTUARY_CAMPS, SIM_DT, enemyStats, expandCamps } from "@mmorpg/shared";
 import { Enemies } from "./enemies.js";
 
-// 守護獣の聖域（D3）：苔の番人は、苔で少しずつ回復する。結界の判定は worldSim.test.ts
+// 守護神の聖域（D3）：森の番人は、苔で少しずつ回復する。結界の判定は worldSim.test.ts
 
 const camp = { kind: "moss_guardian", level: 33, x: 0, z: 0, count: 1, spread: 0 } as const;
 
-describe("苔の番人", () => {
-  it("聖域の群れは、すべて苔の番人（Lv32〜35）", () => {
+describe("森の番人", () => {
+  it("聖域の群れは、すべて森の番人（Lv32〜35）", () => {
     expect(SANCTUARY_CAMPS.length).toBeGreaterThan(0);
     for (const c of SANCTUARY_CAMPS) {
       expect(c.kind).toBe("moss_guardian");

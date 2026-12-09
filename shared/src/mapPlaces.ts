@@ -32,7 +32,7 @@ export const MAP_PLACES: readonly MapPlace[] = [
   ...POIS.filter((p) => p.kind === "sight" || p.kind === "chest").map(
     (p): MapPlace => ({ id: p.id, kind: p.kind === "chest" ? "chest" : "sight", name: p.name, x: p.x, z: p.z, always: false }),
   ),
-  // 守護獣の祭壇（d4）は、見どころの「聖域の祭壇」と同じ場所なので足さない。d5 は草原の小さな洞穴
+  // 守護神の祭壇（d4）は、見どころの「聖域の祭壇」と同じ場所なので足さない。d5 は草原の小さな洞穴
   ...(["d1", "d2", "d3", "d5"] as const).map(
     (d): MapPlace => ({ id: `dungeon_${d}`, kind: "dungeon", name: DUNGEON_ENTRANCES[d].name, x: DUNGEON_ENTRANCES[d].x, z: DUNGEON_ENTRANCES[d].z, always: false }),
   ),

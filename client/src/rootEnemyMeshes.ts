@@ -5,13 +5,13 @@ import { cone, leg, sphere } from "./hillEnemyMeshes";
 import { bakeTemplate } from "./modelKit";
 import { ROOT_ENEMY_LOOK } from "./root/rootConfig";
 
-// 古樹の根の迷宮の敵の見た目（茸の王・分身）。どれも足元が y=0、前が +z
+// 古樹の根の迷宮の敵の見た目（マッシドキング・分身）。どれも足元が y=0、前が +z
 
 type KingColors = (typeof ROOT_ENEMY_LOOK)["king"] | (typeof ROOT_ENEMY_LOOK)["clone"];
 
 /**
  * 王の形：太い柄の体に、大きく垂れた傘と斑点、まわりの小さな茸、頭の金の冠、太い腕。
- * k は大きさの倍率（毒キノコ人の何倍か）
+ * k は大きさの倍率（マッシドの何倍か）
  */
 function kingParts(scene: Scene, c: KingColors, k: number): Mesh[] {
   const spots: Array<[number, number, number]> = [
@@ -46,12 +46,12 @@ function kingParts(scene: Scene, c: KingColors, k: number): Mesh[] {
   ];
 }
 
-/** 茸の王：毒キノコ人より大きく、紫の傘に金の冠をいただく */
+/** マッシドキング：マッシドより大きく、紫の傘に金の冠をいただく */
 export function buildMushroomKing(scene: Scene): Mesh {
   return bakeTemplate(scene, "mushroomKingTemplate", kingParts(scene, ROOT_ENEMY_LOOK.king, 2.1), ROOT_ENEMY_LOOK.kingGlow);
 }
 
-/** 茸の王の分身：王と同じ形で少し小さく、色が淡い（傘が強く光る） */
+/** マッシドキングの分身：王と同じ形で少し小さく、色が淡い（傘が強く光る） */
 export function buildKingClone(scene: Scene): Mesh {
   return bakeTemplate(scene, "kingCloneTemplate", kingParts(scene, ROOT_ENEMY_LOOK.clone, 1.55), ROOT_ENEMY_LOOK.cloneGlow);
 }

@@ -62,7 +62,7 @@ const ENTERING: Record<DungeonId, string> = {
   d1: "ゴブリンの洞窟に入ります…",
   d2: "舟で湖の小島へ渡ります…",
   d3: "古樹の根の迷宮に入ります…",
-  d4: "祭壇の光に包まれ、守護獣の眠る広場へ…",
+  d4: "祭壇の光に包まれ、守護神の眠る広場へ…",
   d5: "草原の洞穴の暗がりへ…",
 };
 
@@ -118,13 +118,13 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
   const ferry = DUNGEON_ENTRANCES.d2;
   const ferryGate = new GatePrompt("舟で湖の小島へ渡る", "小島へ渡る", true);
   let ferryOffered = false;
-  // 聖域の祭壇：触れると、守護獣の戦いの場（入った人たちだけの空間）へ
+  // 聖域の祭壇：触れると、守護神の戦いの場（入った人たちだけの空間）へ
   const altar = DUNGEON_ENTRANCES.d4;
-  const altarGate = new GatePrompt("守護獣の祭壇に触れる", "祭壇に触れる");
+  const altarGate = new GatePrompt("守護神の祭壇に触れる", "祭壇に触れる");
   // 草原の小さな洞穴の入口
   const plains = DUNGEON_ENTRANCES.d5;
   const plainsGate = new GatePrompt("洞穴に入る", "洞穴に入る");
-  // 王都の港の船頭：守護獣を倒した記録があると、第2大陸への航路の話をする
+  // 王都の港の船頭：守護神を倒した記録があると、第2大陸への航路の話をする
   let bosses: readonly DungeonId[] = [];
   npcs.linesFor = (def) =>
     def.id === HARBOR_BOATMAN_ID ? harborLines(bosses.includes("d4")) : def.role === "receptionist" ? receptionLines(def.lines, shards.collected.size, shards.rewards) : def.lines;

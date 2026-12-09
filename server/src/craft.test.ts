@@ -35,7 +35,7 @@ describe("鍛冶で作る（PlayerProgress）", () => {
     expect(p.checkCraft("copper_sword", 1)).toBeNull();
     const out = p.finishCraft("copper_sword", 1, PERFECT(4));
     expect(out).toMatchObject({ ok: true, recipe: "copper_sword", count: 1, raw: 5, quality: 1, capped: true });
-    // 銅の剣のぶんだけ減る（革の防具用に持たせたぶんは残る）
+    // 青銅の剣のぶんだけ減る（旅人の革鎧用に持たせたぶんは残る）
     expect(p.count("crude_iron")).toBe(0);
     expect(p.count("beast_fang")).toBe(0);
     expect(p.count("slime_jelly")).toBe(2);
@@ -68,7 +68,7 @@ describe("鍛冶で作る（PlayerProgress）", () => {
       const had = before.find((e) => e.item === m.item)!.count;
       expect(p.count(m.item)).toBe(had - m.count * 4);
     }
-    // 革の防具だけに使う素材は減らない
+    // 旅人の革鎧だけに使う素材は減らない
     expect(p.count("rabbit_fur")).toBe(before.find((e) => e.item === "rabbit_fur")!.count);
     const gear = p.equipmentView().gear;
     expect(gear).toHaveLength(4);

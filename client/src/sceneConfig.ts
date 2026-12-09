@@ -295,7 +295,7 @@ export const ENEMY_ANIM = {
   slimeHopHeight: 0.22,
   rabbitHopSpeed: 13,
   rabbitHopHeight: 0.25,
-  /** 四つ足（野犬・猪）の走る揺れの速さと高さ、ゴブリンの歩く揺れ */
+  /** 四つ足（ハウンド・猪）の走る揺れの速さと高さ、ゴブリンの歩く揺れ */
   beastTrotSpeed: 14,
   beastTrotHeight: 0.08,
   goblinStepSpeed: 10,

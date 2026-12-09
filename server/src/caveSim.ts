@@ -22,7 +22,7 @@ import { RoomSim, type RoomSimOptions } from "./roomSim.js";
  * ダンジョン（D1 ゴブリンの洞窟・D2 湖底の遺跡・D3 古樹の根の迷宮）の中の計算（通信には関わらない）。入った人たちだけの専用の空間。
  * 共通の計算（移動・攻撃・敵・ドロップ）は RoomSim。ここでは、入口での出現・復活、
  * 人数に合わせた敵の強さ、中ボスを倒したあとの宝箱と帰り道、出口、中ボスを倒した記録を受け持つ。地図や宝箱の中身は layout で決まる。
- * D2 の仕掛け扉・床の仕掛けは、受け継いだ RuinSim が、D3 の茸の王の胞子撒き・分身は RootSim が、D4 の森の守護獣の技は GuardianSim が受け持つ。
+ * D2 の仕掛け扉・床の仕掛けは、受け継いだ RuinSim が、D3 のマッシドキングの胞子撒き・分身は RootSim が、D4 の大樹の守護神の技は GuardianSim が受け持つ。
  * 倒された敵は戻ってこない。誰もいなくなったら、部屋（CaveRoom）がこの計算ごと作り直す
  */
 export class CaveSim extends RoomSim {
@@ -51,7 +51,7 @@ export class CaveSim extends RoomSim {
     this.cleared = !layout.boss;
   }
 
-  /** 人数に合わせた敵の強さの倍率（守護獣の戦いの場は guardianScale） */
+  /** 人数に合わせた敵の強さの倍率（守護神の戦いの場は guardianScale） */
   protected scaleFor(players: number): { hp: number; attack: number } {
     return caveScale(players);
   }
@@ -139,7 +139,7 @@ export class CaveSim extends RoomSim {
     return "far";
   }
 
-  /** 床の仕掛け（D2 の番人・D3 の茸の王が使う）を、この部屋につないで作る */
+  /** 床の仕掛け（D2 の番人・D3 のマッシドキングが使う）を、この部屋につないで作る */
   protected createFloorTraps(): FloorTraps {
     return new FloorTraps({
       enemies: () => this.enemies.all(),

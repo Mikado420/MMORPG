@@ -27,7 +27,7 @@ import { TestClient, sleep, useLocalWorker, waitFor } from "../test/testClient.j
 
 useLocalWorker();
 
-/** 敵の動きを見比べる場所（かかしの先の草原。スライムの群れと角兎が見える） */
+/** 敵の動きを見比べる場所（かかしの先の草原。スライムの群れとアルミラが見える） */
 const WATCH_X = 0;
 const WATCH_Z = -600;
 
@@ -164,7 +164,7 @@ describe("マルチプレイの同期（Cloudflare Durable Object）", () => {
     await waitFor(() => a.inventory !== null && b.inventory !== null);
     expect(a.inventory).toEqual([]);
 
-    // 2人とも、かかしの先の草原（スライムと角兎が見える所）へ歩く
+    // 2人とも、かかしの先の草原（スライムとアルミラが見える所）へ歩く
     await Promise.all([leaveCapital(a), leaveCapital(b)]);
     await Promise.all([a.walkTo(SCARECROW_X, SCARECROW_Z - 2), b.walkTo(SCARECROW_X + 2, SCARECROW_Z)]);
     await Promise.all([a.walkTo(WATCH_X, WATCH_Z), b.walkTo(WATCH_X + 2, WATCH_Z)]);

@@ -26,7 +26,7 @@ describe("上位の武器", () => {
     }
   });
 
-  it("各段階の攻撃は、職業のあいだで2倍以内。守護獣の角の武器は、剣士の王胞子の剣より少し強い", () => {
+  it("各段階の攻撃は、職業のあいだで2倍以内。守護角の武器は、剣士の深緑の剣より少し強い", () => {
     for (let i = 0; i < 6; i++) {
       const attacks = JOB_IDS.filter((j) => j !== "cleric").map((j) => EQUIP_DEFS[WEAPON_LINES[j][i]!].attack);
       expect(Math.max(...attacks) / Math.min(...attacks), `段階${i}`).toBeLessThanOrEqual(2);

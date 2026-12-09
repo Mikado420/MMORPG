@@ -36,9 +36,9 @@ export type BaseItemId =
   | "harpy_feather"
   | "crystal_shard"
   | "mist_feather"
-  // 守護獣の聖域（D3）
+  // 守護神の聖域（D3）
   | "moss_core"
-  // 大ボス「森の守護獣」（D4）
+  // 大ボス「大樹の守護神」（D4）
   | "guardian_horn"
   | "guardian_moss_hide"
   | "sanctuary_flower"
@@ -102,13 +102,13 @@ const BASE_ITEM_NAMES: Record<BaseItemId, string> = {
   harpy_feather: "ミストエッセンス",
   crystal_shard: "マナクリスタルの欠片",
   mist_feather: "ミストドラゴンの竜鱗",
-  // 守護獣の聖域（D3）
+  // 守護神の聖域（D3）
   moss_core: "モスコア",
-  // 大ボス「森の守護獣」（D4）。ボスの特性が宿る素材
+  // 大ボス「大樹の守護神」（D4）。ボスの特性が宿る素材
   guardian_horn: "守護神の角",
   guardian_moss_hide: "守護神の苔皮",
   sanctuary_flower: "聖域の花",
-  // 採取・採掘・釣り（C4）。回復薬・解毒薬は店で買える消耗品
+  // 採取・採掘・釣り（C4）。ポーション・アンチドートは店で買える消耗品
   herb: "ハーブ",
   glow_moss: "ヒカリゴケ",
   orchard_fruit: "ルビーアップル",
@@ -118,7 +118,7 @@ const BASE_ITEM_NAMES: Record<BaseItemId, string> = {
   fish_small: "シルバーミノー",
   fish_big: "レイクトラウト",
   potion: "ポーション",
-  // 森の村の薬草の店で買える。毒を治す（C7）
+  // 森の村のハーブの店で買える。毒を治す（C7）
   antidote: "アンチドート",
   mp_potion: "マナポーション",
   hi_potion: "ハイポーション",

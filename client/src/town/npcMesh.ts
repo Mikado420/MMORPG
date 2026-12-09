@@ -83,7 +83,7 @@ function extras(p: Parts, npc: NpcDef, c: { robe: string; trim: string; hair: st
     p.cyl("#8A6A48", 0.08, 0.1, 2.9, 0.5, 1.4, 0.12, 5); // 櫂
     p.box("#8A6A48", 0.26, 0.6, 0.06, 0.5, 0.15, 0.12);
   } else if (npc.role === "herbalist") {
-    p.cyl("#C8B080", 0.46, 0.54, 0.38, -0.45, 0.72, 0.2, 8); // 薬草のかご
+    p.cyl("#C8B080", 0.46, 0.54, 0.38, -0.45, 0.72, 0.2, 8); // ハーブのかご
     p.sphere("#5FAE4A", 0.4, -0.45, 0.93, 0.2, 0.6);
     p.box("#4E7A3E", 0.56, 0.14, 0.56, 0, 1.86, -0.02); // 頭巾
   } else if (npc.role === "alchemist") {

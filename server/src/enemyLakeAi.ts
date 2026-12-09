@@ -1,4 +1,4 @@
-// 鏡の湖の敵の特別な動き（C5）：湖ガエルの舌で引き寄せる、湖の大ナマズが湖を泳ぐ。server だけで使う。
+// 鏡の湖の敵の特別な動き（C5）：レイクトードの舌で引き寄せる、アギトが湖を泳ぐ。server だけで使う。
 // ふつうの動きは enemyAi.ts、飛び道具は enemyCaveAi.ts
 
 import { PLAYER_RADIUS, PULL_SPEED, nearLakeWater, type WalkableFn } from "@mmorpg/shared";

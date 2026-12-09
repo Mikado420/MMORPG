@@ -33,7 +33,7 @@ import {
 } from "./index.js";
 
 describe("レシピ", () => {
-  it("レシピは銅の剣・革の防具、風車の丘の素材の2つ、洞窟・遺跡・根の迷宮のレシピ書の2つずつと守護獣の1つ（と、上位の武器）。レシピ書のものだけ最初は使えず、リングの回数は 3〜5", () => {
+  it("レシピは青銅の剣・旅人の革鎧、風車の丘の素材の2つ、洞窟・遺跡・根の迷宮のレシピ書の2つずつと守護神の1つ（と、上位の武器）。レシピ書のものだけ最初は使えず、リングの回数は 3〜5", () => {
     const books = ["horn_sword", "bone_armor", "guardian_staff", "stone_armor", "spore_sword", "bark_armor", "moss_hide_armor"];
     const base = [...books, "copper_sword", "hide_armor", "leather_armor", "tusk_sword"];
     expect(base.every((id) => (RECIPE_IDS as string[]).includes(id))).toBe(true);
@@ -57,7 +57,7 @@ describe("レシピ", () => {
     expect(EQUIP_DEFS.hide_armor.defense).toBeGreaterThan(EQUIP_DEFS.leather_armor.defense);
   });
 
-  it("丘のレシピは丘の素材を使う。猪牙の剣は猪王の牙が要る", () => {
+  it("丘のレシピは丘の素材を使う。王牙の剣はキングボアの大牙が要る", () => {
     const hill = ["beast_fang", "boar_meat", "hard_hide", "crude_iron", "boar_king_tusk"];
     for (const id of ["tusk_sword", "hide_armor"] as const) {
       expect(RECIPE_DEFS[id].materials.some((m) => hill.includes(m.item)), id).toBe(true);

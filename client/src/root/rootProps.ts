@@ -8,7 +8,7 @@ import { ROOT_PROPS as C } from "./rootConfig";
 
 /** 根の迷宮だけの小物を、届いた様子に合わせて動かす */
 export interface RootProps {
-  /** 茸の王の胞子撒きの印（x, z, x, z, …）。消えたものは作動して、その場所に胞子の雲が残る */
+  /** マッシドキングの胞子撒きの印（x, z, x, z, …）。消えたものは作動して、その場所に胞子の雲が残る */
   setTraps(traps: readonly number[]): void;
   update(dt: number): void;
 }
@@ -97,7 +97,7 @@ function createRoots(scene: Scene, quality: number): void {
   caps.build("rootShroomCaps", 0.9).freezeWorldMatrix();
 }
 
-/** D3 古樹の根の迷宮の小物：根・光る茸と、茸の王の胞子撒きの印と雲 */
+/** D3 古樹の根の迷宮の小物：根・光る茸と、マッシドキングの胞子撒きの印と雲 */
 export function createRootProps(scene: Scene, quality: number): RootProps {
   createRoots(scene, quality);
   const traps = ENEMY_DEFS.mushroom_king.traps!;

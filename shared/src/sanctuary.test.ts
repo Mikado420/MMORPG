@@ -64,15 +64,15 @@ describe("聖域の結界の判定", () => {
 
   it("足りない中ボスの名前が分かる", () => {
     expect(missingBarrierBosses(["d1", "d3"])).toEqual(["d2"]);
-    expect(missingBossNames([])).toBe("ゴブリン族長・遺跡の番人・茸の王");
-    expect(missingBossNames(["d2"])).toBe("ゴブリン族長・茸の王");
+    expect(missingBossNames([])).toBe("ゴブリンロード・遺跡の番人・マッシドキング");
+    expect(missingBossNames(["d2"])).toBe("ゴブリンロード・マッシドキング");
     expect(missingBossNames(all)).toBe("");
   });
 
   it("結界の知らせは、通れない人には足りない中ボスの名前を出す", () => {
     expect(barrierText(["d1"])).toContain("まだ通れない");
-    expect(barrierText(["d1"])).toContain("遺跡の番人・茸の王");
-    expect(barrierText(["d1"])).not.toContain("ゴブリン族長");
+    expect(barrierText(["d1"])).toContain("遺跡の番人・マッシドキング");
+    expect(barrierText(["d1"])).not.toContain("ゴブリンロード");
     expect(barrierText(all)).not.toContain("まだ通れない");
   });
 

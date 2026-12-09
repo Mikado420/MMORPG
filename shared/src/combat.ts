@@ -49,7 +49,7 @@ export function withEquipBonus(base: CombatStats, bonus: { attack: number; defen
   return { ...base, attack: base.attack + bonus.attack, defense: base.defense + bonus.defense };
 }
 
-/** 最初の装備（木の剣・布の服）を着けた剣士の強さ（はじめての人の強さ） */
+/** 最初の装備（樫の木剣・旅人の服）を着けた剣士の強さ（はじめての人の強さ） */
 export const STARTER_STATS: CombatStats = withEquipBonus(SWORDSMAN_STATS, totalEquipBonus(starterEquipment()));
 
 /** 訓練用のかかしの強さ（攻撃はしない） */

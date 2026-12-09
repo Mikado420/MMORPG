@@ -3,7 +3,7 @@ import { itemIconHtml, itemText } from "./menu/itemIcons";
 
 /** 持ち物のタブ：アイコン付きの格子。タップで右に説明と「使う」を出す。中身は server から届いた一覧をそのまま見せる */
 export class InventoryPanel {
-  /** 回復薬・解毒薬の「使う」を押したとき呼ばれる */
+  /** ポーション・アンチドートの「使う」を押したとき呼ばれる */
   onUse: (item: ItemId) => void = () => {};
   private grid = document.createElement("div");
   private detail = document.createElement("div");

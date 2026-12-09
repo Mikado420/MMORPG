@@ -23,7 +23,7 @@ import {
   struggleLeft,
 } from "./index.js";
 
-describe("守護獣の戦いの場", () => {
+describe("守護神の戦いの場", () => {
   it("D4 の洞窟の番号には「d4-」が付き、6人まで入れる", () => {
     const uuid = "0b9a7c1e-2f3d-4a5b-8c6d-7e8f9a0b1c2d";
     expect(dungeonOfCaveId(caveIdFor("d4", uuid))).toBe("d4");
@@ -31,7 +31,7 @@ describe("守護獣の戦いの場", () => {
     expect(dungeonMaxPlayers("d1")).toBe(4);
   });
 
-  it("入口・出口・宝箱・守護獣の場所に立て、柱の中には入れない", () => {
+  it("入口・出口・宝箱・守護神の場所に立て、柱の中には入れない", () => {
     const d4 = DUNGEON_LAYOUTS.d4;
     for (const p of [d4.start, d4.exit, d4.chest, d4.bossExit, GUARDIAN_CAMPS[0]!]) expect(isGuardianWalkable(p.x, p.z)).toBe(true);
     // 入口から広場まで歩いて行ける（参道でつながっている）
@@ -54,7 +54,7 @@ describe("段階の切り替わり", () => {
 
 describe("柱の陰", () => {
   const pillar = PILLARS[0]!;
-  // 守護獣は広場の真ん中。柱の向こう側（真ん中から見て柱の奥）が陰になる
+  // 守護神は広場の真ん中。柱の向こう側（真ん中から見て柱の奥）が陰になる
   const dir = { x: (pillar.x - ARENA.x) / Math.hypot(pillar.x - ARENA.x, pillar.z - ARENA.z), z: (pillar.z - ARENA.z) / Math.hypot(pillar.x - ARENA.x, pillar.z - ARENA.z) };
   const at = (d: number, side = 0) => ({ x: pillar.x + dir.x * d - dir.z * side, z: pillar.z + dir.z * d + dir.x * side });
 
@@ -94,7 +94,7 @@ describe("人数による強さ", () => {
 });
 
 describe("倒した記録と港の船頭", () => {
-  it("守護獣の記録（d4）は保存を読み直しても残り、結界は中ボス3体だけで開く", () => {
+  it("守護神の記録（d4）は保存を読み直しても残り、結界は中ボス3体だけで開く", () => {
     const save = newPlayerSave("テスト");
     save.bosses = ["d1", "d2", "d3", "d4"];
     expect(migrateSave(JSON.parse(JSON.stringify(save)), "x")!.bosses).toEqual(["d1", "d2", "d3", "d4"]);
@@ -102,7 +102,7 @@ describe("倒した記録と港の船頭", () => {
     expect(barrierOpen(["d4"])).toBe(false);
   });
 
-  it("レシピ書は守護獣の素材で作る鍛冶のレシピ。船頭は倒したあとに航路は準備中と話す", () => {
+  it("レシピ書は守護神の素材で作る鍛冶のレシピ。船頭は倒したあとに航路は準備中と話す", () => {
     for (const id of GUARDIAN_RECIPE_BOOKS) {
       const items = RECIPE_DEFS[id].materials.map((m) => m.item);
       expect(items).toEqual(expect.arrayContaining(["guardian_horn", "guardian_moss_hide", "sanctuary_flower"]));

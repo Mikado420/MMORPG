@@ -12,7 +12,7 @@ describe("夜の敵", () => {
     }
   });
 
-  it("盗めるのは素材だけ（回復薬・解毒薬は盗まない）", () => {
+  it("盗めるのは素材だけ（ポーション・アンチドートは盗まない）", () => {
     expect(isStealable("herb")).toBe(true);
     expect(isStealable("fairy_dust")).toBe(true);
     expect(isStealable("potion")).toBe(false);

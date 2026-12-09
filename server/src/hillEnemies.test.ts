@@ -13,7 +13,7 @@ import {
 } from "@mmorpg/shared";
 import { WorldSim } from "./worldSim.js";
 
-// 風車の丘の敵（野犬・大猪・ゴブリン・猪王）の動き
+// 風車の丘の敵（ハウンド・ワイルドボア・ゴブリン・キングボア）の動き
 
 const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url));
 const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHTMAP_SIZE);
@@ -42,7 +42,7 @@ class Driver {
 const enemy = (sim: WorldSim, id: string): EnemySnapshot => sim.enemySnapshot().find((e) => e.id === id)!;
 const player = (sim: WorldSim, id: string) => sim.snapshot().find((p) => p.id === id)!;
 
-describe("野犬", () => {
+describe("ハウンド", () => {
   it("群れで、相手のまわりのばらばらの向きに回り込んでから噛みつく（囲む）", () => {
     const sim = makeSim([{ kind: "wild_dog", level: 1, ...FIELD, count: 3, spread: 3 }]);
     const me = { x: FIELD.x, z: FIELD.z + 9 };
@@ -68,8 +68,8 @@ describe("野犬", () => {
   });
 });
 
-describe("大猪", () => {
-  it("硬い：同じ攻撃でも、野犬より受けるダメージが少ない", () => {
+describe("ワイルドボア", () => {
+  it("硬い：同じ攻撃でも、ハウンドより受けるダメージが少ない", () => {
     expect(calcDamage(STARTER_STATS.attack, "none", enemyStats("boar", 8))).toBeLessThan(
       calcDamage(STARTER_STATS.attack, "none", enemyStats("wild_dog", 8)),
     );
@@ -130,7 +130,7 @@ describe("ゴブリン", () => {
   });
 });
 
-describe("猪王", () => {
+describe("キングボア", () => {
   it("広い突進は、横に並んだ2人の両方に1回ずつ当たり、止まらずに走り抜ける", () => {
     const sim = makeSim([{ kind: "boar_king", level: 14, ...FIELD, count: 1, spread: 0 }]);
     sim.addPlayer("a", { x: FIELD.x - 1.5, z: FIELD.z + 12 });
@@ -154,7 +154,7 @@ describe("猪王", () => {
     expect(dashTicks * SIM_DT).toBeGreaterThan(ENEMY_DEFS.boar_king.dashSec * 0.8);
   });
 
-  it("倒すと猪王の牙を落とし、一定時間たつと同じ場所にまた現れる", () => {
+  it("倒すとキングボアの大牙を落とし、一定時間たつと同じ場所にまた現れる", () => {
     const sim = makeSim([{ kind: "boar_king", level: 14, ...FIELD, count: 1, spread: 0 }], () => 0);
     sim.addPlayer("a", { x: FIELD.x, z: FIELD.z + 40 });
     const king = [...sim.enemies.alive()][0]!;

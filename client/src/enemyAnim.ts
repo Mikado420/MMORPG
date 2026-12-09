@@ -73,7 +73,7 @@ export function animateEnemy(
   else animateBeast(mesh, act, s.time, kind === "boar_king" ? 0.6 : 1);
 }
 
-/** 四つ足（野犬・大猪・猪王・森狼）：走ると上下に揺れ、構えると頭を下げて前足で地面をかく。slow が小さいほど（大きい体）揺れがゆっくり */
+/** 四つ足（ハウンド・ワイルドボア・キングボア・ウッドハウンド）：走ると上下に揺れ、構えると頭を下げて前足で地面をかく。slow が小さいほど（大きい体）揺れがゆっくり */
 function animateBeast(mesh: AbstractMesh, act: EnemyAct, t: number, slow: number): void {
   switch (act) {
     case "move":

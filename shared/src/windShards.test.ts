@@ -52,7 +52,7 @@ describe("風の欠片", () => {
     expect(shardsNear(s.x, s.z, 15, new Set([s.id])).map((x) => x.id)).not.toContain(s.id);
   });
 
-  it("ごほうびは10・20・30個で、足りている順に1回ずつ。翠風の外套は樹皮の鎧と苔皮鎧の間の強さ", () => {
+  it("ごほうびは10・20・30個で、足りている順に1回ずつ。翠風の外套は古樹皮の鎧と苔皮鎧の間の強さ", () => {
     expect(SHARD_REWARDS.map((r) => r.count)).toEqual([10, 20, 30]);
     expect(nextClaimable(9, [])).toBeNull();
     expect(nextClaimable(10, [])?.count).toBe(10);

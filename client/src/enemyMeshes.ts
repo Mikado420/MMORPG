@@ -43,7 +43,7 @@ function buildSlime(scene: Scene): Mesh {
   return bakeTemplate(scene, "slimeTemplate", [body, shine, ...eyes]);
 }
 
-/** 角兎：丸い体と頭、長い耳、額の角、白い尾 */
+/** アルミラ：丸い体と頭、長い耳、額の角、白い尾 */
 function buildRabbit(scene: Scene): Mesh {
   const c = ENEMY_LOOK.rabbit;
   const body = paint(CreateSphere("rabbitBody", { diameter: 0.8, segments: 8 }, scene), c.body);

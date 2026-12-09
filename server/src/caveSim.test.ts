@@ -92,7 +92,7 @@ describe("洞窟の敵", () => {
     expect(g.hp).toBeGreaterThan(hurt);
   });
 
-  it("族長は戦っていると手下を呼び、HP が半分を切ると激昂する", () => {
+  it("ゴブリンロードは戦っていると手下を呼び、HP が半分を切ると激昂する", () => {
     const sim = makeCave([{ kind: "goblin_chief", level: 14, x: 0, z: 128, count: 1, spread: 0 }]);
     sim.addPlayer("a", { x: 0, z: 122 });
     const chief = sim.enemies.all()[0]!;
@@ -116,12 +116,12 @@ describe("洞窟の敵", () => {
   });
 });
 
-describe("族長を倒したあと", () => {
-  it("宝箱は族長を倒すまで開かず、倒すと1人1回だけ素材とレシピ書が入る", () => {
+describe("ゴブリンロードを倒したあと", () => {
+  it("宝箱はゴブリンロードを倒すまで開かず、倒すと1人1回だけ素材とレシピ書が入る", () => {
     const sim = makeCave();
     const progress = new PlayerProgress();
     sim.addPlayer("a", { x: CAVE_CHEST_X, z: CAVE_CHEST_Z - 1 }, progress, "token-a");
-    // 族長の広間の敵が来ないよう、族長以外は先に倒しておく
+    // ゴブリンロードの広間の敵が来ないよう、ゴブリンロード以外は先に倒しておく
     for (const e of sim.enemies.all()) if (e.kind !== "goblin_chief") sim.enemies.damage(e, 100_000, "a");
     sim.tick(TICK_MS);
     expect(sim.cleared).toBe(false);
@@ -140,7 +140,7 @@ describe("族長を倒したあと", () => {
     expect(progress.count("chief_horn")).toBeGreaterThan(0);
     expect(progress.knownRecipes()).toContain(CAVE_RECIPE_BOOKS[0]);
     expect(sim.takeStatusUpdates()).toContainEqual(["a", { type: "cave", cleared: true, opened: true, bosses: ["d1"] }]);
-    // 族長を倒した記録が残る
+    // ゴブリンロードを倒した記録が残る
     expect(progress.defeatedBosses()).toEqual(["d1"]);
     expect(progress.toSave().bosses).toEqual(["d1"]);
     // 入り直しても、同じ人はもう開けられない

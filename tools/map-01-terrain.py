@@ -100,7 +100,7 @@ lake_level = 24.0
 h = np.where(lake, np.minimum(h, lake_level - 6), h)
 blend = smooth(960, 840, y)
 h = np.where(~lake & land, h + blend * np.clip(lake_level + 3 - h, 0, None), h)
-# ---- 守護獣の聖域（D3）：窪地・結界の切り通し・谷間の壁 ----
+# ---- 守護神の聖域（D3）：窪地・結界の切り通し・谷間の壁 ----
 SANCT = (115, 115)
 SANCT_H = 84.0
 d_s = np.hypot(x - SANCT[0], y - SANCT[1])
@@ -412,7 +412,7 @@ town(500, 878, "王都", True); town(700, 722, "農村"); town(115, 720, "湖畔
 for p in [(545, 830), (725, 705), (140, 700), (525, 285), (500, 520)]:
     stone(*p)
 dungeon(892, 520, "D1 ゴブリンの洞窟"); dungeon(150, 430, "D2 湖底遺跡"); dungeon(560, 112, "D3 根の迷宮")
-boss(115, 115, "守護獣の聖域", "#c0392b"); boss(880, 650, "猪王"); boss(930, 205, "霧の主")
+boss(115, 115, "守護神の聖域", "#c0392b"); boss(880, 650, "キングボア"); boss(930, 205, "ミストドラゴン")
 
 txt(175, 330, "鏡の湖", 17, "white"); txt(330, 235, "古樹の森", 17, "white"); txt(905, 340, "霧の渓谷", 16, "white")
 txt(760, 565, "風車の丘", 16); txt(400, 760, "陽だまりの草原", 15); txt(440, 70, "古樹", 13)
@@ -422,7 +422,7 @@ txt(355, 290, "古樹の小川", 10, "#1f5f8b", "normal"); txt(500, 545, "分か
 # 見どころ（ファンタジー要素）
 txt(335, 630, "環状列石", 10, "#4a3a6a", "normal"); txt(735, 445, "古竜の骨", 10, "#4a3a6a", "normal")
 txt(80, 235, "浮遊岩", 10, "#4a3a6a", "normal"); txt(760, 95, "浮遊岩", 10, "#4a3a6a", "normal")
-txt(615, 180, "光る茸", 10, "#4a3a6a", "normal"); txt(960, 470, "魔晶", 10, "#4a3a6a", "normal")
+txt(615, 180, "光る茸", 10, "#4a3a6a", "normal"); txt(960, 470, "水晶", 10, "#4a3a6a", "normal")
 txt(395, 255, "倒れた巨木", 9, "#4a3a6a", "normal"); txt(60, 690, "岩のアーチ", 10, "#4a3a6a", "normal")
 txt(110, 360, "沈んだ柱", 9, "#4a3a6a", "normal"); pass
 
@@ -440,7 +440,7 @@ txt(80, 965, "200m", 11, "white")
 lg = fig.add_axes([0, 0, 1, 0.155]); lg.axis("off"); lg.set_xlim(0, 100); lg.set_ylim(0, 10)
 items = [("town", "街・村"), ("dun", "ダンジョン入口"), ("boss", "ボス"), ("stone", "転移の石碑"),
          ("road", "道"), ("river", "川"), ("bridge", "橋"), ("tree", "森・木立"),
-         ("float", "浮遊岩"), ("crystal", "魔晶"), ("poi", "小さな見どころ"), ("chest", "宝箱"),
+         ("float", "浮遊岩"), ("crystal", "水晶"), ("poi", "小さな見どころ"), ("chest", "宝箱"),
          ("gather", "採取"), ("mine", "採掘"), ("fish", "釣り"), ("contour", "等高線（20mごと）")]
 for k, (kind, label) in enumerate(items):
     cx_, cy_ = 3 + (k % 4) * 25, 8.6 - (k // 4) * 2.4

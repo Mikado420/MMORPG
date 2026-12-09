@@ -1,5 +1,5 @@
-// 上位の武器（Z1）。剣士の武器の段階（木→銅→猪牙→角飾り→王胞子）と同じ段階を、ほかの5職業にも作り、
-// 6職業すべてに守護獣の角の武器を足す。素材・レシピ書の手に入れ方・必要な生産レベルは、剣士の同じ段階に合わせる。
+// 上位の武器（Z1）。剣士の武器の段階（木→銅→王牙→角飾り→王胞子）と同じ段階を、ほかの5職業にも作り、
+// 6職業すべてに守護角の武器を足す。素材・レシピ書の手に入れ方・必要な生産レベルは、剣士の同じ段階に合わせる。
 // 数値は仮。職業の役割に合わせて、最初の武器の攻撃の比に合わせて段階ごとに伸ばす（E9 の差が2倍以内を保つ）
 
 import type { EquipDef, EquipId } from "./equipment.js";
@@ -22,7 +22,7 @@ export const JOB_WEAPON_KIND: Record<JobId, WeaponKind> = {
   cleric: "lyre",
 };
 
-/** この段階で新しく足す武器（剣士の木〜王胞子の剣と、魔道士の番人の核の杖は、もとからある） */
+/** この段階で新しく足す武器（剣士の木〜深緑の剣と、魔道士の蒼核の杖は、もとからある） */
 export type NewWeaponId = Exclude<`${WeaponStage}_${WeaponKind}`, `${"copper" | "tusk" | "horn" | "spore"}_sword` | "horn_staff">;
 
 /** 職業ごとの、武器の段階の並び（最初の武器、青銅、王牙、鬼角、深緑、守護角）。段階の数は全職業で同じ */
@@ -80,7 +80,7 @@ export const WEAPON_STAGE_RECIPE: Record<WeaponStage, StageRecipe> = {
   tusk: { materials: [{ item: "boar_king_tusk", count: 1 }, { item: "crude_iron", count: 4 }, { item: "hard_hide", count: 1 }], rings: 5, exp: 25, minLevel: 3, starter: true },
   horn: { materials: [{ item: "chief_horn", count: 1 }, { item: "old_arrowhead", count: 3 }, { item: "crude_iron", count: 5 }], rings: 5, exp: 35, minLevel: 4, starter: false },
   spore: { materials: [{ item: "king_spore", count: 1 }, { item: "poison_spore", count: 3 }, { item: "iron_ore", count: 4 }], rings: 5, exp: 55, minLevel: 5, starter: false },
-  // 守護獣の戦いの場の宝箱のレシピ書。守護獣の角と、聖域の花・銀鉱石で作る
+  // 守護神の戦いの場の宝箱のレシピ書。守護神の角と、聖域の花・銀鉱石で作る
   warden: { materials: [{ item: "guardian_horn", count: 1 }, { item: "guardian_moss_hide", count: 1 }, { item: "sanctuary_flower", count: 1 }, { item: "silver_ore", count: 4 }], rings: 5, exp: 80, minLevel: 6, starter: false },
 };
 

@@ -17,7 +17,7 @@ import { NIGHT_ENEMY_DEFS, type NightEnemyKind } from "./nightEnemies.js";
 
 /**
  * 敵の種類（風車の丘の敵は hillEnemies.ts、ゴブリンの洞窟の敵は caveEnemies.ts、鏡の湖の敵は lakeEnemies.ts、
- * 湖底の遺跡の敵は ruinEnemies.ts、古樹の森の敵は forestEnemies.ts、古樹の根の迷宮の敵は rootEnemies.ts、霧の渓谷の敵は gorgeEnemies.ts、守護獣の聖域の敵は sanctuaryEnemies.ts、森の守護獣は guardianEnemies.ts）
+ * 湖底の遺跡の敵は ruinEnemies.ts、古樹の森の敵は forestEnemies.ts、古樹の根の迷宮の敵は rootEnemies.ts、霧の渓谷の敵は gorgeEnemies.ts、守護神の聖域の敵は sanctuaryEnemies.ts、大樹の守護神は guardianEnemies.ts）
  */
 export type EnemyKind =
   | "scarecrow"
@@ -93,12 +93,12 @@ export interface EnemyDef {
   expPerLevel: number;
   drops: DropRule[];
   /**
-   * 群れで囲む（野犬）：追うとき、相手のまわりの自分の持ち場（出現位置ごとの角度）へ回り込む。
+   * 群れで囲む（ハウンド）：追うとき、相手のまわりの自分の持ち場（出現位置ごとの角度）へ回り込む。
    * 1回の計算で回り込む角度の上限（ラジアン）。なければ、まっすぐ近づく
    */
   surround?: number;
   /**
-   * 広い範囲の突進（猪王）：突進が、通り道のこの幅（m。体の半径に足す）にいる全員に当たり、当たっても止まらない。
+   * 広い範囲の突進（キングボア）：突進が、通り道のこの幅（m。体の半径に足す）にいる全員に当たり、当たっても止まらない。
    * なければ、最初に触れた1人に当たって止まる
    */
   sweep?: number;
@@ -108,11 +108,11 @@ export interface EnemyDef {
    * 飛び道具（弓兵の矢・呪術師の闇の弾）：体当たりのかわりに、構えの最後の向きへ弾を飛ばす。
    * 弾は dashDistance（m）を dashSec（秒）で飛び、通り道の最初の1人に当たる。width は弾の太さ（m。体の半径に足す）。
    * 弾が飛んでいるあいだ（dash）、撃った敵は動かない。
-   * pull があれば（湖ガエルの舌）、当たった人を、撃った敵の体の表面から pull（m）の所まで引き寄せる
+   * pull があれば（レイクトードの舌）、当たった人を、撃った敵の体の表面から pull（m）の所まで引き寄せる
    */
   shot?: { width: number; pull?: number };
   /**
-   * 泳ぐ（湖の大ナマズ）：湖の水の中と、水から少しの岸を動ける。水の中で止まっている・動いているあいだは
+   * 泳ぐ（アギト）：湖の水の中と、水から少しの岸を動ける。水の中で止まっている・動いているあいだは
    * 潜っていて、攻撃が当たらない（isSubmerged）
    */
   swims?: boolean;
@@ -123,9 +123,9 @@ export interface EnemyDef {
    * 構えてから最大 HP の ratio だけ回復する。一度回復したら cooldownSec（秒）は回復しない
    */
   heal?: { ratio: number; below: number; range: number; cooldownSec: number };
-  /** 手下を呼ぶ（族長）：戦っているあいだ everySec（秒）ごとに kind を count 体呼ぶ。呼んだ手下が生きているのは max 体まで */
+  /** 手下を呼ぶ（ゴブリンロード）：戦っているあいだ everySec（秒）ごとに kind を count 体呼ぶ。呼んだ手下が生きているのは max 体まで */
   summon?: { kind: EnemyKind; level: number; count: number; everySec: number; max: number };
-  /** 激昂（族長）：HP が hpRatio（割合）以下になると、動きが速く、攻撃が強くなる（倍率）。そのとき手下も呼ぶ */
+  /** 激昂（ゴブリンロード）：HP が hpRatio（割合）以下になると、動きが速く、攻撃が強くなる（倍率）。そのとき手下も呼ぶ */
   enrage?: { hpRatio: number; speedMult: number; windupMult: number; powerMult: number };
   /**
    * 光線の薙ぎ払い（遺跡の番人）：体当たりのかわりに、構えの最後の向きを中心に、arcDeg（度）の扇を
@@ -141,16 +141,16 @@ export interface EnemyDef {
   /**
    * 床の仕掛け（遺跡の番人）：戦っているあいだ everySec（秒）ごとに、狙える人の足元と、まわりに count か所の
    * 床の仕掛けを起動する。delaySec（秒）後に、半径 radius（m）の中にいる人に、攻撃力の power 倍で当たる（0 なら当たらない）。
-   * spores があれば（茸の王の胞子撒き）、作動した場所に、同じ半径の毒の胞子の雲が spores（秒）残る
+   * spores があれば（マッシドキングの胞子撒き）、作動した場所に、同じ半径のポイズンスポアの雲が spores（秒）残る
    */
   traps?: { everySec: number; count: number; radius: number; delaySec: number; power: number; spores?: number };
   /**
-   * 範囲の叩きつけ（樹人）：体当たりのかわりに、構えの最後に、前方 reach（m。体の表面から）の所を中心にした
+   * 範囲の叩きつけ（トレント）：体当たりのかわりに、構えの最後に、前方 reach（m。体の表面から）の所を中心にした
    * 半径 radius（m）の円の中にいる全員に当たる。構えのあいだは向きを変えない（離れれば当たらない）。
    * 叩きつけたあと dashSec（秒）は腕を下ろしたまま動かない
    */
   slam?: { radius: number; reach: number };
-  /** 毒の胞子（毒キノコ人）：倒れると、その場に半径 radius（m）の胞子の雲が sec（秒）残り、中にいる人が毒になる */
+  /** ポイズンスポア（マッシド）：倒れると、その場に半径 radius（m）の胞子の雲が sec（秒）残り、中にいる人が毒になる */
   spores?: { radius: number; sec: number };
   /** 空を飛ぶ（ミストフライ・ミストフェアリー・ミストドラゴン）：見た目だけ。hover（m）の高さに浮かび、構え・突進のときに上下する */
   flies?: { hover: number };
@@ -176,9 +176,9 @@ export interface EnemyDef {
    * そのまわりの全員に power 倍のダメージを与え、体から遠ざかる向きへ knockback（m）はじく。そのあと dashSec（秒）は動かない
    */
   tail?: { range: number; windupSec: number; knockback: number; power: number };
-  /** 構えのあいだ向きを変えない（森の守護獣の突進。構えを見て横へ避ければ当たらない） */
+  /** 構えのあいだ向きを変えない（大樹の守護神の突進。構えを見て横へ避ければ当たらない） */
   lockAim?: boolean;
-  /** 苔で少しずつ回復する（苔の番人）：生きているあいだ、1秒に最大 HP の ratioPerSec（割合）ずつ回復する */
+  /** 苔で少しずつ回復する（森の番人）：生きているあいだ、1秒に最大 HP の ratioPerSec（割合）ずつ回復する */
   regen?: { ratioPerSec: number };
   /** 夜だけ出る（夜の敵）：朝になると消える。戦っている途中の敵は、倒されるか離れるまで残る */
   nightOnly?: boolean;
@@ -249,9 +249,9 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
     expPerLevel: 1,
     drops: [{ item: "slime_jelly", chance: 0.8, min: 1, max: 2 }],
   },
-  // 角兎：素早く動き、少し離れた所から構えて、まっすぐ突進する
+  // アルミラ：素早く動き、少し離れた所から構えて、まっすぐ突進する
   rabbit: {
-    name: "角兎",
+    name: "アルミラ",
     radius: 0.45,
     element: "wind",
     hp: 55,

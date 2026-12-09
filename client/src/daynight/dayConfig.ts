@@ -31,7 +31,7 @@ export const NIGHT_SKY = {
   glowSharpness: 5,
 } as const;
 
-/** 夜の灯り（街の窓・街灯。魔晶の光は landmarks/landmarkConfig.ts） */
+/** 夜の灯り（街の窓・街灯。水晶の光は landmarks/landmarkConfig.ts） */
 export const NIGHT_LIGHTS = {
   window: "#FFD27A",
   lamp: "#FFC966",

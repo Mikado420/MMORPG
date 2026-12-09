@@ -6,7 +6,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { bakeTemplate, paint } from "./modelKit";
 import { ENEMY_LOOK } from "./sceneConfig";
 
-// 風車の丘の敵の見た目（野犬・大猪・ゴブリン・猪王）。どれも足元が y=0、前が +z
+// 風車の丘の敵の見た目（ハウンド・ワイルドボア・ゴブリン・キングボア）。どれも足元が y=0、前が +z
 
 export function sphere(scene: Scene, color: string, d: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1): Mesh {
   const m = paint(CreateSphere(`hs-${color}-${d}`, { diameter: d, segments: 6 }, scene), color);
@@ -28,7 +28,7 @@ export function leg(scene: Scene, color: string, h: number, d: number, x: number
   return m;
 }
 
-/** 野犬：細長い体、とがった耳と鼻先、黄色い目、垂れた尾 */
+/** ハウンド：細長い体、とがった耳と鼻先、黄色い目、垂れた尾 */
 export function buildWildDog(scene: Scene): Mesh {
   const c = ENEMY_LOOK.wild_dog;
   const parts = [
@@ -46,7 +46,7 @@ export function buildWildDog(scene: Scene): Mesh {
   return bakeTemplate(scene, "wildDogTemplate", parts);
 }
 
-/** 猪の形（大猪と猪王で色と大きさを変える）。ずんぐりした体、背中のたてがみ、鼻と牙 */
+/** 猪の形（ワイルドボアとキングボアで色と大きさを変える）。ずんぐりした体、背中のたてがみ、鼻と牙 */
 function buildBoarShape(scene: Scene, c: { body: string; mane: string; snout: string; tusk: string; eye: string }, name: string, extra: Mesh[] = []): Mesh {
   const parts = [
     sphere(scene, c.body, 1.2, 0, 0.85, 0, 1.25, 1, 1.55),
@@ -69,14 +69,14 @@ export function buildBoar(scene: Scene): Mesh {
   return buildBoarShape(scene, ENEMY_LOOK.boar, "boarTemplate");
 }
 
-/** 猪王：大猪より大きく黒い。白いたてがみと金の冠（猪王だとすぐ分かるように） */
+/** キングボア：ワイルドボアより大きく黒い。白いたてがみと金の冠（キングボアだとすぐ分かるように） */
 export function buildBoarKing(scene: Scene): Mesh {
   const c = ENEMY_LOOK.boarKing;
   const crown = paint(CreateCylinder("kingCrown", { height: 0.3, diameterTop: 0.55, diameterBottom: 0.45, tessellation: 6 }, scene), c.crown);
   crown.position.set(0, 1.55, 0.75);
   const spikes = [-1, 0, 1].map((s) => cone(scene, c.crown, 0.25, 0.12, s * 0.17, 1.8, 0.75));
   const mesh = buildBoarShape(scene, c, "boarKingTemplate", [crown, ...spikes]);
-  // 体の大きさを当たり判定（大猪の約2倍）に合わせる
+  // 体の大きさを当たり判定（ワイルドボアの約2倍）に合わせる
   mesh.scaling.set(1.9, 1.9, 1.9);
   mesh.bakeCurrentTransformIntoVertices();
   return mesh;

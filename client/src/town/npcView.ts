@@ -56,7 +56,7 @@ export class NpcView {
   readonly job = new JobUi();
   /** 話しかけはじめたとき呼ばれる（船頭なら、舟で渡るボタンを出す） */
   onTalkTo: (role: NpcDef["role"]) => void = () => {};
-  /** 話しかけたときの言葉（王都の港の船頭は、守護獣を倒した記録で変わる） */
+  /** 話しかけたときの言葉（王都の港の船頭は、守護神を倒した記録で変わる） */
   linesFor: (def: NpcDef) => readonly string[] = (def) => def.lines;
 
   constructor(scene: Scene, private terrain: Terrain, private labels: TownLabel[], quality: number) {

@@ -126,7 +126,7 @@ const DOCK = { x: LAKE_DOCK_X, z: LAKE_DOCK_Z };
 export const LAKE_NPCS: readonly NpcDef[] = [
   {
     id: "lake_fisher", name: "釣り具屋 ナギ", role: "fisher", origin: VILLAGE, dx: 13, dz: 12, wander: 0, priority: 0,
-    lines: ["いらっしゃい。湖の魚は、この店に売っていきな。", "岸に近づくときは気をつけろ。大ナマズが水の中から飛び出してくるぞ。"],
+    lines: ["いらっしゃい。湖の魚は、この店に売っていきな。", "岸に近づくときは気をつけろ。アギトが水の中から飛び出してくるぞ。"],
   },
   {
     id: "lake_cook", name: "湖畔の料理人 ベルタ", role: "citizen", origin: VILLAGE, dx: -14, dz: 8, wander: 0, priority: 0,
@@ -138,7 +138,7 @@ export const LAKE_NPCS: readonly NpcDef[] = [
   },
   {
     id: "lake_child", name: "村の子ども ミオ", role: "citizen", origin: VILLAGE, dx: -8, dz: 20, wander: 16, priority: 2,
-    lines: ["湖の東の森の近くに、古い石が輪になって並んでる所があるの。インプの石の輪っていって、夜は小悪魔が集まるんだって！", "水の精は宙に浮いてて、きれいだけど怖いんだよ。"],
+    lines: ["湖の東の森の近くに、古い石が輪になって並んでる所があるの。インプの石の輪っていって、夜は小悪魔が集まるんだって！", "水の精霊は宙に浮いてて、きれいだけど怖いんだよ。"],
   },
   {
     id: "lake_boatman", name: "船頭 ゴウ", role: "boatman", origin: DOCK, dx: LAKE_FERRY_X - LAKE_DOCK_X, dz: LAKE_FERRY_Z - LAKE_DOCK_Z, wander: 0, priority: 0,

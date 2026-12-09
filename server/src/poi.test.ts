@@ -134,7 +134,7 @@ describe("採取・採掘（人ごとに復活する）", () => {
     expect(sim.poiFinish("zzz")).toBeNull();
   });
 
-  it("聖域の祭壇に触れると、守護獣が眠っていると出る（D4 までの仮）", () => {
+  it("聖域の祭壇に触れると、守護神が眠っていると出る（D4 までの仮）", () => {
     const altar = POIS.find((p) => p.look === "altar")!;
     const { sim } = setup(new PlayerProgress(), altar);
     expect(sim.poiUse("a", altar.id)).toMatchObject({ result: { ok: false, reason: "sleeping" } });
@@ -163,7 +163,7 @@ describe("採取・採掘（人ごとに復活する）", () => {
 });
 
 describe("釣り（合図が出た瞬間に押す）", () => {
-  // rng 0 → 待ち時間は最短、魚は大きな魚（rng が 0 のとき）
+  // rng 0 → 待ち時間は最短、魚はレイクトラウト（rng が 0 のとき）
   const start = (rng = 0) => {
     const ctx = setup(undefined, FISH, rng);
     const r = ctx.sim.poiUse("a", FISH.id);

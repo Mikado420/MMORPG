@@ -58,7 +58,7 @@ export class EnemyView {
   private shots: EnemyShots;
   /** 遺跡の番人の目・光線・背中の弱点の光 */
   private guardianFx: GuardianFx;
-  /** 樹人の叩きつけの予告と、毒キノコ人の胞子の雲 */
+  /** トレントの叩きつけの予告と、マッシドの胞子の雲 */
   private forestFx: ForestFx;
   /** ミストフェアリーの冷たい霧の輪 */
   private gorgeFx: GorgeFx;
@@ -81,7 +81,7 @@ export class EnemyView {
   /** 向きの補正に使う、攻撃できる敵の一覧（client の予測用。server に近い、最新の位置を使う） */
   *targets(): Iterable<CombatTarget> {
     for (const { snap } of this.enemies.values()) {
-      // 水の中に潜っている敵（大ナマズ）は、server でも攻撃が当たらない
+      // 水の中に潜っている敵（アギト）は、server でも攻撃が当たらない
       if (snap.hp > 0 && !hiddenUnderWater(snap.kind, snap.act, snap.x, snap.z)) yield { x: snap.x, z: snap.z, radius: ENEMY_DEFS[snap.kind].radius };
     }
   }

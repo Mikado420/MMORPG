@@ -71,7 +71,7 @@ export interface MoveState {
   autoAim: boolean;
   /** 動きが遅くなっている残り時間（秒。ミストフェアリーの冷たい霧）。0 なら遅くなっていない。遅いあいだ、歩く・ダッシュの速さは SLOW_SPEED_MULT 倍 */
   slowLeft: number;
-  /** 蔦に拘束されている残り時間（秒。森の守護獣）。0 なら動ける。拘束中は歩く・回避・攻撃・スキルができない。減らすのは server */
+  /** 蔦に拘束されている残り時間（秒。大樹の守護神）。0 なら動ける。拘束中は歩く・回避・攻撃・スキルができない。減らすのは server */
   holdLeft: number;
   /** 聖職者の演奏の残り時間（秒）。0 なら演奏していない。演奏中、歩く・ダッシュの速さは CLERIC_PLAY_SPEED_MULT 倍 */
   playLeft: number;

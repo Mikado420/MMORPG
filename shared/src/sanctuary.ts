@@ -1,5 +1,5 @@
-// 守護獣の聖域（D3）：古樹の西の窪地と、そこへ入る道をふさぐ結界。座標は m（x：東、z：北）。
-// 地形図スクリプト（tools/map-01-terrain.py）の「守護獣の聖域」の窪地（マス 115, 115）と、
+// 守護神の聖域（D3）：古樹の西の窪地と、そこへ入る道をふさぐ結界。座標は m（x：東、z：北）。
+// 地形図スクリプト（tools/map-01-terrain.py）の「守護神の聖域」の窪地（マス 115, 115）と、
 // 谷間の壁の切り通し（マス 250, 112）と同じ場所。結界の判定は server が決める（client は同じ式で先に止まるだけ）
 
 import { DUNGEON_BOSS_NAMES, MIDBOSS_DUNGEONS, type BossDungeonId, type DungeonId } from "./dungeons.js";
@@ -20,7 +20,7 @@ export const SANCTUARY_NEAR_CELLS = 55;
 export const SANCTUARY_FAR_CELLS = 105;
 
 /**
- * 守護獣の聖域らしさ（0：ほかの区間 〜 1：聖域の中）。青緑の色合い・光の粒・空と霧を混ぜるのに使う。
+ * 守護神の聖域らしさ（0：ほかの区間 〜 1：聖域の中）。青緑の色合い・光の粒・空と霧を混ぜるのに使う。
  * height はその場所の地面の高さ（m）。結界のすぐ向こう側から、だんだん濃くなる
  */
 export function sanctuaryWeight(x: number, z: number, height: number): number {
@@ -42,7 +42,7 @@ export function inBarrier(x: number, z: number): boolean {
   return Math.hypot(x - BARRIER.x, z - BARRIER.z) < BARRIER.radius;
 }
 
-/** 結界を通るのに足りない中ボス（族長・番人・茸の王のうち、倒した記録がないもの） */
+/** 結界を通るのに足りない中ボス（ゴブリンロード・番人・マッシドキングのうち、倒した記録がないもの） */
 export function missingBarrierBosses(bosses: readonly DungeonId[]): BossDungeonId[] {
   return MIDBOSS_DUNGEONS.filter((d) => !bosses.includes(d));
 }
@@ -52,7 +52,7 @@ export function barrierOpen(bosses: readonly DungeonId[]): boolean {
   return missingBarrierBosses(bosses).length === 0;
 }
 
-/** 足りない中ボスの名前（「ゴブリン族長・茸の王」のように） */
+/** 足りない中ボスの名前（「ゴブリンロード・マッシドキング」のように） */
 export function missingBossNames(bosses: readonly DungeonId[]): string {
   return missingBarrierBosses(bosses)
     .map((d) => DUNGEON_BOSS_NAMES[d])

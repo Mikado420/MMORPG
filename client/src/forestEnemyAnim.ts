@@ -2,22 +2,22 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { EnemyAct, EnemyKind } from "@mmorpg/shared";
 import { FOREST_ENEMY_ANIM as A } from "./forest/forestConfig";
 
-/** 茸の形の敵（毒キノコ人・茸の王・王の分身） */
+/** 茸の形の敵（マッシド・マッシドキング・王の分身） */
 const SHROOMS: readonly EnemyKind[] = ["poison_shroom", "mushroom_king", "king_clone"];
 
-/** 古樹の森・根の迷宮・聖域の敵のうち、独自の動きをするもの（茸の形の敵・樹人・苔の番人。森狼は四つ足の動きを使う） */
+/** 古樹の森・根の迷宮・聖域の敵のうち、独自の動きをするもの（茸の形の敵・トレント・森の番人。ウッドハウンドは四つ足の動きを使う） */
 export function isForestEnemy(kind: EnemyKind): boolean {
   return SHROOMS.includes(kind) || kind === "treant" || kind === "moss_guardian";
 }
 
-/** 森の敵の動き（animateEnemy から呼ぶ。足元の位置と向きは置いてある）。茸の王は大きいぶん、ゆっくり揺れる */
+/** 森の敵の動き（animateEnemy から呼ぶ。足元の位置と向きは置いてある）。マッシドキングは大きいぶん、ゆっくり揺れる */
 export function animateForestEnemy(mesh: AbstractMesh, kind: EnemyKind, act: EnemyAct, t: number): void {
   if (kind === "mushroom_king") animateShroom(mesh, act, t * 0.6);
   else if (SHROOMS.includes(kind)) animateShroom(mesh, act, t);
   else animateTreant(mesh, act, t);
 }
 
-/** 毒キノコ人：左右によちよち歩き、構えると傘をふくらませ、体当たりで前へ倒れこむ */
+/** マッシド：左右によちよち歩き、構えると傘をふくらませ、体当たりで前へ倒れこむ */
 function animateShroom(mesh: AbstractMesh, act: EnemyAct, t: number): void {
   switch (act) {
     case "move":
@@ -41,7 +41,7 @@ function animateShroom(mesh: AbstractMesh, act: EnemyAct, t: number): void {
   }
 }
 
-/** 樹人：重く揺れて歩き、構えると後ろへ反って腕を振り上げ、叩きつけで前へ大きく倒れこむ */
+/** トレント：重く揺れて歩き、構えると後ろへ反って腕を振り上げ、叩きつけで前へ大きく倒れこむ */
 function animateTreant(mesh: AbstractMesh, act: EnemyAct, t: number): void {
   switch (act) {
     case "move":

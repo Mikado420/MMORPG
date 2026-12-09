@@ -17,7 +17,7 @@ export function animateLakeEnemy(mesh: AbstractMesh, kind: EnemyKind, act: Enemy
   else animateSpirit(mesh, act, t);
 }
 
-/** 湖ガエル：跳ねて進み、構えるとのどをふくらませ、舌をのばすと前へ身を乗り出す */
+/** レイクトード：跳ねて進み、構えるとのどをふくらませ、舌をのばすと前へ身を乗り出す */
 function animateFrog(mesh: AbstractMesh, act: EnemyAct, t: number): void {
   switch (act) {
     case "move": {
@@ -44,7 +44,7 @@ function animateFrog(mesh: AbstractMesh, act: EnemyAct, t: number): void {
 }
 
 /**
- * 湖の大ナマズ：水の中に潜っているあいだは、水面の下にうすく影が見えるだけ。
+ * アギト：水の中に潜っているあいだは、水面の下にうすく影が見えるだけ。
  * 構えると水面に背を出し、体当たりで水から飛び出す
  */
 function animateCatfish(mesh: AbstractMesh, act: EnemyAct, t: number, x: number, z: number): void {
@@ -77,7 +77,7 @@ function animateCatfish(mesh: AbstractMesh, act: EnemyAct, t: number, x: number,
   }
 }
 
-/** 水の精：いつも宙に浮かび、上下にゆれる。構えると光る玉を前へ掲げるように体を反らす */
+/** 水の精霊：いつも宙に浮かび、上下にゆれる。構えると光る玉を前へ掲げるように体を反らす */
 function animateSpirit(mesh: AbstractMesh, act: EnemyAct, t: number): void {
   mesh.position.y += A.spiritHover + Math.sin(t * A.spiritBobSpeed) * A.spiritBob;
   mesh.rotation.y += Math.sin(t * 0.8) * 0.15;

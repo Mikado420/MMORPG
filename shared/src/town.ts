@@ -62,7 +62,7 @@ export const HARBOR_Z = SPAWN_Z - 133;
 
 /**
  * NPC の役割（見た目の違いに使う）。fisher は湖畔の村の釣り具の店、boatman は桟橋の船頭、
- * herbalist は森の村の薬草の店、alchemist は森の村の調合室の人
+ * herbalist は森の村のハーブの店、alchemist は森の村の調合室の人
  */
 export type NpcRole = "receptionist" | "smith" | "priest" | "merchant" | "citizen" | "fisher" | "boatman" | "herbalist" | "alchemist" | "cook";
 
@@ -88,7 +88,7 @@ export interface NpcDef {
 export const NPCS: readonly NpcDef[] = [
   {
     id: "receptionist", name: "ギルドの受付 ミーナ", role: "receptionist", dx: -31, dz: 24 - PZ, wander: 0, priority: 0,
-    lines: ["冒険者ギルドへようこそ！ご用があれば、いつでもお声がけくださいね。", "草原の外れに、スライムや角兎がたくさん出ています。まずは腕試しをどうぞ。"],
+    lines: ["冒険者ギルドへようこそ！ご用があれば、いつでもお声がけくださいね。", "草原の外れに、スライムやアルミラがたくさん出ています。まずは腕試しをどうぞ。"],
   },
   {
     id: "smith", name: "鍛冶屋の親方 ガルド", role: "smith", dx: 70, dz: 14 - PZ, wander: 0, priority: 0, yaw: SOUTH,
@@ -100,7 +100,7 @@ export const NPCS: readonly NpcDef[] = [
   },
   {
     id: "alchemist", name: "調合室の調合師 ミルラ", role: "alchemist", dx: 84, dz: 2 - PZ, wander: 0, priority: 0, yaw: NORTH,
-    lines: ["ようこそ、王都の調合室へ。薬草を持ってきたら、薬に仕上げてあげるわ。", "色をよく見て、ちょうどいい瞬間に止めるのがコツよ。腕が上がるほど、よく効く薬になるの。"],
+    lines: ["ようこそ、王都の調合室へ。ハーブを持ってきたら、薬に仕上げてあげるわ。", "色をよく見て、ちょうどいい瞬間に止めるのがコツよ。腕が上がるほど、よく効く薬になるの。"],
   },
   {
     id: "priest", name: "転職所の神官 セラ", role: "priest", dx: 31, dz: 24 - PZ, wander: 0, priority: 0,
@@ -108,10 +108,10 @@ export const NPCS: readonly NpcDef[] = [
   },
   {
     id: "merchant", name: "市場の商人 ロッタ", role: "merchant", dx: -64, dz: 14 - PZ, wander: 0, priority: 0, yaw: SOUTH,
-    lines: ["いらっしゃい！回復薬はいかが？", "魔物の落とし物や、採ってきた素材は、いい値で買い取るよ。"],
+    lines: ["いらっしゃい！ポーションはいかが？", "魔物の落とし物や、採ってきた素材は、いい値で買い取るよ。"],
   },
   {
-    // 王都の港（南の砂浜の桟橋）の船頭。守護獣を倒すと、第2大陸への航路の話をする（言葉は guardian.ts の harborLines）
+    // 王都の港（南の砂浜の桟橋）の船頭。守護神を倒すと、第2大陸への航路の話をする（言葉は guardian.ts の harborLines）
     id: HARBOR_BOATMAN_ID, name: "港の船頭 ハル", role: "boatman", dx: HARBOR_X - PLAZA_X, dz: HARBOR_Z - PLAZA_Z, wander: 0, priority: 0,
     lines: harborLines(false),
   },
@@ -133,7 +133,7 @@ export const NPCS: readonly NpcDef[] = [
   },
   {
     id: "citizen5", name: "町の人 マルタ", role: "citizen", dx: 44, dz: 6 - PZ, wander: 8, priority: 4,
-    lines: ["調合室から、いい香りがしてくるでしょう？", "薬草は、森の村のほうがよく採れるって聞いたわ。"],
+    lines: ["調合室から、いい香りがしてくるでしょう？", "ハーブは、森の村のほうがよく採れるって聞いたわ。"],
   },
 ];
 

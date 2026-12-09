@@ -38,7 +38,7 @@ function shopSim(at = MARKET, progress = new PlayerProgress()) {
 }
 
 describe("店の売り買い（WorldSim）", () => {
-  it("回復薬を買うと、ゴールドが減って持ち物が増える。更新の知らせが出る", () => {
+  it("ポーションを買うと、ゴールドが減って持ち物が増える。更新の知らせが出る", () => {
     const p = new PlayerProgress();
     p.addGold(100);
     const { sim } = shopSim(MARKET, p);
@@ -55,7 +55,7 @@ describe("店の売り買い（WorldSim）", () => {
     expect(sim.shop("a", "buy", "potion", 1)).toMatchObject({ shop: "rest", out: { ok: false, reason: "no_gold" } });
   });
 
-  it("湖畔の村の釣り具屋でも、回復薬を買え、湖の素材を売れる", () => {
+  it("湖畔の村の釣り具屋でも、ポーションを買え、湖の素材を売れる", () => {
     const p = new PlayerProgress();
     p.addGold(SHOPS.tackle.stock[0]!.price);
     p.addItem("catfish_whisker", 2);
@@ -146,7 +146,7 @@ describe("店の売り買い（WorldSim）", () => {
   });
 });
 
-describe("回復薬を使う", () => {
+describe("ポーションを使う", () => {
   it("HP が減っているときだけ使え、決まった量だけ回復する（最大 HP は超えない）", () => {
     const p = new PlayerProgress();
     p.addItem("potion", 3);
@@ -165,7 +165,7 @@ describe("回復薬を使う", () => {
     expect(sim.snapshot()[0]!.hp).toBe(max);
   });
 
-  it("持っていない・倒れている・回復薬でないアイテムは使えない", () => {
+  it("持っていない・倒れている・ポーションでないアイテムは使えない", () => {
     const p = new PlayerProgress();
     p.addItem("herb", 2);
     const { sim } = shopSim(MARKET, p);

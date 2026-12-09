@@ -42,7 +42,7 @@ export interface RecipeDef {
 }
 
 export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
-  // 刃は丘のゴブリンが落とす金属片、柄の飾りに野犬の牙
+  // 刃は丘のゴブリンが落とす金属片、柄の飾りにハウンドの牙
   copper_sword: {
     id: "copper_sword", name: "青銅の剣", craft: "smithing", result: "copper_sword",
     materials: [{ item: "crude_iron", count: 2 }, { item: "beast_fang", count: 2 }],
@@ -97,13 +97,13 @@ export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
     materials: [{ item: "treant_bark", count: 4 }, { item: "wolf_pelt", count: 3 }, { item: "herb", count: 2 }],
     rings: 4, exp: 50, minLevel: 5, starter: false,
   },
-  // 守護獣の戦いの場（D4）。宝箱のレシピ書で覚えるまで使えない。ボスの特性（拘束・毒に強い苔皮、古樹の枝の角）が宿る素材で作る
+  // 守護神の戦いの場（D4）。宝箱のレシピ書で覚えるまで使えない。ボスの特性（拘束・毒に強い苔皮、古樹の枝の角）が宿る素材で作る
   moss_hide_armor: {
     id: "moss_hide_armor", name: "守護神の苔皮鎧", craft: "smithing", result: "moss_hide_armor",
     materials: [{ item: "guardian_moss_hide", count: 2 }, { item: "guardian_horn", count: 1 }, { item: "sanctuary_flower", count: 1 }, { item: "silver_ore", count: 3 }],
     rings: 5, exp: 80, minLevel: 6, starter: false,
   },
-  // 剣士以外の上位の武器と、6職業の守護獣の角の武器（Z1。weapons.ts）
+  // 剣士以外の上位の武器と、6職業の守護角の武器（Z1。weapons.ts）
   ...NEW_WEAPON_RECIPES,
 };
 

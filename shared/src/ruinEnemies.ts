@@ -1,5 +1,5 @@
 // D2 湖底の遺跡の敵（C6）：遺跡の石兵と、中ボス「遺跡の番人」。数値はまだ仮。あとで調整する。
-// 遺跡には水の精（lakeEnemies.ts）も出る。動きを決めるのは server（server/src/enemyAi.ts・enemyRuinAi.ts・ruinSim.ts）
+// 遺跡には水の精霊（lakeEnemies.ts）も出る。動きを決めるのは server（server/src/enemyAi.ts・enemyRuinAi.ts・ruinSim.ts）
 
 import { angleDiff } from "./combat.js";
 import type { EnemyAct, EnemyDef } from "./enemyDefs.js";

@@ -1,5 +1,5 @@
 // 霧の渓谷の敵の特別な動き（D2）：ミストフェアリーの冷たい霧（動きを遅くする）、ミストドラゴンの尾の薙ぎ払い、岩トカゲの待ち伏せ。server だけで使う。
-// 魔晶スライムの魔法の跳ね返しは playerCombat.ts、ふつうの動きは enemyAi.ts
+// 水晶スライムの魔法の跳ね返しは playerCombat.ts、ふつうの動きは enemyAi.ts
 
 import { PLAYER_RADIUS } from "@mmorpg/shared";
 import type { AiContext, EnemySim } from "./enemyTypes.js";

@@ -27,12 +27,12 @@ describe("敵の出現位置", () => {
     expect(spawns[0]).toMatchObject({ id: "scarecrow-1", kind: "scarecrow" });
   });
 
-  it("草原スライムと角兎がいる", () => {
+  it("草原スライムとアルミラがいる", () => {
     expect(spawns.filter((s) => s.kind === "slime").length).toBeGreaterThanOrEqual(6);
     expect(spawns.filter((s) => s.kind === "rabbit").length).toBeGreaterThanOrEqual(3);
   });
 
-  it("風車の丘には、野犬・大猪・ゴブリンと、猪王が1体いる。どれも丘の区間の中か境目にいる", () => {
+  it("風車の丘には、ハウンド・ワイルドボア・ゴブリンと、キングボアが1体いる。どれも丘の区間の中か境目にいる", () => {
     for (const kind of ["wild_dog", "boar", "goblin"] as const) {
       expect(spawns.filter((s) => s.kind === kind).length, kind).toBeGreaterThanOrEqual(3);
     }
@@ -51,7 +51,7 @@ describe("敵の出現位置", () => {
     }
   });
 
-  it("鏡の湖には、湖ガエル・湖の大ナマズ・水の精がいる。大ナマズは岸に近い水の中", () => {
+  it("鏡の湖には、レイクトード・アギト・水の精霊がいる。アギトは岸に近い水の中", () => {
     for (const kind of ["lake_frog", "giant_catfish", "water_spirit"] as const) {
       expect(spawns.filter((s) => s.kind === kind).length, kind).toBeGreaterThanOrEqual(3);
     }
@@ -106,7 +106,7 @@ describe("敵の強さ", () => {
     }
   });
 
-  it("大猪は野犬より硬く、猪王はどの敵よりも強い。猪王は広い突進をする", () => {
+  it("ワイルドボアはハウンドより硬く、キングボアはどの敵よりも強い。キングボアは広い突進をする", () => {
     expect(enemyStats("boar", 8).defense).toBeGreaterThan(enemyStats("wild_dog", 8).defense);
     for (const kind of ["wild_dog", "boar", "goblin"] as const) {
       expect(enemyStats("boar_king", 14).maxHp).toBeGreaterThan(enemyStats(kind, 14).maxHp * 2);

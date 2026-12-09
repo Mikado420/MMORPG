@@ -19,15 +19,15 @@ export type PotionStar = 2 | 3 | 4 | 5;
 export type PotionItemId = `${PotionId}_${PotionStar}`;
 const HIGH_STARS: readonly PotionStar[] = [2, 3, 4, 5];
 
-/** 回復薬（★1）で回復する HP */
+/** ポーション（★1）で回復する HP */
 export const POTION_HEAL_HP = 60;
-/** 上級回復薬（★1）で回復する HP */
+/** ハイポーション（★1）で回復する HP */
 export const HI_POTION_HEAL_HP = 150;
-/** MP 回復薬（★1）で回復する MP の割合（最大 MP に対して） */
+/** MP ポーション（★1）で回復する MP の割合（最大 MP に対して） */
 export const MP_POTION_HEAL_RATIO = 0.3;
-/** 解毒薬は毒を治し、★が1つ上がるごとに HP も少し回復する */
+/** アンチドートは毒を治し、★が1つ上がるごとに HP も少し回復する */
 export const ANTIDOTE_HEAL_PER_STAR = 15;
-/** ★が1つ上がるごとに増える割合（回復薬・上級回復薬・MP 回復薬の回復量） */
+/** ★が1つ上がるごとに増える割合（ポーション・ハイポーション・MP ポーションの回復量） */
 export const POTION_PER_STAR = 0.25;
 
 /** 持ち物に入る薬のアイテム id（★1は薬の id そのもの） */

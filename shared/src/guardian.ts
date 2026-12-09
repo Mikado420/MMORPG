@@ -1,4 +1,4 @@
-// 大ボス「森の守護獣」の戦いの場（D4）。聖域の祭壇に触れると入る、入った人たちだけの専用の空間（ダンジョンと同じ仕組み）。
+// 大ボス「大樹の守護神」の戦いの場（D4）。聖域の祭壇に触れると入る、入った人たちだけの専用の空間（ダンジョンと同じ仕組み）。
 // 外の大陸とは別の座標（m。x：東、z：北）。床は平らで高さ 0。入口の間から短い参道を北へ進むと、柱4本の円い広場に出る。
 // 段階・蔦の拘束・森の咆哮（柱の陰）の判定は server が決める。client は同じ式で見た目を出すだけ
 
@@ -36,7 +36,7 @@ export function isGuardianWalkable(x: number, z: number): boolean {
 
 /**
  * (px, pz) にいる人が、(sx, sz) から見て柱の陰にいるか（森の咆哮を防げるか）。
- * 守護獣からその人へ引いた線が、どれかの柱を通っていれば陰
+ * 守護神からその人へ引いた線が、どれかの柱を通っていれば陰
  */
 export function behindPillar(sx: number, sz: number, px: number, pz: number): boolean {
   return PILLARS.some((p) => distToSegment(p.x, p.z, sx, sz, px, pz) < PILLAR_RADIUS);
@@ -48,7 +48,7 @@ export const GUARDIAN_EXIT = { x: 0, z: -4 } as const;
 export const GUARDIAN_CHEST = { x: 0, z: ARENA.z + 13 } as const;
 export const GUARDIAN_BOSS_EXIT = { x: 6, z: ARENA.z + 14 } as const;
 
-/** 守護獣（広場の奥で眠っている）。レベル35 */
+/** 守護神（広場の奥で眠っている）。レベル35 */
 export const GUARDIAN_CAMPS: readonly EnemyCamp[] = [{ kind: "forest_guardian", level: 35, x: 0, z: ARENA.z + 6, count: 1, spread: 0, facing: Math.PI }];
 
 /** 宝箱の中身（開けた人それぞれに入る）と、レシピ書 */
@@ -109,7 +109,7 @@ export const GUARDIAN_MAX_PLAYERS = 6;
 const GUARDIAN_HP_PER_PLAYER = 0.75;
 const GUARDIAN_ATTACK_PER_PLAYER = 0.06;
 
-/** 人数に合わせた、守護獣と森の精の強さの倍率（1人で 1。6人より多くても増えない） */
+/** 人数に合わせた、守護神と森の精霊の強さの倍率（1人で 1。6人より多くても増えない） */
 export function guardianScale(players: number): { hp: number; attack: number } {
   const extra = Math.max(0, Math.min(GUARDIAN_MAX_PLAYERS, Math.floor(players)) - 1);
   return { hp: 1 + GUARDIAN_HP_PER_PLAYER * extra, attack: 1 + GUARDIAN_ATTACK_PER_PLAYER * extra };
@@ -117,8 +117,8 @@ export function guardianScale(players: number): { hp: number; attack: number } {
 
 // ---- 王都の港の船頭 ----
 
-/** 王都の港の船頭の言葉（守護獣を倒した記録があるかで変わる） */
+/** 王都の港の船頭の言葉（守護神を倒した記録があるかで変わる） */
 export function harborLines(defeated: boolean): readonly string[] {
-  if (defeated) return ["守護獣を鎮めたのは、あんたか！おかげで海が穏やかになった。", "第2大陸への航路は準備中だ。船の支度ができたら、また声をかけてくれ。"];
-  return ["聖域の守護獣が荒ぶっているせいか、海が荒れて船を出せないんだ。", "守護獣を鎮めてくれたら、第2大陸への航路を開けるんだがな。"];
+  if (defeated) return ["守護神を鎮めたのは、あんたか！おかげで海が穏やかになった。", "第2大陸への航路は準備中だ。船の支度ができたら、また声をかけてくれ。"];
+  return ["聖域の守護神が荒ぶっているせいか、海が荒れて船を出せないんだ。", "守護神を鎮めてくれたら、第2大陸への航路を開けるんだがな。"];
 }

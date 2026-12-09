@@ -21,10 +21,10 @@ export interface DungeonText {
 /** ダンジョンごとの表示の言葉 */
 export const DUNGEON_TEXT: Record<DungeonId, DungeonText> = {
   d1: {
-    todo: "ゴブリンの洞窟：最奥のゴブリン族長を倒そう",
+    todo: "ゴブリンの洞窟：最奥のゴブリンロードを倒そう",
     chest: "ゴブリンの洞窟：クリア！ 最奥の宝箱を開けよう",
     done: "ゴブリンの洞窟：クリア！ 帰り道の光か出口から外へ",
-    clearNotice: "ゴブリン族長を倒した！ 最奥に宝箱が現れた",
+    clearNotice: "ゴブリンロードを倒した！ 最奥に宝箱が現れた",
     respawn: "洞窟の入口の広間",
     exit: "出口",
     gate: ["洞窟を出る", "外に出る"],
@@ -41,10 +41,10 @@ export const DUNGEON_TEXT: Record<DungeonId, DungeonText> = {
     leaving: "舟で湖畔の村へ戻ります…",
   },
   d3: {
-    todo: "古樹の根の迷宮：入り組んだ根の道を抜け、最奥の茸の王を倒そう（毒には解毒薬）",
+    todo: "古樹の根の迷宮：入り組んだ根の道を抜け、最奥のマッシドキングを倒そう（毒にはアンチドート）",
     chest: "古樹の根の迷宮：クリア！ 最奥の宝箱を開けよう",
     done: "古樹の根の迷宮：クリア！ 帰り道の光か入口から外へ",
-    clearNotice: "茸の王を倒した！ 最奥に宝箱が現れた",
+    clearNotice: "マッシドキングを倒した！ 最奥に宝箱が現れた",
     respawn: "根の迷宮の入口の間",
     exit: "出口（古樹の根元へ）",
     gate: ["迷宮を出る", "外に出る"],
@@ -61,10 +61,10 @@ export const DUNGEON_TEXT: Record<DungeonId, DungeonText> = {
     leaving: "洞穴の外へ出ます…",
   },
   d4: {
-    todo: "守護獣の聖域：森の守護獣を鎮めよう（角が光ったら柱の陰へ。蔦はスペース・振りほどくボタンの連打）",
-    chest: "守護獣の聖域：クリア！ 広場の奥の宝箱を開けよう",
-    done: "守護獣の聖域：クリア！ 帰り道の光か出口から祭壇へ",
-    clearNotice: "森の守護獣を鎮めた！ 広場の奥に宝箱が現れた",
+    todo: "守護神の聖域：大樹の守護神を鎮めよう（角が光ったら柱の陰へ。蔦はスペース・振りほどくボタンの連打）",
+    chest: "守護神の聖域：クリア！ 広場の奥の宝箱を開けよう",
+    done: "守護神の聖域：クリア！ 帰り道の光か出口から祭壇へ",
+    clearNotice: "大樹の守護神を鎮めた！ 広場の奥に宝箱が現れた",
     respawn: "祭壇の間",
     exit: "出口（聖域の祭壇へ）",
     gate: ["祭壇へ戻る", "外に出る"],
@@ -72,9 +72,9 @@ export const DUNGEON_TEXT: Record<DungeonId, DungeonText> = {
   },
 };
 
-/** 中ボスを倒した記録の表示（例：「中ボスの記録 2/3：ゴブリン族長・茸の王」） */
+/** 中ボスを倒した記録の表示（例：「中ボスの記録 2/3：ゴブリンロード・マッシドキング」） */
 export function bossRecordText(bosses: readonly DungeonId[]): string {
-  if (bosses.includes("d4")) return "森の守護獣を倒した記録が残った。王都の港の船頭に話しかけてみよう";
+  if (bosses.includes("d4")) return "大樹の守護神を倒した記録が残った。王都の港の船頭に話しかけてみよう";
   const names = MIDBOSS_DUNGEONS.filter((d) => bosses.includes(d)).map((d) => DUNGEON_BOSS_NAMES[d]);
   return `中ボスの記録 ${names.length}/${MIDBOSS_DUNGEONS.length}：${names.join("・")}`;
 }

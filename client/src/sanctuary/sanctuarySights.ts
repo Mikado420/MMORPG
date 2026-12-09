@@ -2,12 +2,12 @@ import type { SightLook } from "@mmorpg/shared";
 import type { Parts } from "../town/parts";
 import { ALTAR_LOOK as A } from "./sanctuaryConfig";
 
-// 守護獣の聖域の見どころ（祭壇）の形。足元が原点、前が +z
+// 守護神の聖域の見どころ（祭壇）の形。足元が原点、前が +z
 
 /** 聖域の見どころなら部品を足して true（ほかの見どころは false） */
 export function buildSanctuarySight(look: SightLook, p: Parts, glow: Parts): boolean {
   if (look !== "altar") return false;
-  // 祭壇：丸い石の台座に、四方の石柱と、真ん中の祭壇石。苔と、青緑に光る結晶と、守護獣の角の形の光
+  // 祭壇：丸い石の台座に、四方の石柱と、真ん中の祭壇石。苔と、青緑に光る結晶と、守護角の形の光
   p.cyl(A.stoneDark, 9, 10, 0.5, 0, 0.25, 0, 16);
   p.cyl(A.stone, 7, 8, 0.4, 0, 0.7, 0, 16);
   for (let k = 0; k < 4; k++) {

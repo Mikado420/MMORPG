@@ -21,7 +21,7 @@ interface Shot {
 /**
  * 遠くから撃つ敵（弓・呪術・水の魔法）の弾の見た目。server では、構えのあと（act が dash の間）弾が
  * 向いている方へまっすぐ飛ぶ。表示も同じ速さで飛ばし、act が dash でなくなったら（当たった・壁）消す。
- * 引き寄せる弾（湖ガエルの舌）は、口から先までのびる細長い形で見せる
+ * 引き寄せる弾（レイクトードの舌）は、口から先までのびる細長い形で見せる
  */
 export class EnemyShots {
   private shots = new Map<string, Shot>();

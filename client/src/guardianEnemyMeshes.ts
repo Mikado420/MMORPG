@@ -5,7 +5,7 @@ import { sphere } from "./hillEnemyMeshes";
 import { bakeTemplate } from "./modelKit";
 import { GUARDIAN_ENEMY_LOOK as L } from "./guardian/guardianConfig";
 
-// 大ボス「森の守護獣」と森の精の見た目。足元が y=0、前が +z
+// 大ボス「大樹の守護神」と森の精霊の見た目。足元が y=0、前が +z
 
 /** 古樹の枝のような角を1本ぶん（s は左右。-1 か 1） */
 function antler(scene: Scene, s: number): Mesh[] {
@@ -30,7 +30,7 @@ function antler(scene: Scene, s: number): Mesh[] {
   return parts;
 }
 
-/** 森の守護獣：光る苔と花をまとった巨大な鹿。長い脚、苔の背、古樹の枝のような角、白く光る目 */
+/** 大樹の守護神：光る苔と花をまとった巨大な鹿。長い脚、苔の背、古樹の枝のような角、白く光る目 */
 export function buildForestGuardian(scene: Scene): Mesh {
   const parts: Mesh[] = [
     // 胴と腹、背中の苔
@@ -65,7 +65,7 @@ export function buildForestGuardian(scene: Scene): Mesh {
   return bakeTemplate(scene, "forestGuardianTemplate", parts, 0.08);
 }
 
-/** 森の精：葉をまとった、ふわりと光る小さな玉 */
+/** 森の精霊：葉をまとった、ふわりと光る小さな玉 */
 export function buildForestSpirit(scene: Scene): Mesh {
   const parts = [
     sphere(scene, L.spirit, 0.8, 0, 0.6, 0),

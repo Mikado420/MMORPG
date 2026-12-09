@@ -36,7 +36,7 @@ describe("森の村", () => {
     expect(Math.hypot(STELES.forest.x - FOREST_VILLAGE_X, STELES.forest.z - FOREST_VILLAGE_Z)).toBeLessThan(80);
   });
 
-  it("村の人は入れる場所に立ち、建物の中には立たない。薬草屋の前で解毒薬の店が開く", () => {
+  it("村の人は入れる場所に立ち、建物の中には立たない。薬草屋の前でアンチドートの店が開く", () => {
     for (const n of FOREST_NPCS) {
       const p = npcSpot(n);
       expect(isWalkable(heights, p.x, p.z), n.id).toBe(true);
@@ -101,7 +101,7 @@ describe("毒と消耗品", () => {
     expect(poisonDamage(1000)).toBe(20);
   });
 
-  it("持ち物から使えるのは回復薬と解毒薬だけ", () => {
+  it("持ち物から使えるのはポーションとアンチドートだけ", () => {
     expect(isUsableItem("potion")).toBe(true);
     expect(isUsableItem("antidote")).toBe(true);
     expect(isUsableItem("herb")).toBe(false);

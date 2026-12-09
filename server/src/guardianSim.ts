@@ -22,9 +22,9 @@ import type { RoomSimOptions } from "./roomSim.js";
 const attacking = (e: EnemySim) => e.state === "windup" || e.state === "dash" || e.state === "recover";
 
 /**
- * D4 大ボス「森の守護獣」の戦いの場の中の計算。洞窟と同じ仕組み（CaveSim）に、守護獣の技を足す：
+ * D4 大ボス「大樹の守護神」の戦いの場の中の計算。洞窟と同じ仕組み（CaveSim）に、守護神の技を足す：
  * - HP に応じた3段階。攻撃のたびに、相手との間合いで「突進・角の薙ぎ払い・踏みつけ」を選ぶ（技の決まりに入れ替える）
- * - 段階2から：森の精を呼ぶ（手下を呼ぶ仕組み）・蔦の拘束（guardianSkills.ts）
+ * - 段階2から：森の精霊を呼ぶ（手下を呼ぶ仕組み）・蔦の拘束（guardianSkills.ts）
  * - 段階3から：根の範囲攻撃（床の仕掛けの仕組み）・森の咆哮（guardianSkills.ts。柱の陰にいない人に大ダメージ）
  * 強さは人数に合わせて変わる（guardianScale）。倒した記録・宝箱・帰り道は CaveSim のまま
  */
@@ -33,7 +33,7 @@ export class GuardianSim extends CaveSim {
   readonly skills: GuardianSkills;
   private phase: 1 | 2 | 3 = 1;
   private move: GuardianMove = "charge";
-  /** テスト用：true なら守護獣は動かず、ふつうの技を出さない（蔦の拘束・咆哮だけを見る） */
+  /** テスト用：true なら守護神は動かず、ふつうの技を出さない（蔦の拘束・咆哮だけを見る） */
   passive = false;
   /** 次の攻撃の技を選び直すか（攻撃を出し終えたら選び直す） */
   private needPick = true;
@@ -53,7 +53,7 @@ export class GuardianSim extends CaveSim {
     return guardianScale(players);
   }
 
-  /** 守護獣（倒れていても返す） */
+  /** 守護神（倒れていても返す） */
   guardian(): EnemySim | undefined {
     return this.enemies.all().find((e) => e.kind === "forest_guardian");
   }
@@ -79,7 +79,7 @@ export class GuardianSim extends CaveSim {
     }
   }
 
-  /** 守護獣の考え（敵のふつうの動きの前に呼ぶ）：段階・狙う相手・技・蔦の拘束・森の咆哮 */
+  /** 守護神の考え（敵のふつうの動きの前に呼ぶ）：段階・狙う相手・技・蔦の拘束・森の咆哮 */
   private steer(g: EnemySim, dt: number): void {
     const phase = guardianPhase(g.hp, g.stats.maxHp);
     if (phase !== this.phase) {
@@ -89,7 +89,7 @@ export class GuardianSim extends CaveSim {
     }
     const fighting = g.state === "chase" || attacking(g);
     if (!fighting) {
-      // 誰もいなくなって戻る・眠っているあいだは、技を止め、森の精も消す
+      // 誰もいなくなって戻る・眠っているあいだは、技を止め、森の精霊も消す
       this.skills.stop();
       this.enemies.dismissSummons();
       this.needPick = true;
@@ -148,7 +148,7 @@ export class GuardianSim extends CaveSim {
     return r < 0.5 ? "sweep" : r < 0.85 ? "stomp" : "charge";
   }
 
-  /** その技・段階の、守護獣の動きの決まり（段階2から森の精を呼び、段階3から根の範囲攻撃を使う） */
+  /** その技・段階の、守護神の動きの決まり（段階2から森の精霊を呼び、段階3から根の範囲攻撃を使う） */
   private defFor(move: GuardianMove, phase: 1 | 2 | 3): EnemyDef {
     const g = this.guardian()!;
     return {

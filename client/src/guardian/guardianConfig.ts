@@ -1,4 +1,4 @@
-// D4 森の守護獣の戦いの場の見た目だけに使う数値（ゲームの仕組みに関わる数値は shared/src/guardian.ts・guardianEnemies.ts に置く）
+// D4 大樹の守護神の戦いの場の見た目だけに使う数値（ゲームの仕組みに関わる数値は shared/src/guardian.ts・guardianEnemies.ts に置く）
 
 import type { DungeonLook } from "../cave/caveConfig";
 
@@ -51,7 +51,7 @@ export const GUARDIAN_PROPS = {
   vineLight: "#8FE36A",
 } as const;
 
-/** 守護獣と森の精の色 */
+/** 守護神と森の精霊の色 */
 export const GUARDIAN_ENEMY_LOOK = {
   body: "#8A7A5E",
   belly: "#B8A888",

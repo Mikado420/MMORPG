@@ -1,4 +1,4 @@
-// 古樹の森の敵（C7）：森狼・毒キノコ人・樹人。数値はまだ仮。あとで調整する。
+// 古樹の森の敵（C7）：ウッドハウンド・マッシド・トレント。数値はまだ仮。あとで調整する。
 // 動きを決めるのは server（server/src/enemyAi.ts・enemyForestAi.ts）。client は見た目にだけ使う
 
 import type { EnemyDef } from "./enemyDefs.js";
@@ -6,9 +6,9 @@ import type { EnemyDef } from "./enemyDefs.js";
 export type ForestEnemyKind = "forest_wolf" | "poison_shroom" | "treant";
 
 export const FOREST_ENEMY_DEFS: Record<ForestEnemyKind, EnemyDef> = {
-  // 森狼：3〜4頭の群れで、相手のまわりへ回り込んでから噛みつく（野犬より速く、回り込みも鋭い）
+  // ウッドハウンド：3〜4頭の群れで、相手のまわりへ回り込んでから噛みつく（ハウンドより速く、回り込みも鋭い）
   forest_wolf: {
-    name: "森狼",
+    name: "ウッドハウンド",
     radius: 0.55,
     element: "wind",
     hp: 70,
@@ -38,9 +38,9 @@ export const FOREST_ENEMY_DEFS: Record<ForestEnemyKind, EnemyDef> = {
     ],
     surround: 0.08,
   },
-  // 毒キノコ人：ゆっくり歩いて体当たりする。倒れると、その場に毒の胞子の雲を残す（近くで倒すと毒になる）
+  // マッシド：ゆっくり歩いて体当たりする。倒れると、その場にポイズンスポアの雲を残す（近くで倒すと毒になる）
   poison_shroom: {
-    name: "毒キノコ人",
+    name: "マッシド",
     radius: 0.65,
     element: "wind",
     hp: 90,
@@ -70,9 +70,9 @@ export const FOREST_ENEMY_DEFS: Record<ForestEnemyKind, EnemyDef> = {
     ],
     spores: { radius: 3.5, sec: 5 },
   },
-  // 樹人：大きく硬い。長く腕を振り上げてから、前の広い範囲を叩きつける（振り上げを見て離れれば当たらない）
+  // トレント：大きく硬い。長く腕を振り上げてから、前の広い範囲を叩きつける（振り上げを見て離れれば当たらない）
   treant: {
-    name: "樹人",
+    name: "トレント",
     radius: 1.4,
     element: "wind",
     hp: 220,
