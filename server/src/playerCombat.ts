@@ -9,6 +9,7 @@ import {
   SKILL_DEFS,
   SLASH_HITS,
   SWORD_ATTACK_POWER,
+  isBigSkillPower,
   SLASH_HIT_INTERVAL,
   calcDamage,
   enemyExp,
@@ -65,14 +66,14 @@ export class PlayerCombat {
     private onGold: (id: string) => void = () => {},
     private rng: () => number = Math.random,
   ) {
-    this.shotSystem = new ShotSystem(enemies, players, walkable, (owner, sim, enemy, power, element, magic, area) =>
-      this.hitEnemy(owner, sim, enemy, power, element, magic, area),
+    this.shotSystem = new ShotSystem(enemies, players, walkable, (owner, sim, enemy, power, element, magic, area, kind) =>
+      this.hitEnemy(owner, sim, enemy, power, element, magic, area, { skill: kind === "fireball" || kind === "rapid" }),
     );
     this.tree = new TreeSkills({
       enemies,
       rng,
       players,
-      hit: (id, sim, enemy, power, element, area, opts) => this.hitEnemy(id, sim, enemy, power, element, opts?.magic ?? false, area, opts),
+      hit: (id, sim, enemy, power, element, area, opts) => this.hitEnemy(id, sim, enemy, power, element, opts?.magic ?? false, area, { ...opts, skill: !opts?.dot && !opts?.basic }),
       heal: (casterId, targetId, target, amount) => this.healPlayer(casterId, targetId, target, amount),
       guarded: (enemy, playerId, sim) => this.hits.push({ attackerId: enemy.id, targetId: playerId, damage: 0, hp: sim.hp }),
     });
@@ -170,8 +171,8 @@ export class PlayerCombat {
     sim.slashTimer += SLASH_HIT_INTERVAL;
     if (isMeleeJob(sim.progress.job)) {
       const job = sim.progress.job;
-      if (sim.slashAttack) this.fanHit(id, sim, MELEE_ATTACK_DEFS[job], 1);
-      else this.fanHit(id, sim, MELEE_SKILL_DEFS[job][sim.lastSkill].fan, sim.skillScale);
+      if (sim.slashAttack) this.fanHit(id, sim, MELEE_ATTACK_DEFS[job], 1, false);
+      else this.fanHit(id, sim, MELEE_SKILL_DEFS[job][sim.lastSkill].fan, sim.skillScale, true);
       return;
     }
     this.skillHit(id, sim, 1);
@@ -179,25 +180,25 @@ export class PlayerCombat {
 
   /** 剣闘士・盗賊の攻撃：扇形に1回斬る。残りの回数があれば、時間が来たら tickSlash が斬る */
   private meleeStart(id: string, sim: PlayerSim, def: FanDef, attack: boolean): void {
-    this.fanHit(id, sim, def, attack ? 1 : sim.skillScale);
+    this.fanHit(id, sim, def, attack ? 1 : sim.skillScale, !attack);
     sim.slashAttack = attack;
     sim.slashHitsLeft = def.hits - 1;
     sim.slashTimer = def.hitInterval;
   }
 
   /** scale は威力の倍率（スキルレベルで上がる） */
-  private fanHit(id: string, sim: PlayerSim, def: FanDef, scale: number): void {
+  private fanHit(id: string, sim: PlayerSim, def: FanDef, scale: number, skill: boolean): void {
     const { x, z, facing } = sim.move;
     const area = def.arcDeg >= CLOAK_AREA_ARC_DEG;
     for (const enemy of [...this.enemies.alive(area)]) {
-      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power * scale, "none", false, area);
+      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power * scale, "none", false, area, { skill });
     }
   }
 
   /** 跳躍斬り：着地点の周りの敵すべてに当てる */
   private leapHit(id: string, sim: PlayerSim, power: number, radius: number): void {
     for (const enemy of inBlast(sim.move.x, sim.move.z, radius, [...this.enemies.alive(true)])) {
-      if (enemy.hp > 0) this.hitEnemy(id, sim, enemy, power * sim.skillScale, "none", false, true);
+      if (enemy.hp > 0) this.hitEnemy(id, sim, enemy, power * sim.skillScale, "none", false, true, { skill: true });
     }
   }
 
@@ -319,7 +320,7 @@ export class PlayerCombat {
     const def = SKILL_DEFS[skill];
     const { x, z, facing } = sim.move;
     for (const enemy of [...this.enemies.alive()]) {
-      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power * sim.skillScale);
+      if (isInAttackFan(x, z, facing, enemy, def.range, def.arcDeg)) this.hitEnemy(id, sim, enemy, def.power * sim.skillScale, "none", false, false, { skill: true });
     }
   }
 
@@ -391,7 +392,7 @@ export class PlayerCombat {
     // 吸血の刃：与えたダメージの一部を回復する
     const drain = sim.progress.passive("vampiric");
     if (drain > 0 && sim.hp > 0) sim.hp = Math.min(sim.stats.maxHp, sim.hp + Math.max(1, Math.round(damage * drain)));
-    this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp, ...(weak ? { weak: true as const } : {}), ...(crit ? { crit: true as const } : {}) });
+    this.hits.push({ attackerId: id, targetId: enemy.id, damage, hp: enemy.hp, ...(weak ? { weak: true as const } : {}), ...(crit ? { crit: true as const } : {}), ...this.skillMark(sim, power, element, opts) });
     if (!killed) return;
     this.drops.spawn(enemy.x, enemy.z, enemy.def.drops);
     this.returnStolen(enemy);
@@ -411,6 +412,12 @@ export class PlayerCombat {
         this.onGold(pid);
       }
     }
+  }
+
+  /** スキルで当てた攻撃の印（client が、大きい数字・短く止める・光を出すために使う） */
+  private skillMark(sim: PlayerSim, power: number, element: Element, opts: HitOptions): Pick<HitEvent, "skill" | "element"> {
+    if (!opts.skill) return {};
+    return { skill: isBigSkillPower(sim.progress.job, power) ? 2 : 1, ...(element !== "none" ? { element } : {}) };
   }
 
   /** 倒した敵のレシピ書を覚える。1つでも覚えたら true */

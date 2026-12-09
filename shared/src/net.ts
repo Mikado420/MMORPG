@@ -1,5 +1,6 @@
 // client と server のやりとりで使う名前と形（WebSocket で JSON を送る）
 
+import type { Element } from "./combat.js";
 import type { EnemyAct, EnemyKind } from "./enemyDefs.js";
 import type {
   CaveDeniedMessage,
@@ -173,6 +174,10 @@ export interface HitEvent {
   reflect?: true;
   /** 会心（ダメージが増えた。数字を大きく・金色で出す） */
   crit?: true;
+  /** スキルで当てた（1 スキル、2 大技＝通常攻撃の6倍以上の1回）。数字を大きく別の色で出す */
+  skill?: 1 | 2;
+  /** スキルの属性（無属性なら付かない。当たった所に出す光の色） */
+  element?: Element;
   /** プレイヤーが敵の攻撃を避けた（damage は 0。「回避」と出す） */
   evade?: true;
 }

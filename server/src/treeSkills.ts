@@ -62,6 +62,10 @@ export interface HitOptions {
   magic?: boolean;
   /** 剣士の魔法剣の技（筋力と知力の大きい方で強くなる） */
   magicSword?: boolean;
+  /** スキルで当てた（HitEvent の skill 印を付ける） */
+  skill?: boolean;
+  /** 通常攻撃に付く追加ダメージ（スキルの手応え：大きい数字・光は出さない） */
+  basic?: boolean;
 }
 
 /** PlayerCombat が持っている「敵に当てる」しくみ（スキルから使う） */
@@ -213,7 +217,7 @@ export class TreeSkills {
 
   /** 通常攻撃が当たった敵への、炎刃付与の追加ダメージ */
   flameBonus(id: string, sim: PlayerSim, enemy: EnemySim): void {
-    if (sim.tree.flameLeft > 0 && enemy.hp > 0) this.host.hit(id, sim, enemy, FLAME_BONUS_POWER * sim.tree.flameScale, "fire", false, { magicSword: true });
+    if (sim.tree.flameLeft > 0 && enemy.hp > 0) this.host.hit(id, sim, enemy, FLAME_BONUS_POWER * sim.tree.flameScale, "fire", false, { magicSword: true, basic: true });
   }
 
   /** 通常攻撃を始めたとき：血の昂ぶりの間は待ち時間が短くなる */

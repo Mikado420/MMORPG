@@ -22,7 +22,7 @@ interface LiveShot {
 }
 
 /** 弾が敵に当たった：撃った人・当てる敵・威力の倍率・属性・魔法か・範囲か */
-export type ShotHit = (owner: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element, magic: boolean, area: boolean) => void;
+export type ShotHit = (owner: string, sim: PlayerSim, enemy: EnemySim, power: number, element: Element, magic: boolean, area: boolean, kind: ShotKind) => void;
 
 /** 飛んでいる魔法の弾（魔力弾・火球・水槍など）の発射と、飛ばして当てるところ */
 export class ShotSystem {
@@ -63,10 +63,10 @@ export class ShotSystem {
       }
       if (def.blast > 0) {
         for (const enemy of inBlast(end.x, end.z, def.blast, blastTargets)) {
-          if (enemy.hp > 0) this.onHit(shot.owner, sim, enemy, def.power * shot.scale, def.element, def.magic, true);
+          if (enemy.hp > 0) this.onHit(shot.owner, sim, enemy, def.power * shot.scale, def.element, def.magic, true, shot.kind);
         }
       } else if (end.kind === "hit") {
-        this.onHit(shot.owner, sim, end.target, def.power * shot.scale, def.element, def.magic, false);
+        this.onHit(shot.owner, sim, end.target, def.power * shot.scale, def.element, def.magic, false, shot.kind);
       }
     }
     this.shots = rest;
