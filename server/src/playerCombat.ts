@@ -8,6 +8,7 @@ import {
   MELEE_SKILL_DEFS,
   SKILL_DEFS,
   SLASH_HITS,
+  SWORD_ATTACK_POWER,
   SLASH_HIT_INTERVAL,
   calcDamage,
   enemyExp,
@@ -275,7 +276,7 @@ export class PlayerCombat {
     const { x, z, facing } = sim.move;
     for (const enemy of [...this.enemies.alive()]) {
       if (isInAttackFan(x, z, facing, enemy)) {
-        this.hitEnemy(id, sim, enemy, 1);
+        this.hitEnemy(id, sim, enemy, SWORD_ATTACK_POWER);
         this.tree.flameBonus(id, sim, enemy);
       }
     }

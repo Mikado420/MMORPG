@@ -19,7 +19,7 @@ export const ENEMY_POISON_POWER = 0.3;
 /** 円舞：その場で回転して周囲を DANCE_HITS 回斬る（風属性） */
 export const DANCE_MP_COST = 6;
 export const DANCE_COOLDOWN = 6;
-export const DANCE_POWER = 0.7;
+export const DANCE_POWER = 1.8;
 export const DANCE_RANGE = 3;
 export const DANCE_HITS = 4;
 export const DANCE_HIT_INTERVAL = 0.15;
@@ -27,7 +27,7 @@ export const DANCE_HIT_INTERVAL = 0.15;
 /** 疾風斬：前へ GALE_DISTANCE 駆け抜け、通り道（幅 GALE_WIDTH）の敵すべてに風属性のダメージ */
 export const GALE_MP_COST = 8;
 export const GALE_COOLDOWN = 7;
-export const GALE_POWER = 1.4;
+export const GALE_POWER = 6.2;
 export const GALE_DISTANCE = 6;
 export const GALE_WIDTH = 1.4;
 
@@ -36,19 +36,19 @@ export const AIMED_MP_COST = 6;
 export const AIMED_COOLDOWN = 6;
 export const AIMED_RANGE = 22;
 export const AIMED_ARC_DEG = 6;
-export const AIMED_POWERS: readonly number[] = [1.8, 3, 4.4];
+export const AIMED_POWERS: readonly number[] = [4.2, 7, 10.4];
 
 /** 弱点射抜き：弱点に当たると会心が確定する（弱点がない敵には、ふつうの強い一矢） */
 export const WEAK_SHOT_MP_COST = 8;
 export const WEAK_SHOT_COOLDOWN = 8;
 export const WEAK_SHOT_RANGE = 22;
-export const WEAK_SHOT_POWER = 2.2;
+export const WEAK_SHOT_POWER = 5.6;
 export const WEAK_CRIT_MULT = 1.5;
 
 /** 拡散射撃：扇形に SPREAD_ARROWS 本の矢を放つ。1本ずつが当たった敵に当たる */
 export const SPREAD_MP_COST = 10;
 export const SPREAD_COOLDOWN = 6;
-export const SPREAD_POWER = 0.6;
+export const SPREAD_POWER = 2.6;
 export const SPREAD_RANGE = 10;
 export const SPREAD_ARROWS = 5;
 export const SPREAD_STEP_DEG = 14;
@@ -60,7 +60,7 @@ export const TRAP_COOLDOWN = 4;
 export const TRAP_MAX = 2;
 export const TRAP_LIFE_SEC = 90;
 export const TRAP_RADIUS = 1.2;
-export const TRAP_POWER = 1.6;
+export const TRAP_POWER = 3.5;
 export const TRAP_ROOT_SEC = 3;
 
 /** パッシブ（スキルレベル1ごとの効き目） */

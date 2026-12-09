@@ -20,6 +20,7 @@ export * from "./cleric.js";
 export * from "./melee.js";
 export * from "./jobs.js";
 export * from "./jobSkills.js";
+export * from "./skillPower.js";
 export * from "./skillConstants.js";
 export * from "./rogueSkillConstants.js";
 export * from "./mageSkillConstants.js";

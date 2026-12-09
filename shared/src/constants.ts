@@ -207,10 +207,13 @@ export const PLAYER_RESPAWN_SEC = 5;
 export const STELE_X = SPAWN_X;
 export const STELE_Z = SPAWN_Z + 6;
 
+/** 剣士の通常攻撃：攻撃力の倍率（スキルの威力の目安は、この「通常攻撃1回」の何倍かで決める。shared/skillPower.ts） */
+export const SWORD_ATTACK_POWER = 1;
+
 /** 斬り払い：MP の消費、待ち時間（秒）、1回ごとの攻撃力の倍率 */
 export const SLASH_MP_COST = 5;
 export const SLASH_COOLDOWN = 3;
-export const SLASH_POWER = 0.9;
+export const SLASH_POWER = 2.2;
 
 /** 斬り払い：届く距離（m）、扇形の広さ（度）、斬る回数、2回目までの間（秒） */
 export const SLASH_RANGE = 3;
@@ -221,7 +224,7 @@ export const SLASH_HIT_INTERVAL = 0.25;
 /** 踏み込み斬り：MP の消費、待ち時間（秒）、攻撃力の倍率 */
 export const THRUST_MP_COST = 6;
 export const THRUST_COOLDOWN = 2.5;
-export const THRUST_POWER = 1.5;
+export const THRUST_POWER = 3.4;
 
 /** 踏み込み斬り：進む距離（m） */
 export const THRUST_DISTANCE = 4;
@@ -283,7 +286,7 @@ export const MAGIC_BOLT_RADIUS = 0.3;
 /** 火球（スキル1）：MP の消費、待ち時間（秒）、攻撃力の倍率 */
 export const FIREBALL_MP_COST = 12;
 export const FIREBALL_COOLDOWN = 4;
-export const FIREBALL_POWER = 2.2;
+export const FIREBALL_POWER = 3.3;
 
 /** 火球：飛ぶ速さ（m/秒）、届く距離（m）、弾の半径（m）、当たった場所で爆発する半径（m） */
 export const FIREBALL_SPEED = 18;
@@ -357,13 +360,13 @@ export const GLADIATOR_ATTACK_ARC_DEG = 150;
 /** 薙ぎ払い：前方の広い範囲を大きく薙ぐ */
 export const SWEEP_MP_COST = 6;
 export const SWEEP_COOLDOWN = 4;
-export const SWEEP_POWER = 1.5;
+export const SWEEP_POWER = 4.8;
 export const SWEEP_RANGE = 4;
 export const SWEEP_ARC_DEG = 200;
 /** 跳躍斬り：前へ跳び（壁の手前で止まる）、着地点の周り LEAP_RADIUS（m）に当てる */
 export const LEAP_MP_COST = 8;
 export const LEAP_COOLDOWN = 6;
-export const LEAP_POWER = 1.6;
+export const LEAP_POWER = 5.8;
 export const LEAP_DISTANCE = 6;
 export const LEAP_RADIUS = 3.5;
 
@@ -377,7 +380,7 @@ export const THIEF_ATTACK_ARC_DEG = 120;
 /** 連斬：短い間に3回斬る */
 export const FLURRY_MP_COST = 5;
 export const FLURRY_COOLDOWN = 3;
-export const FLURRY_POWER = 1;
+export const FLURRY_POWER = 2.2;
 export const FLURRY_HITS = 3;
 export const FLURRY_HIT_INTERVAL = 0.12;
 export const FLURRY_RANGE = 2.8;
@@ -401,7 +404,7 @@ export const HUNTER_AIM_RANGE = ARROW_RANGE;
 /** 速射：3本を続けて撃つ（1本ごとの攻撃力の倍率、次の矢までの時間 秒） */
 export const RAPID_MP_COST = 6;
 export const RAPID_COOLDOWN = 4;
-export const RAPID_POWER = 0.8;
+export const RAPID_POWER = 1.9;
 export const RAPID_SHOTS = 3;
 export const RAPID_INTERVAL = 0.14;
 /** 後方跳び：向きと反対へ跳び（壁・崖の手前で止まる）、跳んだあと矢を1本撃つ */
