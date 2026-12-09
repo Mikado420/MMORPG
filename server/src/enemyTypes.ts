@@ -6,7 +6,7 @@ import type { CombatStats, CombatTarget, EnemyDef, EnemyKind, ItemId, WalkableFn
  * 敵の考えている状態
  * - idle：止まっている　- wander：出現位置のまわりをうろつく　- chase：プレイヤーを追う
  * - windup：攻撃の構え　- dash：体当たり・突進　- recover：攻撃のあとのすき　- return：出現位置へ戻る
- * - flee：盗んだ素材を持って逃げる（いたずら妖精）
+ * - flee：盗んだ素材を持って逃げる（インプ）
  */
 export type AiState = "idle" | "wander" | "chase" | "windup" | "dash" | "recover" | "return" | "flee";
 
@@ -70,9 +70,9 @@ export interface EnemySim extends CombatTarget {
   risen: boolean;
   /** 倒れてから起き上がるまでの残り時間（秒。起き上がらないなら 0） */
   riseLeft: number;
-  /** 盗んで持っている素材と、盗まれた人の id（いたずら妖精。逃げ切ったら失う・倒したら持ち主に返る） */
+  /** 盗んで持っている素材と、盗まれた人の id（インプ。逃げ切ったら失う・倒したら持ち主に返る） */
   carry: { item: ItemId; victimId: string } | null;
-  /** 範囲攻撃に当たって、姿が見えている残り時間（秒。いたずら妖精） */
+  /** 範囲攻撃に当たって、姿が見えている残り時間（秒。インプ） */
   revealLeft: number;
   /** 罠で動けない残り時間（秒） */
   rootLeft: number;
@@ -87,7 +87,7 @@ export interface EnemySim extends CombatTarget {
   poisonTimer: number;
   poisonScale: number;
   poisonOwner: string | null;
-  /** 姿を消しているか（いたずら妖精。単体の攻撃が当たらない） */
+  /** 姿を消しているか（インプ。単体の攻撃が当たらない） */
   cloaked: boolean;
   /** 今の命のあいだにダメージを与えたプレイヤー（倒したときに経験値を配る） */
   attackers: Set<string>;

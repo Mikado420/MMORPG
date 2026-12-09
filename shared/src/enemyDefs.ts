@@ -184,9 +184,9 @@ export interface EnemyDef {
   nightOnly?: boolean;
   /** 物理ダメージを減らす（難破船の亡霊）：魔法と、属性のある攻撃（光など）以外のダメージが mult 倍になる */
   physicalMult?: number;
-  /** 姿を消す（いたずら妖精）：近づくとき・うろつくときは姿が見えず、単体の攻撃が当たらない。範囲攻撃に当たると revealSec（秒）姿が見える */
+  /** 姿を消す（インプ）：近づくとき・うろつくときは姿が見えず、単体の攻撃が当たらない。範囲攻撃に当たると revealSec（秒）姿が見える */
   cloak?: { revealSec: number };
-  /** 素材を盗んで逃げる（いたずら妖精）：当たると持ち物の素材を1個盗み、fleeSec（秒）逃げる。逃げ切られたら失う。倒せば取り返せる */
+  /** 素材を盗んで逃げる（インプ）：当たると持ち物の素材を1個盗み、fleeSec（秒）逃げる。逃げ切られたら失う。倒せば取り返せる */
   steal?: { fleeSec: number; fleeSpeed: number };
   /** 一度だけ起き上がる（骸骨兵）：倒されて sec（秒）後に、最大 HP の hpRatio（割合）で起き上がる。光属性でとどめを刺すと起き上がらない */
   rise?: { sec: number; hpRatio: number };

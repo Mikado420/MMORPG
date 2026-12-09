@@ -86,11 +86,14 @@ export const WATERFALL_SOUND = {
 
 /** 敵の色 */
 export const GORGE_ENEMY_LOOK = {
-  eagle: { body: "#6E6A64", wing: "#4E4C48", belly: "#E6E2D8", beak: "#E8C85A", eye: "#F2D24A", talon: "#C8A04A" },
+  // ミストフライ：灰色がかった大きなコウモリ（薄い翼膜・小さな赤い目・大きな耳）
+  eagle: { body: "#6F7076", membrane: "#8E909C", bone: "#4A4B52", ear: "#9A8C92", eye: "#E23A3A", claw: "#3A3A40" },
   lizard: { skin: "#6C7A62", belly: "#A8AE8E", rock: "#7C8680", moss: "#5E8A56", eye: "#F2D24A", spike: "#4E5A48" },
-  harpy: { skin: "#E0C4A8", feather: "#7A5E9A", featherLight: "#B8A0D0", hair: "#3E2E4A", eye: "#FFE45A", talon: "#C8A04A" },
+  // ミストフェアリー：白く半透明の霧の妖精（羽は霧の薄い膜）
+  harpy: { body: "#F4F8FC", skin: "#FFFFFF", wing: "#DCE8F2", dust: "#EAF2F8", eye: "#7AA8D0", alpha: 0.62 },
   crystal: { body: "#7FD0F0", core: "#E8FAFF", crystal: "#A8EFFF", eye: "#1E3A5A" },
-  lord: { body: "#E8EEF2", wing: "#A8B8C8", crest: "#F2D878", beak: "#E8C85A", eye: "#4AB8F0", talon: "#C8A04A", mist: "#F4F8FA" },
+  // ミストドラゴン：灰青色のうろこの翼竜。翼膜のふちから霧がこぼれる
+  lord: { scale: "#68808F", belly: "#A9B7BF", membrane: "#8FA4B4", bone: "#4C6070", horn: "#E6E0CC", eye: "#F2C84A", mist: "#F4F8FA" },
   glow: 0.2,
 } as const;
 
@@ -102,9 +105,27 @@ export const GORGE_ENEMY_ANIM = {
   /** 構えで高く上がる量（m）と、急降下で下がる量（m） */
   windupRise: 1.6,
   diveDrop: 2.4,
+  /** ミストフライの旋回：まわる半径（m）・まわる速さ（ラジアン/秒）・ひらひら不規則に動く幅（m）と速さ */
+  flyTurnRadius: 1.4,
+  flyTurnSpeed: 3.2,
+  flyFlutter: 0.5,
+  flyFlutterSpeed: 2.3,
+  /** ミストフェアリーが霧に溶ける：速さ（ラジアン/秒）と、この値より sin が大きいあいだ溶けて薄い。溶けているときの大きさの倍率 */
+  fairyFadeSpeed: 0.9,
+  fairyFadeLevel: 0.72,
+  fairyFadeScale: 0.35,
+  /** ミストドラゴンがふだん高台の岩に止まっているときの高さの倍率（hover に掛ける）と、羽ばたきの遅さ */
+  dragonPerchHeight: 0.1,
+  dragonPerchFlap: 0.25,
+  /** ミストドラゴンの尾の薙ぎ払い：構えで体をひねる角度と、振り抜く回転（ラジアン） */
+  dragonTailWind: 0.9,
+  dragonTailSwing: 2.4,
   /** 岩トカゲが岩の姿のとき、体を伏せる量（縦の倍率） */
   rockSquash: 0.7,
 } as const;
 
 /** ミストフェアリーの冷たい霧の輪の見た目 */
-export const SCREECH_FX = { color: "#C8A0F0", sec: 0.6, ringHeight: 0.4, thickness: 0.35 } as const;
+export const SCREECH_FX = { color: "#EAF4FA", sec: 0.6, ringHeight: 0.4, thickness: 0.35 } as const;
+
+/** ミストドラゴンの尾の薙ぎ払いの輪の見た目 */
+export const TAIL_FX = { color: "#DDE8EE", sec: 0.45, ringHeight: 0.5, thickness: 0.5 } as const;

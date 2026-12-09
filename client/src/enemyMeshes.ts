@@ -15,7 +15,8 @@ import { buildForestWolf, buildPoisonShroom, buildTreant } from "./forestEnemyMe
 import { buildKingClone, buildMushroomKing } from "./rootEnemyMeshes";
 import { buildMossGuardian } from "./sanctuaryEnemyMeshes";
 import { buildForestGuardian, buildForestSpirit } from "./guardianEnemyMeshes";
-import { buildCrystalSlime, buildHarpy, buildMistEagle, buildMistLord, buildRockLizard } from "./gorgeEnemyMeshes";
+import { buildCrystalSlime, buildRockLizard } from "./gorgeEnemyMeshes";
+import { buildHarpy, buildMistEagle, buildMistLord } from "./gorgeFlyerMeshes";
 import { buildMischiefFairy, buildShipwreckGhost, buildSkeletonSoldier, buildWalkingScarecrow } from "./nightEnemyMeshes";
 import { createScarecrowMesh } from "./scarecrowMesh";
 import { FLASH_KIND, enableFlash } from "./fx/enemyHitFx";

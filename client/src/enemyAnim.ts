@@ -17,6 +17,8 @@ export interface AnimState {
   down: number;
   /** 岩に化けているか（岩トカゲ。見た目を岩にする） */
   hide?: boolean;
+  /** 尾の薙ぎ払いを構えているか（ミストドラゴン） */
+  tail?: boolean;
 }
 
 /**
@@ -67,7 +69,7 @@ export function animateEnemy(
   else if (isRuinEnemy(kind)) animateRuinEnemy(mesh, kind, act, s.time);
   else if (isForestEnemy(kind)) animateForestEnemy(mesh, kind, act, s.time);
   else if (isNightEnemy(kind)) animateNightEnemy(mesh, kind, act, s.time, !!s.hide);
-  else if (isGorgeEnemy(kind)) animateGorgeEnemy(mesh, kind, act, s.time, !!s.hide);
+  else if (isGorgeEnemy(kind)) animateGorgeEnemy(mesh, kind, act, s.time, !!s.hide, !!s.tail);
   else animateBeast(mesh, act, s.time, kind === "boar_king" ? 0.6 : 1);
 }
 

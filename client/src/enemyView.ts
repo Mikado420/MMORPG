@@ -162,12 +162,13 @@ export class EnemyView {
       }
       const ground = this.terrain.standHeight(x, z);
       e.anim.hide = snap.hide === 1;
+      e.anim.tail = snap.tail === 1;
       animateEnemy(mesh, snap.kind, a.act, e.anim, x, z, ground, facing, snap.hp > 0, dt);
       applyHitReact(e.react, mesh, facing, dt);
       this.shots.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
       this.guardianFx.update(snap.id, snap.kind, snap.hp > 0 ? a.act : "idle", x, z, ground, facing, dt);
       this.forestFx.update(snap.id, snap.kind, a.act, snap.hp > 0, x, z, facing, snap.x, snap.z);
-      this.gorgeFx.update(snap.id, snap.kind, a.act, snap.hp > 0, x, z, ground);
+      this.gorgeFx.update(snap.id, snap.kind, a.act, snap.hp > 0, x, z, ground, snap.tail === 1);
 
       // 岩に化けている敵は、名前も HP のバーも出さない（岩にしか見えない）
       if (snap.hp <= 0 || snap.hide === 1 || hiddenUnderWater(snap.kind, a.act, x, z)) continue;

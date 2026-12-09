@@ -15,25 +15,81 @@ export function hoverOf(kind: EnemyKind): number {
 }
 
 /**
- * 霧の渓谷の敵の動き（animateEnemy から呼ぶ。足元の位置と向きは置いてある）。hide は岩に化けているか。
- * - ミストフライ・ミストドラゴン：羽ばたきながら浮かび、構えで高く上がり、急降下で一気に下がる
- * - ミストフェアリー：羽ばたいて浮かび、霧を吹くとき（構え・dash）は体をそらす
+ * 霧の渓谷の敵の動き（animateEnemy から呼ぶ。足元の位置と向きは置いてある）。hide は岩に化けているか、tail は尾の薙ぎ払いの構えか。
+ * - ミストフライ：せわしなく羽ばたき、不規則にひらひら飛ぶ。構え（旋回）で体のまわりをまわり、急に向きを変えて飛びかかる
+ * - ミストフェアリー：ふわふわ浮かび、ときどき霧に溶けて小さく薄くなる。霧を吹くとき（構え・dash）は体をそらす
+ * - ミストドラゴン：ふだんは高台の岩に止まってゆっくり翼を動かす。急降下の構えで高く上がり、尾の構えでは体をひねって薙ぎ払う
  * - 岩トカゲ：岩に化けているときは体を伏せて動かない。現すと跳びかかる
  * - 魔晶スライム：ぷるぷる揺れて跳ねる
  */
-export function animateGorgeEnemy(mesh: AbstractMesh, kind: EnemyKind, act: EnemyAct, t: number, hide: boolean): void {
-  const hover = hoverOf(kind);
+export function animateGorgeEnemy(mesh: AbstractMesh, kind: EnemyKind, act: EnemyAct, t: number, hide: boolean, tail = false): void {
   if (kind === "rock_lizard") return animateLizard(mesh, act, t, hide);
   if (kind === "crystal_slime") return animateCrystalSlime(mesh, act, t);
-  const flap = Math.sin(t * A.flapSpeed * (kind === "mist_lord" ? 0.6 : 1)) * A.flapHeight;
-  mesh.position.y += hover + flap;
-  mesh.rotation.z += Math.sin(t * A.flapSpeed * 0.5) * 0.06;
-  if (kind === "harpy") {
-    if (act === "windup" || act === "dash") {
-      mesh.rotation.x = -0.35;
-      mesh.position.y += 0.5;
-      mesh.scaling.set(1.12 + Math.sin(t * 40) * 0.04, 1.08, 1.12);
+  if (kind === "harpy") return animateMistFairy(mesh, act, t);
+  if (kind === "mist_lord") return animateDragon(mesh, act, t, tail);
+  animateMistFly(mesh, act, t);
+}
+
+/** ミストフライ：不規則にひらひら飛ぶ。構えると体のまわりを旋回し、急降下で飛びかかる */
+function animateMistFly(mesh: AbstractMesh, act: EnemyAct, t: number): void {
+  const hover = hoverOf("mist_eagle");
+  mesh.position.y += hover + Math.sin(t * A.flapSpeed * 1.6) * A.flapHeight * 1.4 + Math.sin(t * A.flyFlutterSpeed) * A.flyFlutter;
+  mesh.position.x += Math.sin(t * A.flyFlutterSpeed * 1.3) * A.flyFlutter;
+  mesh.rotation.z += Math.sin(t * A.flapSpeed * 0.7) * 0.18;
+  switch (act) {
+    case "windup":
+      // 霧の中で旋回する（円をえがいて、ときどき向きを変える）
+      mesh.position.x += Math.cos(t * A.flyTurnSpeed) * A.flyTurnRadius;
+      mesh.position.z += Math.sin(t * A.flyTurnSpeed) * A.flyTurnRadius;
+      mesh.position.y += A.windupRise * 0.5;
+      mesh.rotation.y += Math.sin(t * A.flyTurnSpeed * 2) * 0.6;
+      mesh.rotation.z += Math.sin(t * A.flyTurnSpeed) * 0.4;
+      return;
+    case "dash":
+      mesh.position.y -= A.diveDrop - hover * 0.4;
+      mesh.rotation.x = 0.55;
+      return;
+    case "recover":
+      mesh.position.y += 0.4;
+      mesh.rotation.x = -0.1;
+      return;
+    default:
+      return;
+  }
+}
+
+/** ミストフェアリー：ふわふわ浮かび、ときどき霧に溶けて小さく薄くなる（溶けているあいだは見えない） */
+function animateMistFairy(mesh: AbstractMesh, act: EnemyAct, t: number): void {
+  mesh.position.y += hoverOf("harpy") + Math.sin(t * A.flapSpeed * 0.8) * A.flapHeight;
+  mesh.rotation.z += Math.sin(t * A.flapSpeed * 0.4) * 0.08;
+  const fade = Math.sin(t * A.fairyFadeSpeed);
+  if (act === "idle" || act === "move") {
+    if (fade > A.fairyFadeLevel) {
+      // 霧に溶ける：だんだん縮んで、いちばん薄いあいだは見えない。また近くに現れる
+      const k = (fade - A.fairyFadeLevel) / (1 - A.fairyFadeLevel);
+      mesh.scaling.setAll(1 - k * (1 - A.fairyFadeScale));
+      if (k > 0.8) mesh.setEnabled(false);
     }
+  }
+  if (act === "windup" || act === "dash") {
+    mesh.rotation.x = -0.35;
+    mesh.position.y += 0.5;
+    mesh.scaling.set(1.12 + Math.sin(t * 40) * 0.04, 1.08, 1.12);
+  }
+}
+
+/** ミストドラゴン：ふだんは止まって、構えで高く舞い上がる。尾の構えは体をひねる */
+function animateDragon(mesh: AbstractMesh, act: EnemyAct, t: number, tail: boolean): void {
+  const hover = hoverOf("mist_lord");
+  const perched = act === "idle";
+  const flap = Math.sin(t * A.flapSpeed * (perched ? A.dragonPerchFlap : 0.6)) * A.flapHeight;
+  mesh.position.y += (perched ? hover * A.dragonPerchHeight : hover) + flap;
+  mesh.rotation.z += Math.sin(t * A.flapSpeed * 0.5) * 0.04;
+  if (tail && (act === "windup" || act === "dash")) {
+    // 尾の薙ぎ払い：構えで体を後ろへひねり、振り抜くときに一回りする
+    mesh.position.y -= hover * 0.5;
+    mesh.rotation.y += act === "windup" ? -A.dragonTailWind : A.dragonTailSwing;
+    mesh.rotation.x = -0.1;
     return;
   }
   switch (act) {
