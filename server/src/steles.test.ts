@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HEIGHTMAP_SIZE, SIM_DT, STELES, migrateSave, newPlayerSave } from "@mmorpg/shared";
+import { HEIGHTMAP_SIZE, SIM_DT, STELES, SAVE_VERSION, migrateSave, newPlayerSave } from "@mmorpg/shared";
 import { PlayerProgress } from "./playerProgress.js";
 import { WorldSim } from "./worldSim.js";
 
@@ -85,8 +85,8 @@ describe("転移の石碑", () => {
     sim.teleport("a", CAPITAL.arriveX, CAPITAL.arriveZ);
     expect(sim.warp("a", "lake")).toEqual({ ok: true, to: "lake" });
     expect(pos(sim, "a")).toMatchObject({ x: LAKE.arriveX, z: LAKE.arriveZ });
-    expect(migrateSave({ version: 5, steles: ["capital", "farm"] })!.steles).toEqual(["capital", "farm"]);
-    expect(migrateSave({ version: 5, steles: ["lake", "capital"] })!.steles).toEqual(["capital", "lake"]);
+    expect(migrateSave({ version: SAVE_VERSION, steles: ["capital", "farm"] })!.steles).toEqual(["capital", "farm"]);
+    expect(migrateSave({ version: SAVE_VERSION, steles: ["lake", "capital"] })!.steles).toEqual(["capital", "lake"]);
   });
 
   it("石碑から遠い所・倒れている間は移れない", () => {

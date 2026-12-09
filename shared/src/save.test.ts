@@ -27,24 +27,19 @@ describe("保存データ", () => {
     expect(loaded).toEqual(save);
   });
 
-  it("版0（第2段階の形：レベル・経験値・持ち物だけ）を、剣士の記録として読み替える", () => {
-    const old = { level: 3, exp: 7, items: [{ item: "rabbit_fur", count: 2 }] };
-    const loaded = migrateSave(old, "冒険者0001")!;
-    expect(loaded.version).toBe(SAVE_VERSION);
-    expect(loaded.name).toBe("冒険者0001");
-    expect(loaded.job).toBe("swordsman");
-    expect(loaded.jobs.swordsman).toEqual({ level: 3, exp: 7 });
-    expect(loaded.jobs.mage).toEqual({ level: 1, exp: 0 });
-    expect(loaded.items).toEqual([{ item: "rabbit_fur", count: 2 }]);
-    expect(loaded.equipment).toEqual(starterEquipment());
-    expect(loaded.gear).toEqual([]);
-    expect(loaded.enhanceFails).toBe(0);
-    expect(loaded.crafts.smithing).toEqual({ level: 1, exp: 0 });
+  it("古い版（版10まで・版の番号なし）は読み替えず、名前だけ残して新しいキャラになる", () => {
+    for (const version of [undefined, 0, 1, 5, 9, 10]) {
+      const old = { version, name: "旧版の人", job: "mage", jobs: { mage: { level: 20, exp: 3 } }, gold: 500, items: [{ item: "rabbit_fur", count: 2 }] };
+      const loaded = migrateSave(old, "冒険者0001")!;
+      expect(loaded).toEqual(newPlayerSave("旧版の人"));
+      expect(loaded.version).toBe(SAVE_VERSION);
+    }
+    expect(migrateSave({ level: 3 }, "冒険者0001")).toEqual(newPlayerSave("冒険者0001"));
   });
 
   it("おかしな値は直し、知らないアイテムは捨てる", () => {
     const loaded = migrateSave({
-      version: 1,
+      version: SAVE_VERSION,
       name: "  ",
       job: "dragon",
       jobs: { swordsman: { level: 999, exp: 5 }, mage: "x" },
@@ -64,47 +59,13 @@ describe("保存データ", () => {
       { item: "slime_jelly", count: MAX_ITEM_STACK },
       { item: "beast_meat", count: 3 },
     ]);
-    // 知らない種類の装備は捨て、版1 の空いた枠には最初の装備が入る
-    expect(loaded.equipment).toEqual(starterEquipment());
-  });
-
-  it("版1（装備の枠が空だった公開中のデータ）は、最初の装備を持たせて版2 に読み替える。ほかは変えない", () => {
-    const v1 = {
-      version: 1,
-      name: "公開中の人",
-      job: "swordsman",
-      jobs: { swordsman: { level: 6, exp: 40 }, mage: { level: 1, exp: 0 } },
-      items: [{ item: "slime_jelly", count: 9 }],
-      equipment: { weapon: null, armor: null },
-      crafts: { smithing: { level: 1, exp: 0 } },
-    };
-    const loaded = migrateSave(v1)!;
-    expect(loaded.version).toBe(SAVE_VERSION);
-    expect(loaded.recipes).toEqual([]);
-    expect(loaded.name).toBe("公開中の人");
-    expect(loaded.jobs.swordsman).toEqual({ level: 6, exp: 40 });
-    expect(loaded.items).toEqual([{ item: "slime_jelly", count: 9 }]);
-    expect(loaded.equipment).toEqual({
-      weapon: { id: "wood_sword", quality: 1, plus: 0 },
-      armor: { id: "cloth_clothes", quality: 1, plus: 0 },
-    });
-    expect(loaded.gear).toEqual([]);
-    // 読み替えたものを保存してもう一度読んでも、同じ
-    expect(migrateSave(JSON.parse(JSON.stringify(loaded)))).toEqual(loaded);
-  });
-
-  it("版1 に装備が入っていたら、そのまま残す（品質・強化の段階も）", () => {
-    const loaded = migrateSave({
-      version: 1,
-      equipment: { weapon: { id: "wood_sword", quality: 3, plus: 4 }, armor: null },
-    })!;
-    expect(loaded.equipment.weapon).toEqual({ id: "wood_sword", quality: 3, plus: 4 });
-    expect(loaded.equipment.armor).toEqual({ id: "cloth_clothes", quality: 1, plus: 0 });
+    // 知らない種類の装備は捨てる（枠は外したままになる）
+    expect(loaded.equipment).toEqual({ weapon: null, armor: null });
   });
 
   it("版2 では、外した装備は空のまま。袋と失敗の回数も読む。知らない種類は捨て、職業に合わない武器は袋へ移す", () => {
     const loaded = migrateSave({
-      version: 2,
+      version: SAVE_VERSION,
       job: "swordsman",
       equipment: {
         weapon: { id: "apprentice_staff", quality: 1, plus: 0 },
@@ -129,21 +90,21 @@ describe("保存データ", () => {
   });
 
   it("版2（生産のレベルはあるが、レシピ書の枠がない）を読み替える。生産レベルは残る", () => {
-    const loaded = migrateSave({ version: 2, crafts: { smithing: { level: 5, exp: 9 } } })!;
+    const loaded = migrateSave({ version: SAVE_VERSION, crafts: { smithing: { level: 5, exp: 9 } } })!;
     expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.crafts.smithing).toEqual({ level: 5, exp: 9 });
     expect(loaded.recipes).toEqual([]);
   });
 
   it("版3 のレシピ書は、知っているレシピだけ・重複なしで読む", () => {
-    const loaded = migrateSave({ version: 3, recipes: ["copper_sword", "copper_sword", "nothing", 3] })!;
+    const loaded = migrateSave({ version: SAVE_VERSION, recipes: ["copper_sword", "copper_sword", "nothing", 3] })!;
     expect(loaded.recipes).toEqual(["copper_sword"]);
-    expect(migrateSave({ version: 3, recipes: "x" })!.recipes).toEqual([]);
+    expect(migrateSave({ version: SAVE_VERSION, recipes: "x" })!.recipes).toEqual([]);
   });
 
   it("版3（石碑の記録がない、公開中のデータ）は、王都の石碑だけを知っている形で読み、ほかは変えない", () => {
     const v3 = {
-      version: 3,
+      version: SAVE_VERSION,
       name: "公開中の人",
       job: "swordsman",
       jobs: { swordsman: { level: 6, exp: 40 }, mage: { level: 1, exp: 0 } },
@@ -164,8 +125,8 @@ describe("保存データ", () => {
   });
 
   it("版4 の石碑の記録は、知っている石碑だけ・重複なしで読み、王都の石碑は必ず入る", () => {
-    expect(migrateSave({ version: 4, steles: ["farm", "farm", "moon", 1] })!.steles).toEqual(["capital", "farm"]);
-    expect(migrateSave({ version: 4, steles: "x" })!.steles).toEqual(["capital"]);
+    expect(migrateSave({ version: SAVE_VERSION, steles: ["farm", "farm", "moon", 1] })!.steles).toEqual(["capital", "farm"]);
+    expect(migrateSave({ version: SAVE_VERSION, steles: "x" })!.steles).toEqual(["capital"]);
     expect(newPlayerSave("a").steles).toEqual(["capital"]);
   });
 
@@ -184,7 +145,7 @@ describe("保存データ", () => {
 
   it("職業に合わない武器を着けた記録：外して袋に入れ、袋にその職業の武器があれば（一番強いものを）着ける", () => {
     const loaded = migrateSave({
-      version: 4,
+      version: SAVE_VERSION,
       job: "mage",
       equipment: { weapon: { id: "copper_sword", quality: 1, plus: 0 }, armor: { id: "leather_armor", quality: 1, plus: 0 } },
       gear: [
@@ -209,7 +170,7 @@ describe("保存データ", () => {
   it("職業に合わない武器を着けた記録で、袋に杖がなければ最初の武器を渡す。袋がいっぱいでも装備は捨てない", () => {
     const gear = Array.from({ length: MAX_GEAR_BAG }, () => ({ id: "cloth_clothes", quality: 1, plus: 0 }));
     const loaded = migrateSave({
-      version: 4,
+      version: SAVE_VERSION,
       job: "mage",
       equipment: { weapon: { id: "tusk_sword", quality: 2, plus: 3 }, armor: null },
       gear,
@@ -221,7 +182,7 @@ describe("保存データ", () => {
 
   it("武器を外していた魔道士は、外したまま読む。枠違いの装備は捨てず袋へ移す", () => {
     const loaded = migrateSave({
-      version: 4,
+      version: SAVE_VERSION,
       job: "mage",
       equipment: { weapon: { id: "cloth_clothes", quality: 1, plus: 0 }, armor: null },
       gear: [{ id: "apprentice_staff", quality: 1, plus: 0 }],
@@ -234,7 +195,7 @@ describe("保存データ", () => {
   });
 
   it("知らない職業は、剣士として読む。職業ごとの記録が欠けていてもはじめの値になる", () => {
-    const loaded = migrateSave({ version: 4, job: "dragon", jobs: { mage: { level: 4, exp: 2 } } })!;
+    const loaded = migrateSave({ version: SAVE_VERSION, job: "dragon", jobs: { mage: { level: 4, exp: 2 } } })!;
     expect(loaded.job).toBe("swordsman");
     expect(loaded.jobs.swordsman).toEqual({ level: 1, exp: 0 });
     expect(loaded.jobs.mage).toEqual({ level: 4, exp: 2 });
@@ -242,7 +203,7 @@ describe("保存データ", () => {
 
   it("袋は上限を超えて読まない", () => {
     const gear = Array.from({ length: MAX_GEAR_BAG + 5 }, () => ({ id: "cloth_clothes", quality: 1, plus: 0 }));
-    expect(migrateSave({ version: 2, gear })!.gear).toHaveLength(MAX_GEAR_BAG);
+    expect(migrateSave({ version: SAVE_VERSION, gear })!.gear).toHaveLength(MAX_GEAR_BAG);
   });
 
   it("読めないもの・今より新しい版は読まない", () => {
@@ -278,39 +239,12 @@ describe("名前と合言葉", () => {
 });
 
 describe("版5（ゴールド・宝箱・採取の記録）", () => {
-  it("版4（公開中の形）を読むと、これまでの記録はそのままで、ゴールド 0・宝箱なし・待ち時間なしになる", () => {
-    const v4 = newPlayerSave("旧版") as unknown as Record<string, unknown>;
-    delete v4.gold;
-    delete v4.chests;
-    delete v4.cooldowns;
-    v4.version = 4;
-    v4.items = [{ item: "slime_jelly", count: 4 }];
-    v4.steles = ["capital", "farm"];
-    const loaded = migrateSave(JSON.parse(JSON.stringify(v4)))!;
-    expect(loaded.version).toBe(SAVE_VERSION);
-    expect(loaded.name).toBe("旧版");
-    expect(loaded.items).toEqual([{ item: "slime_jelly", count: 4 }]);
-    expect(loaded.steles).toEqual(["capital", "farm"]);
-    expect(loaded.gold).toBe(0);
-    expect(loaded.chests).toEqual([]);
-    expect(loaded.cooldowns).toEqual({});
-    expect(migrateSave(JSON.parse(JSON.stringify(loaded)))).toEqual(loaded);
-  });
-
-  it("版0〜3 も、新しい欄が空の版5 として読める", () => {
-    for (const version of [0, 1, 2, 3]) {
-      const loaded = migrateSave({ version, level: 2, items: [] })!;
-      expect(loaded.version).toBe(SAVE_VERSION);
-      expect([loaded.gold, loaded.chests, loaded.cooldowns]).toEqual([0, [], {}]);
-    }
-  });
-
   it("ゴールド・宝箱・待ち時間は、おかしな値を直して読む", () => {
     const chest = POIS.find((p) => p.kind === "chest")!;
     const gather = POIS.find((p) => p.kind === "gather")!;
     const chestAsGather = POIS.find((p) => p.kind === "sight")!;
     const raw = {
-      version: 5,
+      version: SAVE_VERSION,
       gold: 1e12,
       chests: [chest.id, chest.id, "chest_1_1", gather.id, 7],
       cooldowns: { [gather.id]: 12345.9, [chest.id]: 99, [chestAsGather.id]: 5, nothing: 5, [POIS[10]!.id]: "x" },
@@ -321,9 +255,9 @@ describe("版5（ゴールド・宝箱・採取の記録）", () => {
     expect(loaded.chests).toEqual([chest.id]);
     // 待ち時間は、待ち時間のある場所のぶんだけ。数でないものは捨てる
     expect(loaded.cooldowns).toEqual({ [gather.id]: 12345 });
-    expect(migrateSave({ version: 5, gold: -5 })!.gold).toBe(0);
-    expect(migrateSave({ version: 5, gold: "9" })!.gold).toBe(0);
-    expect(migrateSave({ version: 5, chests: "x", cooldowns: [] })!.chests).toEqual([]);
+    expect(migrateSave({ version: SAVE_VERSION, gold: -5 })!.gold).toBe(0);
+    expect(migrateSave({ version: SAVE_VERSION, gold: "9" })!.gold).toBe(0);
+    expect(migrateSave({ version: SAVE_VERSION, chests: "x", cooldowns: [] })!.chests).toEqual([]);
   });
 
   it("版5 の記録は、そのまま保存して読み直せる", () => {

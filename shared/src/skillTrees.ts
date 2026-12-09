@@ -178,13 +178,3 @@ export const SKILL_TREES: Record<JobId, readonly SkillNodeDef[]> = {
 export function skillNode(job: JobId, id: string): SkillNodeDef | undefined {
   return SKILL_TREES[job].find((n) => n.id === id);
 }
-
-/** 古い保存データ（スキルツリーより前）の人に、今あるスキルを覚えさせる順番（ポイントが足りるところまで） */
-export const LEGACY_LEARN_ORDER: Record<JobId, readonly string[]> = {
-  swordsman: ["slash", "slash", "thrust"],
-  mage: ["attack", "attack", "skill2", "skill1"],
-  gladiator: ["skill1", "skill1", "skill2"],
-  thief: ["skill1", "skill2"],
-  hunter: ["skill1", "skill2"],
-  cleric: ["attack", "attack", "skill1", "skill2"],
-};

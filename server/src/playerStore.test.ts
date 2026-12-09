@@ -36,7 +36,7 @@ describe("プレイヤーの記録の保存", () => {
     expect(store.load(store.issueToken())).toBeNull();
   });
 
-  it("古い版で保存された記録は、読み込むときに今の版に読み替える", () => {
+  it("古い版で保存された記録は、読み替えずに新しいキャラとして読む", () => {
     const sql = memorySql();
     const store = new PlayerStore(sql);
     sql.exec(
@@ -47,8 +47,8 @@ describe("プレイヤーの記録の保存", () => {
     );
     const save = store.load("old")!;
     expect(save.version).toBe(SAVE_VERSION);
-    expect(save.jobs.swordsman).toEqual({ level: 5, exp: 2 });
-    expect(save.items).toEqual([{ item: "slime_jelly", count: 9 }]);
+    expect(save.jobs.swordsman).toEqual({ level: 1, exp: 0 });
+    expect(save.items).toEqual([]);
   });
 
   it("壊れた記録は読まない", () => {

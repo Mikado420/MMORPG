@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HEIGHTMAP_SIZE, MAP_FIND_RANGE, POIS, SIM_DT, migrateSave, newPlayerSave } from "@mmorpg/shared";
+import { HEIGHTMAP_SIZE, MAP_FIND_RANGE, POIS, SIM_DT, SAVE_VERSION, migrateSave, newPlayerSave } from "@mmorpg/shared";
 import { PlayerProgress } from "./playerProgress.js";
 import { WorldSim } from "./worldSim.js";
 
@@ -42,10 +42,10 @@ describe("見つけた場所", () => {
     const loaded = migrateSave(JSON.parse(JSON.stringify(progress.toSave())))!;
     expect(loaded.found).toEqual([STATUE.id]);
     expect(new PlayerProgress(loaded).foundPlaces()).toEqual([STATUE.id]);
-    const old = { ...newPlayerSave("たろう"), version: 7 } as Record<string, unknown>;
+    const old = { ...newPlayerSave("たろう"), version: SAVE_VERSION } as Record<string, unknown>;
     delete old.found;
     expect(migrateSave(old)!.found).toEqual([]);
-    expect(migrateSave({ version: 8, found: [STATUE.id, "x", STATUE.id, 5] })!.found).toEqual([STATUE.id]);
-    expect(migrateSave({ version: 8, found: "all" })!.found).toEqual([]);
+    expect(migrateSave({ version: SAVE_VERSION, found: [STATUE.id, "x", STATUE.id, 5] })!.found).toEqual([STATUE.id]);
+    expect(migrateSave({ version: SAVE_VERSION, found: "all" })!.found).toEqual([]);
   });
 });

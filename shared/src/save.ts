@@ -1,5 +1,6 @@
 // プレイヤーの記録（server の保存領域に入れる形）と、古い形からの読み替え。
-// 書き換えるのは server だけ。形を変えるときは SAVE_VERSION を上げ、migrateSave に読み替えを足す
+// 書き換えるのは server だけ。形を変えるときは SAVE_VERSION を上げ、migrateSave に読み替えを足す。
+// 版11（第9段階のステータス）で、それより古い版は読み替えずに捨てる（新しいキャラとして始める）
 
 import {
   EQUIP_MAX_PLUS,
@@ -9,11 +10,10 @@ import {
   PLAYER_NAME_PREFIX,
   SAVE_TOKEN_BYTES,
 } from "./constants.js";
-import { CAVE_RECIPE_BOOKS } from "./cave.js";
 import { isRecipeId, type RecipeId } from "./craft.js";
 import { COOK_BUFF_SEC, type BuffSave } from "./cook.js";
 import { DISH_MAX_STAR, isDishId } from "./dish.js";
-import { DUNGEON_IDS, isDungeonId, type BossDungeonId, type DungeonId } from "./dungeons.js";
+import { DUNGEON_IDS, isDungeonId, type DungeonId } from "./dungeons.js";
 import {
   EQUIP_DEFS,
   EQUIP_SLOTS,
@@ -21,22 +21,22 @@ import {
   adaptEquipmentToJob,
   isEquipId,
   starterEquipment,
-  starterWeapon,
   type EquipId,
 } from "./equipment.js";
 import { SHARD_REWARDS, WIND_SHARDS, isShardId } from "./windShards.js";
 import { MAP_FOUND_MAX, isFindableId, MAP_PLACES } from "./mapPlaces.js";
 import { ITEM_IDS, MAX_ITEM_STACK, isItemId, type InventoryEntry } from "./items.js";
 import { POIS, poiById, poiRespawnSec } from "./poi.js";
-import { ROOT_RECIPE_BOOKS } from "./rootMap.js";
-import { GUARDIAN_RECIPE_BOOKS } from "./guardian.js";
-import { RUIN_RECIPE_BOOKS } from "./ruinMap.js";
 import { MAX_GOLD } from "./shop.js";
 import { HOME_STELE, STELE_IDS, isSteleId, type SteleId } from "./steles.js";
-import { emptyJobSkills, legacyJobSkills, readJobSkills, type JobSkillSave } from "./skillTree.js";
+import { emptyJobSkills, readJobSkills, type JobSkillSave } from "./skillTree.js";
+import { emptyStats, readStats, type StatSave } from "./stats.js";
 
 /** 今の保存データの版 */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
+
+/** これより古い版の保存データは読み替えず、新しいキャラとして始める（第9段階で全部捨てた） */
+export const SAVE_MIN_VERSION = 11;
 
 /** 職業（剣士・魔道士のあと、E1 で4つ増えた。古い保存データには新しい職業がないので、Lv1 で始める） */
 export type JobId = "swordsman" | "mage" | "gladiator" | "thief" | "hunter" | "cleric";
@@ -65,7 +65,7 @@ export interface EquipSave {
   plus: number;
 }
 
-/** プレイヤー1人ぶんの記録（版9） */
+/** プレイヤー1人ぶんの記録（版11） */
 export interface PlayerSave {
   version: typeof SAVE_VERSION;
   name: string;
@@ -104,6 +104,8 @@ export interface PlayerSave {
   shardRewards: number[];
   /** 古い石の環の石柱を、正しい順に触れ終えたか（地下への階段が開いている。shared/plainsSites.ts。版10 から。古い保存データは false から始まる） */
   ringSolved: boolean;
+  /** 職業ごとのステータスの振り方（版11 から） */
+  stats: Record<JobId, StatSave>;
 }
 
 /** 合言葉の形（base64url の文字だけ。長さは決まっている） */
@@ -156,84 +158,15 @@ export function newPlayerSave(name: string): PlayerSave {
     shards: [],
     shardRewards: [],
     ringSolved: false,
+    stats: Object.fromEntries(JOB_IDS.map((j) => [j, emptyStats()])) as Record<JobId, StatSave>,
   };
 }
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/**
- * 版0：第2段階までの形（職業も名前もなく、レベル・経験値・持ち物だけ）。
- * 実際に保存されたことはないが、読み替えの仕組みの最初の例として残す
- */
-function fromV0(data: Obj, fallbackName: string): PlayerSave {
-  const save = newPlayerSave(fallbackName);
-  save.jobs.swordsman = readLevel(data);
-  save.items = readItems(data.items);
-  return save;
-}
-
-/**
- * 版1 を読む。版1 では装備はまだ使われておらず（枠だけ）、からのままだったので、
- * 空いている枠には最初の装備を持たせる
- */
-function fromV1(data: Obj, fallbackName: string): PlayerSave {
-  const save = fromV3(data, fallbackName);
-  const starter = starterEquipment();
-  save.equipment = { weapon: save.equipment.weapon ?? starterWeapon(save.job), armor: save.equipment.armor ?? starter.armor };
-  return save;
-}
-
-/** 版2 を読む。版3 との違いはレシピ書の枠だけで、なければ空になる */
-function fromV2(data: Obj, fallbackName: string): PlayerSave {
-  return fromV3(data, fallbackName);
-}
-
-/** 版3 を読む。版4 との違いは転移の石碑の記録だけで、なければ王都の石碑だけを知っている */
-function fromV3(data: Obj, fallbackName: string): PlayerSave {
-  return fromV4(data, fallbackName);
-}
-
-/** 版4 を読む。版5 との違いはゴールド・宝箱・採取の記録だけで、なければ空（0）になる */
-function fromV4(data: Obj, fallbackName: string): PlayerSave {
-  return fromV5(data, fallbackName);
-}
-
-/**
- * 版5 を読む。版6 との違いは中ボスを倒した記録だけ。版5 のころに倒した中ボスは、
- * そのダンジョンの宝箱のレシピ書を覚えているかで見分ける（宝箱は中ボスを倒さないと開けられない）
- */
-function fromV5(data: Obj, fallbackName: string): PlayerSave {
-  const save = fromV6(data, fallbackName);
-  const books: Record<BossDungeonId, readonly RecipeId[]> = { d1: CAVE_RECIPE_BOOKS, d2: RUIN_RECIPE_BOOKS, d3: ROOT_RECIPE_BOOKS, d4: GUARDIAN_RECIPE_BOOKS };
-  save.bosses = DUNGEON_IDS.filter((d) => save.bosses.includes(d) || books[d].some((r) => save.recipes.includes(r)));
-  return save;
-}
-
-/** 版6 を読む。版7 との違いはスキルツリーだけで、今あった技をレベルに見合うポイントの中で覚えさせる */
-function fromV6(data: Obj, fallbackName: string): PlayerSave {
-  const save = fromV7(data, fallbackName);
-  for (const job of JOB_IDS) save.skills[job] = legacyJobSkills(job, save.jobs[job].level);
-  return save;
-}
-
-/** 版7 を読む。版8 との違いは見つけた場所の記録だけで、なければ空になる */
-function fromV7(data: Obj, fallbackName: string): PlayerSave {
-  return fromV8(data, fallbackName);
-}
-
-/** 版8 を読む。版9 との違いは風の欠片の記録だけで、なければ空（まだ1つも拾っていない）になる */
-function fromV8(data: Obj, fallbackName: string): PlayerSave {
-  return fromV9(data, fallbackName);
-}
-
-/** 版9 を読む。版10 との違いは石の環を解いたかだけで、なければ false（まだ解いていない）になる */
-function fromV9(data: Obj, fallbackName: string): PlayerSave {
-  return fromV10(data, fallbackName);
-}
-
-/** 版10 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
-function fromV10(data: Obj, fallbackName: string): PlayerSave {
+/** 版11 を読む（足りないもの・おかしなものは、はじめの値にする。装備は外していてもよい。職業に合わない装備は袋へ移す） */
+function fromCurrent(data: Obj, fallbackName: string): PlayerSave {
   const save = newPlayerSave(sanitizeName(data.name) ?? fallbackName);
   if (JOB_IDS.includes(data.job as JobId)) save.job = data.job as JobId;
   const jobs = isObj(data.jobs) ? data.jobs : {};
@@ -284,27 +217,21 @@ function fromV10(data: Obj, fallbackName: string): PlayerSave {
   const rewards = Array.isArray(data.shardRewards) ? data.shardRewards : [];
   save.shardRewards = SHARD_REWARDS.filter((r) => rewards.includes(r.count)).map((r) => r.count);
   save.ringSolved = data.ringSolved === true;
+  const stats = isObj(data.stats) ? data.stats : {};
+  for (const job of JOB_IDS) save.stats[job] = readStats(save.jobs[job].level, stats[job]);
   return save;
 }
 
 /**
  * 保存されていたものを、今の版の形に読み替える。読めないものは null。
- * 版の番号がないものは版0 とみなす。今より新しい版は読めない（古い server が壊さないように）
+ * SAVE_MIN_VERSION より古い版（版の番号がないものも）は、名前だけ残して新しいキャラにする。
+ * 今より新しい版は読めない（古い server が壊さないように）
  */
 export function migrateSave(raw: unknown, fallbackName = defaultName()): PlayerSave | null {
   if (!isObj(raw)) return null;
-  const version = raw.version ?? 0;
-  if (version === 0) return fromV0(raw, fallbackName);
-  if (version === 1) return fromV1(raw, fallbackName);
-  if (version === 2) return fromV2(raw, fallbackName);
-  if (version === 3) return fromV3(raw, fallbackName);
-  if (version === 4) return fromV4(raw, fallbackName);
-  if (version === 5) return fromV5(raw, fallbackName);
-  if (version === 6) return fromV6(raw, fallbackName);
-  if (version === 7) return fromV7(raw, fallbackName);
-  if (version === 8) return fromV8(raw, fallbackName);
-  if (version === 9) return fromV9(raw, fallbackName);
-  if (version === 10) return fromV10(raw, fallbackName);
+  const version = typeof raw.version === "number" ? raw.version : 0;
+  if (version < SAVE_MIN_VERSION) return newPlayerSave(sanitizeName(raw.name) ?? fallbackName);
+  if (version === SAVE_VERSION) return fromCurrent(raw, fallbackName);
   return null;
 }
 

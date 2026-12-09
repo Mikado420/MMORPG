@@ -96,7 +96,7 @@ describe("保存データの版9（風の欠片の記録）", () => {
   it("版9 の記録は残り、おかしな id・ごほうびは捨てる。開けた宝箱は見つけた場所にも入る", () => {
     const a = WIND_SHARDS[3]!.id;
     const c = POIS.find((p) => p.kind === "chest")!.id;
-    const loaded = migrateSave({ version: 9, shards: [a, a, "x", 5], shardRewards: [10, 10, 15, "a"], chests: [c], found: [] })!;
+    const loaded = migrateSave({ version: SAVE_VERSION, shards: [a, a, "x", 5], shardRewards: [10, 10, 15, "a"], chests: [c], found: [] })!;
     expect(loaded.shards).toEqual([a]);
     expect(loaded.shardRewards).toEqual([10]);
     expect(loaded.found).toContain(c);

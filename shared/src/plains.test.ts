@@ -207,11 +207,10 @@ describe("空白をなくす", () => {
   });
 });
 
-describe("保存データ（版10：石の環を解いたか）", () => {
-  it("新しいキャラは解いていない。古い版（9）からは false で読み替え、解いた記録は保たれる", () => {
-    expect(SAVE_VERSION).toBe(10);
+describe("保存データ（石の環を解いたか）", () => {
+  it("新しいキャラは解いていない。記録がなければ false、解いた記録は保たれる", () => {
     expect(newPlayerSave("a").ringSolved).toBe(false);
-    const old = { ...newPlayerSave("a"), version: 9 } as Record<string, unknown>;
+    const old = { ...newPlayerSave("a"), version: SAVE_VERSION } as Record<string, unknown>;
     delete old.ringSolved;
     expect(migrateSave(old)?.ringSolved).toBe(false);
     expect(migrateSave({ ...newPlayerSave("a"), ringSolved: true })?.ringSolved).toBe(true);

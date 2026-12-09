@@ -5,11 +5,9 @@ import {
   SKILL_PASSIVE_MAX_LEVEL,
   SKILL_SLOT_COUNT,
   SKILL_TREES,
-  SAVE_VERSION,
   JOB_IDS,
   attackPowerScale,
   emptyJobSkills,
-  migrateSave,
   newPlayerSave,
   raiseSkill,
   readJobSkills,
@@ -118,20 +116,7 @@ describe("スキルツリー", () => {
   });
 });
 
-describe("古い保存データの読み替え（スキルツリー）", () => {
-  it("版6 の人は、今あった技をレベルに見合うポイントの中で覚えて、枠にセットされている", () => {
-    const old = { version: 6, job: "swordsman", jobs: { swordsman: { level: 10, exp: 0 }, mage: { level: 2, exp: 0 } } };
-    const save = migrateSave(old)!;
-    expect(save.version).toBe(SAVE_VERSION);
-    expect(save.skills.swordsman).toEqual({ levels: { slash: 2, thrust: 1 }, slots: ["slash", "thrust", null, null] });
-    expect(skillPointsLeft(10, save.skills.swordsman)).toBe(6);
-    // Lv2 の魔道士は1ポイントだけ
-    expect(save.skills.mage.levels).toEqual({ attack: 1 });
-    expect(save.skills.cleric).toEqual(emptyJobSkills());
-    // 読み替えたものは、もう一度読んでも同じ
-    expect(migrateSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
-  });
-
+describe("はじめての人（スキルツリー）", () => {
   it("はじめての人はスキルを持たない", () => {
     expect(newPlayerSave("a").skills.swordsman).toEqual(emptyJobSkills());
   });

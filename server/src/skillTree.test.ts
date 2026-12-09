@@ -7,6 +7,7 @@ import {
   PLAZA_Z,
   SIM_DT,
   SWORDSMAN_MAX_MP,
+  SAVE_VERSION,
   migrateSave,
   newPlayerSave,
   skillResetCost,
@@ -97,8 +98,8 @@ describe("スキルツリー（server が決める）", () => {
     expect(progress.jobSkills()).toEqual({ levels: {}, slots: [null, null, null, null] });
   });
 
-  it("版6 の剣士 Lv10 は、斬り払い・踏み込み斬りを1番・2番の枠で使える", () => {
-    const save = migrateSave({ version: 6, job: "swordsman", jobs: { swordsman: { level: 10, exp: 0 } } })!;
+  it("斬り払い・踏み込み斬りを覚えた剣士 Lv10 は、1番・2番の枠で使える", () => {
+    const save = migrateSave({ version: SAVE_VERSION, job: "swordsman", jobs: { swordsman: { level: 10, exp: 0 } }, skills: { swordsman: { levels: { slash: 2, thrust: 1 }, slots: ["slash", "thrust", null, null] } } })!;
     const sim = new WorldSim(heights, { spawns: [] });
     sim.addPlayer("a", PRIEST_SPOT, new PlayerProgress(save));
     useSlot(sim, 2);

@@ -14,7 +14,7 @@ import {
   SKILL_RESET_GOLD_PER_LEVEL,
   SKILL_SLOT_COUNT,
 } from "./skillConstants.js";
-import { LEGACY_LEARN_ORDER, SKILL_TREES, skillNode, type PassiveStat, type SkillNodeDef } from "./skillTrees.js";
+import { SKILL_TREES, skillNode, type PassiveStat, type SkillNodeDef } from "./skillTrees.js";
 import type { JobId } from "./save.js";
 import type { SkillId } from "./skills.js";
 import {
@@ -248,13 +248,6 @@ export function readJobSkills(job: JobId, level: number, raw: unknown): JobSkill
     const id = slots[i];
     if (typeof id === "string" && !out.slots.includes(id)) setSkillSlot(job, out, i, id);
   }
-  return out;
-}
-
-/** スキルツリーより前の保存データの人に、今あった技を、レベルに見合うポイントの中で覚えさせて枠にセットする */
-export function legacyJobSkills(job: JobId, level: number): JobSkillSave {
-  const out = emptyJobSkills();
-  for (const id of LEGACY_LEARN_ORDER[job]) raiseSkill(job, level, out, id);
   return out;
 }
 

@@ -28,6 +28,8 @@ import {
   SHARD_REWARDS,
   copyJobSkills,
   type JobSkillSave,
+  copyStats,
+  type StatSave,
 } from "@mmorpg/shared";
 
 /**
@@ -69,6 +71,8 @@ export class ProgressData {
   protected buff: BuffSave | null;
   /** 職業ごとのスキルの育て方 */
   protected skills: Record<JobId, JobSkillSave>;
+  /** 職業ごとのステータスの振り方 */
+  protected stats: Record<JobId, StatSave>;
   /** まだ保存していない変化があるか */
   dirty = false;
 
@@ -93,6 +97,7 @@ export class ProgressData {
     this.ringSolved = save.ringSolved;
     this.buff = save.buff ? { ...save.buff } : null;
     this.skills = Object.fromEntries(JOB_IDS.map((j) => [j, copyJobSkills(save.skills[j])])) as Record<JobId, JobSkillSave>;
+    this.stats = Object.fromEntries(JOB_IDS.map((j) => [j, copyStats(save.stats[j])])) as Record<JobId, StatSave>;
   }
 
   /** 中ボスを倒したダンジョン（決まった並び順） */
@@ -224,6 +229,7 @@ export class ProgressData {
     save.ringSolved = this.ringSolved;
     save.buff = this.buff ? { ...this.buff } : null;
     for (const j of JOB_IDS) save.skills[j] = copyJobSkills(this.skills[j]);
+    for (const j of JOB_IDS) save.stats[j] = copyStats(this.stats[j]);
     for (const p of POIS) {
       const at = this.cooldowns.get(p.id);
       if (at !== undefined) save.cooldowns[p.id] = at;
