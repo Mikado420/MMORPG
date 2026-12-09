@@ -84,3 +84,4 @@ export * from "./windShards.js";
 export * from "./hiddenChests.js";
 export * from "./plainsSites.js";
 export * from "./plainsCave.js";
+export * from "./audioMix.js";
