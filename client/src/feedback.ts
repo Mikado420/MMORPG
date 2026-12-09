@@ -39,6 +39,11 @@ export class Feedback {
         this.overlay.addFloat(pos, `+${hit.damage}`, "heal");
         continue;
       }
+      // 敵の攻撃を避けた（判定は server）
+      if (hit.evade) {
+        this.overlay.addFloat(pos, "回避", "evade");
+        continue;
+      }
       // 毒で減ったぶんは紫の数字
       this.overlay.addFloat(pos, String(hit.damage), hit.poison ? "poison" : hit.targetId === selfId ? "taken" : "other");
       // 魔晶スライムに魔法を跳ね返された

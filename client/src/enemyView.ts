@@ -132,10 +132,11 @@ export class EnemyView {
       const dirX = from ? pos.x - from.x : -Math.sin(e.snap.facing);
       const dirZ = from ? pos.z - from.z : -Math.cos(e.snap.facing);
       startHitReact(e.react, dirX, dirZ);
-      const heavy = !!hit.weak || hit.damage >= HIT_FX.heavyDamage;
+      const heavy = !!hit.weak || !!hit.crit || hit.damage >= HIT_FX.heavyDamage;
       if (hit.attackerId === selfId) this.onMyHit?.(heavy);
-      // 弱点（番人の背中）に当たったら、そうと分かるように出す
-      this.overlay.addFloat(pos, hit.weak ? `弱点！${hit.damage}` : String(hit.damage), hit.attackerId === selfId ? "mine" : "other", heavy);
+      // 弱点（番人の背中）に当たったら、そうと分かるように出す。会心は大きく金色で出す
+      const text = hit.weak ? `弱点！${hit.damage}` : String(hit.damage);
+      this.overlay.addFloat(pos, text, hit.crit ? "crit" : hit.attackerId === selfId ? "mine" : "other", heavy);
     }
   }
 
