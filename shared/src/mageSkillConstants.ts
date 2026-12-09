@@ -3,7 +3,7 @@
 /** 水槍：前方の細い線の上の敵すべてに水属性のダメージ（貫通）。当たった敵は WATER_LANCE_SLOW_SEC 秒、動きが WATER_LANCE_SLOW_MULT 倍の速さになる */
 export const WATER_LANCE_MP_COST = 10;
 export const WATER_LANCE_COOLDOWN = 7;
-export const WATER_LANCE_POWER = 4;
+export const WATER_LANCE_POWER = 3.4;
 export const WATER_LANCE_RANGE = 13;
 export const WATER_LANCE_WIDTH = 1;
 export const WATER_LANCE_SLOW_SEC = 4;

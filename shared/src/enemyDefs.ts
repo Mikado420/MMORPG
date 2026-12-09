@@ -311,12 +311,15 @@ export const ENEMY_RETURN_SPEED_MULT = 1.2;
 export const ENEMY_IDLE_MIN_SEC = 2;
 export const ENEMY_IDLE_MAX_SEC = 5;
 
+/** 全部の敵の HP にかける倍率（L3：スキルが強くなったぶん、敵が早く倒れすぎないようにする。どの敵も同じ割合。訓練用のかかしだけは変えない） */
+export const ENEMY_HP_MULT = 1.5;
+
 /** その種類・レベルの敵の強さ */
 export function enemyStats(kind: EnemyKind, level: number): CombatStats {
   const d = ENEMY_DEFS[kind];
   const up = Math.max(0, level - 1);
   return {
-    maxHp: d.hp + d.hpPerLevel * up,
+    maxHp: Math.round((d.hp + d.hpPerLevel * up) * (kind === "scarecrow" ? 1 : ENEMY_HP_MULT)),
     attack: d.attack + d.attackPerLevel * up,
     defense: d.defense + d.defensePerLevel * up,
     element: d.element,

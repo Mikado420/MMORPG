@@ -20,7 +20,7 @@ const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url)
 const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHTMAP_SIZE);
 const TICK_MS = SIM_DT * 1000;
 export const JOBS: JobId[] = ["swordsman", "mage", "gladiator", "thief", "hunter", "cleric"];
-export const LIMIT_SEC = 400;
+export const LIMIT_SEC = 800;
 
 /** そのレベルの敵（攻撃しない・無属性）を、その職業が倒すまでの秒数 */
 export function timeToKill(job: JobId, tier: number, plus: number, stats?: Partial<StatSave>, basicOnly = false): number {

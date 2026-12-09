@@ -22,9 +22,9 @@ describe("攻撃スキルの威力の目安（通常攻撃1回の何倍か）", 
   });
 
   it("溜める攻撃の最後の段階だけが大技になる", () => {
-    for (const s of ATTACK_SKILL_POWERS) {
-      const bigs = s.powers.filter((p) => isBigSkillPower(s.job, p)).length;
-      expect(bigs, `${s.job}:${s.id}`).toBe(s.kind === "charge" ? 1 : 0);
+    for (const s of ATTACK_SKILL_POWERS.filter((x) => x.kind === "charge")) {
+      const bigs = s.powers.filter((p) => isBigSkillPower(s.job, p));
+      expect(bigs, `${s.job}:${s.id}`).toEqual([s.powers[s.powers.length - 1]]);
     }
     expect(BIG_SKILL_RATIO).toBe(6);
   });

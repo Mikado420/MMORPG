@@ -36,13 +36,13 @@ export const AIMED_MP_COST = 6;
 export const AIMED_COOLDOWN = 6;
 export const AIMED_RANGE = 22;
 export const AIMED_ARC_DEG = 6;
-export const AIMED_POWERS: readonly number[] = [4.2, 7, 10.4];
+export const AIMED_POWERS: readonly number[] = [3.9, 6.5, 8.5];
 
 /** 弱点射抜き：弱点に当たると会心が確定する（弱点がない敵には、ふつうの強い一矢） */
 export const WEAK_SHOT_MP_COST = 8;
 export const WEAK_SHOT_COOLDOWN = 8;
 export const WEAK_SHOT_RANGE = 22;
-export const WEAK_SHOT_POWER = 5.6;
+export const WEAK_SHOT_POWER = 3.9;
 export const WEAK_CRIT_MULT = 1.5;
 
 /** 拡散射撃：扇形に SPREAD_ARROWS 本の矢を放つ。1本ずつが当たった敵に当たる */

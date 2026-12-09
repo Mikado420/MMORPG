@@ -7,7 +7,8 @@ import type { JobId } from "./save.js";
 export const BALANCE_TEST_ENEMY: { kind: EnemyKind; levels: readonly number[]; hp: readonly number[] } = {
   kind: "slime",
   levels: [10, 20, 30, 30, 35],
-  hp: [1500, 4000, 7500, 8500, 10000],
+  // L3：全部の敵の HP を ENEMY_HP_MULT 倍にし、スキルが強くなったぶん測る戦いが長くなるよう、段階ごとに決め直した（旧：1500・4000・7500・8500・10000）
+  hp: [4950, 9600, 15000, 17000, 21500],
 };
 
 /**
@@ -44,7 +45,8 @@ export const BALANCE_BUILDS: Record<JobId, { name: string; raise: readonly (read
   thief: {
     name: "暗殺型",
     raise: [["skill1", 5], ["stealth", 3], ["poison_blade", 5], ["dual_mastery", 3], ["backstab", 3], ["shadow_lore", 3]],
-    press: [1, 2, 3],
+    // 2番（隠密）は押さない：姿を消す構えは攻撃ではなく、測りの間に押し続けると攻撃が遅れる
+    press: [1, 3],
   },
   hunter: {
     name: "狙撃型",
@@ -68,3 +70,8 @@ export const BALANCE_MAX_RATIO = 2;
 
 /** 極端な振り方（ポイントを全部1つに振る。職業に合わない振り方も含む）でも、おすすめ振りの何倍以内の時間で倒せるか */
 export const BALANCE_EXTREME_MAX_RATIO = 5;
+
+/** 「スキルも使う」が「通常攻撃だけ」より何倍速く倒せるか（聖職者は除く）：1回ごとの下限と上限、全部の平均の範囲 */
+export const BALANCE_SKILL_SPEEDUP_MIN = 1.5;
+export const BALANCE_SKILL_SPEEDUP_MAX = 3;
+export const BALANCE_SKILL_SPEEDUP_MEAN: readonly [number, number] = [1.7, 2.4];

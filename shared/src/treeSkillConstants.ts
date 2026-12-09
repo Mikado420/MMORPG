@@ -23,7 +23,7 @@ export const FLAME_BONUS_POWER = 0.5;
 /** 魔力斬：前へ細長く斬撃を飛ばし、通り道の敵すべてに当てる（貫通） */
 export const MANA_SLASH_MP_COST = 10;
 export const MANA_SLASH_COOLDOWN = 4;
-export const MANA_SLASH_POWER = 3.4;
+export const MANA_SLASH_POWER = 4.9;
 export const MANA_SLASH_RANGE = 9;
 export const MANA_SLASH_ARC_DEG = 26;
 
@@ -39,7 +39,7 @@ export const SURGE_ATTACK_COOLDOWN_MULT = 0.75;
 /** 旋風斬り：その場で回転し、周囲を WHIRL_HITS 回、WHIRL_HIT_INTERVAL 秒おきに斬る */
 export const WHIRL_MP_COST = 10;
 export const WHIRL_COOLDOWN = 8;
-export const WHIRL_POWER = 2.75;
+export const WHIRL_POWER = 2.2;
 export const WHIRL_RANGE = 3.2;
 export const WHIRL_HITS = 4;
 export const WHIRL_HIT_INTERVAL = 0.2;
@@ -57,7 +57,7 @@ export const CHARGE_MAX_STAGE = 2;
 /** 兜割り：近くの単体に、防御力の一部を無視する重い一撃 */
 export const SKULL_MP_COST = 12;
 export const SKULL_COOLDOWN = 9;
-export const SKULL_POWER = 10.6;
+export const SKULL_POWER = 9.9;
 export const SKULL_RANGE = 3.4;
 export const SKULL_ARC_DEG = 70;
 export const SKULL_DEFENSE_IGNORE = 0.5;
