@@ -34,6 +34,7 @@ import { SkillButtons } from "./skillButtons";
 import { SkillTreePanel } from "./skillTreePanel";
 import { StatPanel } from "./statPanel";
 import { setupTouchControls } from "./touchControls";
+import { setupDebugTouch } from "./debugTouch";
 import { showTitleScreen } from "./titleScreen";
 import { createWorldMode } from "./worldMode";
 import { BuffBadge } from "./buffBadge";
@@ -52,6 +53,7 @@ const scene = createEmptyScene(engine);
 
 const input = new InputState(canvas);
 setupTouchControls(input);
+setupDebugTouch();
 
 // ダンジョンの中（?cave=…。番号でゴブリンの洞窟か湖底の遺跡かが決まる）か、外の大陸か。場所ごとの景色・画面は mode が受け持つ
 const serverUrl = resolveServerUrl();
