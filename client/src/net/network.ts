@@ -31,6 +31,8 @@ import {
   type JobId,
   type JobResultMessage,
   type SkillResultMessage,
+  type StatResultMessage,
+  type StatSave,
   type PlayerInput,
   type PoiResultMessage,
   type PoiStartedMessage,
@@ -92,6 +94,9 @@ export class Network {
   /** スキルの操作（上げる・枠・振り直し）の結果が届いたときに呼ばれる。振り直しは onSkillReset にも届く */
   onSkillResult: (result: SkillResultMessage) => void = () => {};
   onSkillReset: (result: SkillResultMessage) => void = () => {};
+  /** ステータスの操作（振る・振り直し）の結果が届いたときに呼ばれる。振り直しは onStatReset にも届く */
+  onStatResult: (result: StatResultMessage) => void = () => {};
+  onStatReset: (result: StatResultMessage) => void = () => {};
   /** 洞窟に入れたか・洞窟の様子・宝箱の中身・洞窟から出られたか・洞窟に入れない、が届いたときに呼ばれる */
   onCaveEnter: (result: CaveEnterMessage) => void = () => {};
   onCaveStatus: (status: CaveStatusMessage) => void = () => {};
@@ -184,6 +189,9 @@ export class Network {
       } else if (msg.type === "skillResult") {
         this.onSkillResult(msg);
         if (msg.action === "reset") this.onSkillReset(msg);
+      } else if (msg.type === "statResult") {
+        this.onStatResult(msg);
+        if (msg.action === "reset") this.onStatReset(msg);
       } else if (msg.type === "jobResult") {
         this.onJobResult(msg);
       } else if (msg.type === "caveEnter") {
@@ -320,6 +328,16 @@ export class Network {
   /** 転職所の神官に、スキルの振り直しを頼む */
   skillReset(): void {
     if (this.online) this.send({ type: "skillReset" });
+  }
+
+  /** 今の職業のステータスにポイントを振る（add はステータスごとに足す数） */
+  statAlloc(add: Partial<StatSave>): void {
+    if (this.online) this.send({ type: "statAlloc", add });
+  }
+
+  /** 転職所の神官に、ステータスの振り直しを頼む */
+  statReset(): void {
+    if (this.online) this.send({ type: "statReset" });
   }
 
   changeJob(job: JobId): void {

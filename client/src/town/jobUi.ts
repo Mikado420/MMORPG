@@ -4,6 +4,8 @@ import {
   MAX_LEVEL,
   skillPointsSpent,
   skillResetCost,
+  statPointsSpent,
+  statResetCost,
   type EquipmentView,
   type JobChangeFailReason,
   type JobId,
@@ -11,6 +13,8 @@ import {
   type LevelSave,
   type SkillResetFailReason,
   type SkillResultMessage,
+  type StatResetFailReason,
+  type StatResultMessage,
 } from "@mmorpg/shared";
 
 /** 転職できなかった理由の表示 */
@@ -30,13 +34,24 @@ const RESET_FAIL_TEXT: Record<SkillResetFailReason, string> = {
   dead: "倒れている間は振り直せません",
 };
 
-/** 転職所の神官の「転職」の画面（スキルの振り直しもここ）。職業ごとのレベルを見せ、選んだ職業へ転職する（してよいかは server が決める） */
+/** ステータスの振り直しができなかった理由の表示 */
+const STAT_RESET_FAIL_TEXT: Record<StatResetFailReason, string> = {
+  far: "神官のそばで頼んでください",
+  gold: "お金が足りません",
+  empty: "まだステータスを振っていません",
+  dead: "倒れている間は振り直せません",
+};
+
+/** 転職所の神官の「転職」の画面（スキルとステータスの振り直しもここ）。職業ごとのレベルを見せ、選んだ職業へ転職する（してよいかは server が決める） */
 export class JobUi {
   /** 転職したいとき呼ばれる */
   onChange: (job: JobId) => void = () => {};
   /** 今の職業のスキルを振り直したいとき呼ばれる */
   onResetSkills: () => void = () => {};
+  /** 今の職業のステータスを振り直したいとき呼ばれる */
+  onResetStats: () => void = () => {};
   private reset = document.createElement("div");
+  private resetStats = document.createElement("div");
   private box = document.createElement("div");
   private rows = document.createElement("div");
   private msg = document.createElement("div");
@@ -59,7 +74,8 @@ export class JobUi {
     head.appendChild(close);
     this.msg.className = "enhance-msg";
     this.reset.className = "enhance-row";
-    this.box.append(head, this.rows, this.reset, this.msg);
+    this.resetStats.className = "enhance-row";
+    this.box.append(head, this.rows, this.reset, this.resetStats, this.msg);
     document.body.appendChild(this.box);
   }
 
@@ -106,6 +122,12 @@ export class JobUi {
     this.msg.textContent = r.ok ? `スキルを振り直した（${r.cost ?? 0}G）` : (RESET_FAIL_TEXT[r.reason as SkillResetFailReason] ?? "");
   }
 
+  /** server からステータスの振り直しの結果が届いたら呼ぶ */
+  showStatResetResult(r: StatResultMessage): void {
+    this.msg.className = "enhance-msg " + (r.ok ? "ok" : "err");
+    this.msg.textContent = r.ok ? `ステータスを振り直した（${r.cost ?? 0}G）` : (STAT_RESET_FAIL_TEXT[r.reason as StatResetFailReason] ?? "");
+  }
+
   /** 職業のレベル（今の職業は、いちばん新しい値） */
   private levelOf(job: JobId): LevelSave | null {
     if (!this.view) return null;
@@ -117,7 +139,7 @@ export class JobUi {
     const view = this.view;
     if (!view) return;
     const current = this.self?.job ?? view.job;
-    const key = JSON.stringify([current, JOB_IDS.map((j) => this.levelOf(j)?.level), view.skills]);
+    const key = JSON.stringify([current, JOB_IDS.map((j) => this.levelOf(j)?.level), view.skills, view.stats]);
     if (key === this.shown && this.rows.childElementCount > 0) return;
     this.shown = key;
     this.rows.replaceChildren();
@@ -143,6 +165,7 @@ export class JobUi {
       this.rows.appendChild(row);
     }
     this.renderReset(current, view);
+    this.renderResetStats(current, view);
   }
 
   /** スキルの振り直し（今の職業。値段はレベル×20G） */
@@ -161,5 +184,23 @@ export class JobUi {
     b.disabled = skillPointsSpent(view.skills) === 0;
     b.addEventListener("click", () => this.onResetSkills());
     this.reset.replaceChildren(info, b);
+  }
+
+  /** ステータスの振り直し（今の職業。値段はスキルと同じ） */
+  private renderResetStats(job: JobId, view: EquipmentView): void {
+    const cost = statResetCost(this.levelOf(job)?.level ?? 1);
+    const info = document.createElement("div");
+    const l1 = document.createElement("div");
+    l1.textContent = `ステータスの振り直し（${JOB_DEFS[job].name}）　${cost}G`;
+    const l2 = document.createElement("div");
+    l2.className = "enhance-sub";
+    l2.textContent = "振ったポイントが全部戻ります";
+    info.append(l1, l2);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "振り直す";
+    b.disabled = statPointsSpent(view.stats) === 0;
+    b.addEventListener("click", () => this.onResetStats());
+    this.resetStats.replaceChildren(info, b);
   }
 }

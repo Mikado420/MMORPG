@@ -223,6 +223,8 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       npcs.job.onChange = (job) => net.changeJob(job);
       npcs.job.onResetSkills = () => net.skillReset();
       net.onSkillReset = (r) => npcs.job.showResetResult(r);
+      npcs.job.onResetStats = () => net.statReset();
+      net.onStatReset = (r) => npcs.job.showStatResetResult(r);
       steles.onWarp = (to) => net.warp(to);
       // 洞窟の入口・船頭の渡し：入れたら、その部屋へ画面ごと移る（記録は server が預けてある）
       let entering: DungeonId = "d1";
