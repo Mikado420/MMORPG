@@ -32,6 +32,8 @@ import {
   type PlayerStateView,
 } from "@mmorpg/shared";
 import { isAutoAim } from "./settings";
+import { audio } from "./audio/audio";
+import { ATTACK_SOUND } from "./audio/audioConfig";
 import { SwingEffect } from "./attackFx";
 import { MeleeEffects } from "./meleeFx";
 import { SkillEffects } from "./skillFx";
@@ -219,6 +221,7 @@ export class LocalPlayer {
   private showAttack(): void {
     const { x, z, facing } = this.cur;
     this.avatar.anim.playAttack(this.job);
+    audio.play(ATTACK_SOUND[this.job]);
     if (isMeleeJob(this.job)) this.meleeFx.attack(this.job, x, this.terrain.standHeight(x, z), z, facing);
     else if (this.job === "mage") this.magic.fire("bolt", x, z, facing);
     else if (this.job === "hunter") this.magic.fire("arrow", x, z, facing);

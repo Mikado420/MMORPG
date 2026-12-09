@@ -1,3 +1,4 @@
+import { audio } from "./audio/audio";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Scene } from "@babylonjs/core/scene";
@@ -134,6 +135,8 @@ export class EnemyView {
       startHitReact(e.react, dirX, dirZ);
       const heavy = !!hit.weak || !!hit.crit || hit.damage >= HIT_FX.heavyDamage;
       if (hit.attackerId === selfId) this.onMyHit?.(heavy);
+      // 当たった音（自分の攻撃は大きく、ほかの人の攻撃は当たった場所の遠さで小さく）
+      audio.play(hit.crit ? "crit" : heavy ? "hitHeavy" : "hit", hit.attackerId === selfId ? {} : { at: { x: pos.x, z: pos.z }, others: true });
       // 弱点（番人の背中）に当たったら、そうと分かるように出す。会心は大きく金色で出す
       const text = hit.weak ? `弱点！${hit.damage}` : String(hit.damage);
       this.overlay.addFloat(pos, text, hit.crit ? "crit" : hit.attackerId === selfId ? "mine" : "other", heavy);

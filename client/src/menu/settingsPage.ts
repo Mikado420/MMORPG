@@ -1,6 +1,7 @@
 import { PLAYER_NAME_MAX, sanitizeName } from "@mmorpg/shared";
 import { graphicsLevel, setGraphicsLevel, type GraphicsLevel } from "../graphics";
-import { isAutoAim, isNightFx, setAutoAim, setNightFx } from "../settings";
+import { isAutoAim, isNightFx, setAutoAim, setNightFx, setSoundSettings, soundSettings } from "../settings";
+import { audio } from "../audio/audio";
 import { TransferSection } from "../transferSection";
 
 const QUALITY_LABELS: readonly [GraphicsLevel, string][] = [
@@ -35,6 +36,10 @@ export class SettingsPage {
         <div class="menu-sec-title">遊び方</div>
         <label class="settings-check"><input type="checkbox" class="s-autoaim" /><span>攻撃の自動追従（近くの敵へ自動で向く）</span></label>
         <label class="settings-check"><input type="checkbox" class="s-nightfx" /><span>夜の光の演出（重いときは切る）</span></label>
+        <div class="menu-sec-title">音</div>
+        <label class="settings-range"><span>全体の音量</span><input type="range" min="0" max="100" step="5" class="s-master" /><output class="o-master"></output></label>
+        <label class="settings-range"><span>効果音の音量</span><input type="range" min="0" max="100" step="5" class="s-sfx" /><output class="o-sfx"></output></label>
+        <label class="settings-check"><input type="checkbox" class="s-mute" /><span>音を消す</span></label>
         <div class="menu-sec-title">画質</div>
         <div class="settings-quality"></div>
       </section>
@@ -53,6 +58,7 @@ export class SettingsPage {
     const nightFx = q<HTMLInputElement>(".s-nightfx");
     nightFx.checked = isNightFx();
     nightFx.addEventListener("change", () => setNightFx(nightFx.checked));
+    this.setupSound(q);
     const quality = q<HTMLDivElement>(".settings-quality");
     for (const [level, label] of QUALITY_LABELS) {
       const b = document.createElement("button");
@@ -77,6 +83,26 @@ export class SettingsPage {
       if (e.key === "Escape") this.endEdit();
     });
     this.setName("", false);
+  }
+
+  /** 音量のつまみと「音を消す」（端末に保存） */
+  private setupSound(q: <T extends Element>(sel: string) => T): void {
+    const init = soundSettings();
+    for (const key of ["master", "sfx"] as const) {
+      const range = q<HTMLInputElement>(`.s-${key}`);
+      const out = q<HTMLOutputElement>(`.o-${key}`);
+      range.value = String(Math.round(init[key] * 100));
+      out.textContent = `${range.value}%`;
+      range.addEventListener("input", () => {
+        out.textContent = `${range.value}%`;
+        setSoundSettings({ [key]: Number(range.value) / 100 });
+      });
+      // つまみを離したときに、音の大きさが分かるよう1つ鳴らす
+      range.addEventListener("change", () => audio.play("click", { vol: 1.5 }));
+    }
+    const mute = q<HTMLInputElement>(".s-mute");
+    mute.checked = init.muted;
+    mute.addEventListener("change", () => setSoundSettings({ muted: mute.checked }));
   }
 
   /** 自分の名前を出す。online でないときは名前を変えられない */

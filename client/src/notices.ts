@@ -1,3 +1,4 @@
+import { audio } from "./audio/audio";
 import { NOTICE_UI } from "./sceneConfig";
 
 /** 画面の上の真ん中に、短いお知らせを出す（アイテムを拾った、レベルが上がった など） */
@@ -10,8 +11,9 @@ export class Notices {
     document.body.appendChild(this.root);
   }
 
-  /** お知らせを出す。big なら大きく目立たせる */
-  show(text: string, big = false): void {
+  /** お知らせを出す。big なら大きく目立たせる。quiet なら知らせの音は鳴らさない（拾った音などが別にあるとき） */
+  show(text: string, big = false, quiet = false): void {
+    if (!quiet) audio.play("notice");
     const el = document.createElement("div");
     el.className = big ? "ui-band notice big" : "ui-band notice";
     el.textContent = text;

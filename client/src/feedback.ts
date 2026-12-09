@@ -1,5 +1,6 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { ITEM_NAMES, expToNext, type WorldStateView } from "@mmorpg/shared";
+import { audio } from "./audio/audio";
 import type { CombatOverlay } from "./combatOverlay";
 import type { Notices } from "./notices";
 import { COMBAT_UI, NOTICE_UI } from "./sceneConfig";
@@ -42,16 +43,20 @@ export class Feedback {
       // 敵の攻撃を避けた（判定は server）
       if (hit.evade) {
         this.overlay.addFloat(pos, "回避", "evade");
+        if (hit.targetId === selfId) audio.play("dodge");
         continue;
       }
       // 毒で減ったぶんは紫の数字
       this.overlay.addFloat(pos, String(hit.damage), hit.poison ? "poison" : hit.targetId === selfId ? "taken" : "other");
+      if (hit.targetId === selfId) audio.play(hit.poison ? "poison" : "hurt");
       // 水晶スライムに魔法を跳ね返された
       if (hit.reflect && hit.targetId === selfId) this.notices.show("魔法を跳ね返された！ 物理で攻めよう");
     }
 
     for (const p of state.pickups) {
-      if (p.playerId === selfId) this.notices.show(`${ITEM_NAMES[p.item]} ×${p.count} を拾った`);
+      if (p.playerId !== selfId) continue;
+      this.notices.show(`${ITEM_NAMES[p.item]} ×${p.count} を拾った`, false, true);
+      audio.play("material");
     }
 
     const seen = new Set<string>();
@@ -65,7 +70,8 @@ export class Feedback {
       pos.y += NOTICE_UI.floatHeight;
       if (p.level > before.level) {
         this.overlay.addFloat(pos.clone(), "LEVEL UP!", "levelup");
-        if (id === selfId) this.notices.show(`レベルアップ！ Lv ${p.level}`, true);
+        if (id === selfId) this.notices.show(`レベルアップ！ Lv ${p.level}`, true, true);
+        audio.play("levelUp", id === selfId ? {} : { at: { x: pos.x, z: pos.z }, others: true });
       }
       if (id !== selfId) return;
       const gained = totalExp(p.level, p.exp) - totalExp(before.level, before.exp);

@@ -1,3 +1,4 @@
+import { audio } from "./audio/audio";
 import { DayBadge } from "./daynight/dayBadge";
 import { nightAmount } from "./daynight/clock";
 import { createTownLights } from "./town/townLights";
@@ -202,7 +203,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
       };
       net.onWarpResult = (r) => steles.showResult(r);
       // 見どころ・採取・採掘・釣り・宝箱・店
-      poiUi.notify = (text, big) => notices.show(text, big);
+      poiUi.notify = (text, big) => notices.show(text, big, true);
       poiUi.onUse = (poi) => net.poiUse(poi);
       poiUi.onFinish = () => net.poiFinish();
       net.onPoiStarted = (m) => poiUi.showStarted(m);
@@ -211,14 +212,17 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
         poiUi.setState(m);
         shards.setState(m);
       };
-      shards.notify = (text, big) => notices.show(text, big);
+      shards.notify = (text, big) => notices.show(text, big, true);
       shards.onPick = (id) => net.shardPick(id);
       shards.claim = () => net.shardClaim();
       net.onShardResult = (m) => shards.showResult(m);
       net.onShardClaimResult = (m) => shards.showClaim(m);
       shop.onBuy = (item, count) => net.shopBuy(item, count);
       shop.onSell = (item, count) => net.shopSell(item, count);
-      net.onShopResult = (m) => shop.showResult(m);
+      net.onShopResult = (m) => {
+        shop.showResult(m);
+        audio.play(!m.ok ? "deny" : m.action === "buy" ? "buy" : "sell");
+      };
       net.onJobResult = (r) => npcs.job.showResult(r);
       npcs.job.onChange = (job) => net.changeJob(job);
       npcs.job.onResetSkills = () => net.skillReset();

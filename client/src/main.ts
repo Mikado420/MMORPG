@@ -1,3 +1,5 @@
+import { audio } from "./audio/audio";
+import { setupUiClick } from "./audio/uiClick";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { JOB_DEFS, PLAYER_HEIGHT, dungeonOfCaveId, parsePotionItem, type EquipmentView } from "@mmorpg/shared";
@@ -54,6 +56,7 @@ const scene = createEmptyScene(engine);
 const input = new InputState(canvas);
 setupTouchControls(input);
 setupDebugTouch();
+setupUiClick();
 
 // ダンジョンの中（?cave=…。番号でゴブリンの洞窟か湖底の遺跡かが決まる）か、外の大陸か。場所ごとの景色・画面は mode が受け持つ
 const serverUrl = resolveServerUrl();
@@ -159,14 +162,18 @@ let lastGold: number | null = null;
 net.onInventory = (items, gold) => {
   inventory.set(items, gold);
   mode.onInventory(items, gold);
-  if (lastGold !== null && gold > lastGold) notices.show(`+${gold - lastGold} G`);
+  if (lastGold !== null && gold > lastGold) {
+    notices.show(`+${gold - lastGold} G`, false, true);
+    audio.play("coin");
+  }
   lastGold = gold;
 };
 const buffBadge = new BuffBadge();
 // アンチドートは毒のときだけ使う
 inventory.onUse = (item) => {
   if (parsePotionItem(item)?.potion === "antidote" && selfPoison <= 0) {
-    notices.show("毒にはかかっていません");
+    audio.play("deny");
+    notices.show("毒にはかかっていません", false, true);
     return;
   }
   net.useItem(item);
@@ -179,13 +186,25 @@ net.onEquipment = (view) => {
   lastView = view;
   mode.onEquipment(view);
 };
-equipment.onEquip = (i) => net.equip(i);
+equipment.onEquip = (i) => {
+  audio.play("equip");
+  net.equip(i);
+};
 skillTree.onUp = (id) => net.skillUp(id);
 skillTree.onSlot = (slot, id) => net.skillSlot(slot, id);
-net.onSkillResult = (r) => skillTree.showResult(r);
+net.onSkillResult = (r) => {
+  skillTree.showResult(r);
+  if (r.action !== "reset") audio.play(r.ok ? "allocate" : "deny");
+};
 statPanel.onAlloc = (add) => net.statAlloc(add);
-net.onStatResult = (r) => statPanel.showResult(r);
-equipment.onUnequip = (slot) => net.unequip(slot);
+net.onStatResult = (r) => {
+  statPanel.showResult(r);
+  if (r.action !== "reset") audio.play(r.ok ? "allocate" : "deny");
+};
+equipment.onUnequip = (slot) => {
+  audio.play("equip", { pitch: 0.85 });
+  net.unequip(slot);
+};
 net.onNames = () => {
   settings.setName(net.selfName, net.online);
   hud.setName(net.selfName);
@@ -249,6 +268,7 @@ if (serverUrl) {
 }
 
 const sendInput = net.sendInput.bind(net);
+let wasDown = false;
 
 engine.runRenderLoop(() => {
   // 一時停止などで大きく飛ばないよう、1フレームの経過時間に上限をつける
@@ -272,6 +292,10 @@ engine.runRenderLoop(() => {
   hud.show(net.status, Math.max(1, net.names.size));
   hud.showHp(player.hp, player.maxHp);
   hud.showDeath(player.respawnLeft);
+  audio.setListener(player.position.x, player.position.z);
+  const down = player.hp <= 0;
+  if (down !== wasDown) audio.play(down ? "down" : "revive");
+  wasDown = down;
   hud.showMp(player.mp, player.maxMp);
   hud.showLevel(JOB_DEFS[player.job].name, player.level, player.exp);
   equipment.setLevel(player.level);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUDIO_RULES, Throttle, VoiceLimiter, clamp01, distanceGain, finalVolume } from "./audioMix";
+import { AUDIO_RULES, Throttle, VoiceLimiter, clamp01, distanceGain, finalVolume } from "./audioMix.js";
 
 describe("distanceGain", () => {
   it("近いほど大きく、範囲の外は 0", () => {

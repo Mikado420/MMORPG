@@ -15,7 +15,7 @@ import {
 } from "@mmorpg/shared";
 import type { Terrain } from "../terrain/terrain";
 import { Parts } from "../town/parts";
-import { Chime } from "./chime";
+import { audio } from "../audio/audio";
 
 /** この距離（m）より近いものだけ、作って動かす */
 const NEAR_BUILD = 90;
@@ -47,7 +47,6 @@ export class ShardView {
   private nodes = new Map<string, ShardNode>();
   private chests = new Map<string, { poi: PoiDef; y: number; sparkle: Mesh | null }>();
   private opened = new Set<string>();
-  private chime = new Chime();
   private t = 0;
   private pingTimer = 0;
   private first = true;
@@ -110,7 +109,7 @@ export class ShardView {
     this.collected.add(m.shard);
     const n = this.nodes.get(m.shard);
     if (n) this.hide(n);
-    this.chime.play(1.6, 0.16);
+    audio.play("shard", { pitch: 1.6, vol: 1.15 });
     this.notify(`風の欠片を見つけた（${m.count}/${WIND_SHARD_TOTAL}）`, true);
     this.onChange();
   }
@@ -120,7 +119,7 @@ export class ShardView {
     if (m.ok) {
       this.rewards = [...this.rewards, m.reward];
       this.notify(`ギルドのごほうび（${m.reward}個）：${m.text}`, true);
-      this.chime.play(1.2, 0.16);
+      audio.play("shard", { pitch: 1.2, vol: 1.15 });
       this.onChange();
     } else if (FAIL_TEXT[m.reason]) this.notify(FAIL_TEXT[m.reason]!);
   }
@@ -177,7 +176,7 @@ export class ShardView {
         n.crystal.scaling.setAll(pulse);
       }
       if (sensed) nearest = Math.min(nearest, d);
-      if (sensed && !n.sensed && !this.first) this.chime.play(1, 0.1);
+      if (sensed && !n.sensed && !this.first) audio.play("shard", { vol: 0.7 });
       n.sensed = sensed;
       n.retry -= dt;
       if (online && d <= SHARD_PICK_RANGE && n.retry <= 0) {
@@ -190,7 +189,7 @@ export class ShardView {
     if (nearest < Infinity && this.pingTimer <= 0) {
       const close = 1 - nearest / SHARD_SENSE_RANGE;
       this.pingTimer = 2.2 - close * 1.6;
-      this.chime.play(0.8 + close * 0.5, 0.05);
+      audio.play("shard", { pitch: 0.8 + close * 0.5, vol: 0.35 });
     }
     for (const [id, c] of this.chests) {
       const on = !this.opened.has(id) && Math.hypot(c.poi.x - x, c.poi.z - z) <= HIDDEN_CHEST_SPARKLE_RANGE;

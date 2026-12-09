@@ -1,3 +1,4 @@
+import { audio } from "../audio/audio";
 import { isTyping } from "../input";
 
 /** メニューのタブ（並びはこのとおり） */
@@ -98,6 +99,7 @@ export class MenuPanel {
   }
 
   show(id: MenuTabId): void {
+    if (!this.open) audio.play("menuOpen");
     this.panel.hidden = false;
     // ボタンを押せるように、視点の固定を外す
     if (document.pointerLockElement) document.exitPointerLock();
@@ -105,6 +107,7 @@ export class MenuPanel {
   }
 
   close(): void {
+    if (this.open) audio.play("menuClose");
     this.panel.hidden = true;
     (document.activeElement as HTMLElement | null)?.blur();
   }
@@ -115,6 +118,7 @@ export class MenuPanel {
   }
 
   private select(id: MenuTabId, notify = true): void {
+    if (notify && id !== this.current) audio.play("tab");
     this.current = id;
     for (const [k, b] of this.tabs) b.classList.toggle("on", k === id);
     for (const [k, p] of this.pages) p.hidden = k !== id;

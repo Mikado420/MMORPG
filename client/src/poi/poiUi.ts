@@ -1,4 +1,5 @@
 import "./poi.css";
+import { audio } from "../audio/audio";
 import {
   FISH_LATENCY_SLACK_SEC,
   FISH_WINDOW_SEC,
@@ -180,17 +181,20 @@ export class PoiUi {
     this.phase = "idle";
     this.active = null;
     if (!msg.ok) {
+      audio.play("deny");
       this.notify(FAIL_TEXT[msg.reason]);
       return;
     }
     const parts = msg.items.map((i) => `${ITEM_NAMES[i.item]} ×${i.count}`);
     if (msg.gold > 0) parts.push(`${msg.gold} G`);
     if (msg.ring) {
+      audio.play(msg.ring.state === "wrong" ? "deny" : "notice");
       if (msg.ring.state === "progress") this.notify(`石柱が青白く光った（${msg.ring.count}/${RING_ORDER_LENGTH}）`, true);
       else if (msg.ring.state === "wrong") this.notify("石柱の光が消えた… 順番が違ったようだ。最初から", true);
       else this.notify("ゴゴゴ…… 環の真ん中の蓋がずれ、地下への階段が現れた！", true);
       return;
     }
+    audio.play(msg.kind === "chest" ? "chest" : msg.kind === "sight" ? "notice" : "material");
     if (msg.kind === "sight" && msg.mp !== undefined) this.notify("精霊の泉の水を飲んだ：MP が回復した", true);
     else if (msg.kind === "sight") this.notify("女神の加護：攻撃力アップ、受けるダメージ減", true);
     else if (msg.kind === "chest") this.notify(`宝箱：${parts.join("、") || "空だった"}`, true);
