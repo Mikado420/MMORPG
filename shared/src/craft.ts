@@ -44,29 +44,29 @@ export interface RecipeDef {
 export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
   // 刃は丘のゴブリンが落とす金属片、柄の飾りに野犬の牙
   copper_sword: {
-    id: "copper_sword", name: "銅の剣", craft: "smithing", result: "copper_sword",
+    id: "copper_sword", name: "青銅の剣", craft: "smithing", result: "copper_sword",
     materials: [{ item: "crude_iron", count: 2 }, { item: "beast_fang", count: 2 }],
     rings: 4, exp: 12, minLevel: 1, starter: true,
   },
   leather_armor: {
-    id: "leather_armor", name: "革の防具", craft: "smithing", result: "leather_armor",
+    id: "leather_armor", name: "旅人の革鎧", craft: "smithing", result: "leather_armor",
     materials: [{ item: "rabbit_fur", count: 8 }, { item: "slime_jelly", count: 2 }],
     rings: 3, exp: 10, minLevel: 1, starter: true,
   },
-  // 風車の丘の素材で作る（B6）。猪王の牙を刃にした剣
+  // 風車の丘の素材で作る（B6）。キングボアの大牙を刃にした剣
   tusk_sword: {
-    id: "tusk_sword", name: "猪牙の剣", craft: "smithing", result: "tusk_sword",
+    id: "tusk_sword", name: "王牙の剣", craft: "smithing", result: "tusk_sword",
     materials: [{ item: "boar_king_tusk", count: 1 }, { item: "crude_iron", count: 4 }, { item: "hard_hide", count: 1 }],
     rings: 5, exp: 25, minLevel: 3, starter: true,
   },
   hide_armor: {
-    id: "hide_armor", name: "硬革の鎧", craft: "smithing", result: "hide_armor",
+    id: "hide_armor", name: "硬革の胸当て", craft: "smithing", result: "hide_armor",
     materials: [{ item: "hard_hide", count: 4 }, { item: "beast_fang", count: 2 }],
     rings: 4, exp: 18, minLevel: 2, starter: true,
   },
   // ゴブリンの洞窟（B7）。宝箱のレシピ書で覚えるまで使えない
   horn_sword: {
-    id: "horn_sword", name: "角飾りの剣", craft: "smithing", result: "horn_sword",
+    id: "horn_sword", name: "鬼角の剣", craft: "smithing", result: "horn_sword",
     materials: [{ item: "chief_horn", count: 1 }, { item: "old_arrowhead", count: 3 }, { item: "crude_iron", count: 5 }],
     rings: 5, exp: 35, minLevel: 4, starter: false,
   },
@@ -77,7 +77,7 @@ export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
   },
   // 湖底の遺跡（C6）。宝箱のレシピ書で覚えるまで使えない
   guardian_staff: {
-    id: "guardian_staff", name: "番人の核の杖", craft: "smithing", result: "guardian_staff",
+    id: "guardian_staff", name: "蒼核の杖", craft: "smithing", result: "guardian_staff",
     materials: [{ item: "guardian_core", count: 1 }, { item: "water_essence", count: 3 }, { item: "ancient_stone", count: 2 }],
     rings: 5, exp: 45, minLevel: 4, starter: false,
   },
@@ -88,18 +88,18 @@ export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
   },
   // 古樹の根の迷宮（C8）。宝箱のレシピ書で覚えるまで使えない
   spore_sword: {
-    id: "spore_sword", name: "王胞子の剣", craft: "smithing", result: "spore_sword",
+    id: "spore_sword", name: "深緑の剣", craft: "smithing", result: "spore_sword",
     materials: [{ item: "king_spore", count: 1 }, { item: "poison_spore", count: 3 }, { item: "iron_ore", count: 4 }],
     rings: 5, exp: 55, minLevel: 5, starter: false,
   },
   bark_armor: {
-    id: "bark_armor", name: "樹皮の鎧", craft: "smithing", result: "bark_armor",
+    id: "bark_armor", name: "古樹皮の鎧", craft: "smithing", result: "bark_armor",
     materials: [{ item: "treant_bark", count: 4 }, { item: "wolf_pelt", count: 3 }, { item: "herb", count: 2 }],
     rings: 4, exp: 50, minLevel: 5, starter: false,
   },
   // 守護獣の戦いの場（D4）。宝箱のレシピ書で覚えるまで使えない。ボスの特性（拘束・毒に強い苔皮、古樹の枝の角）が宿る素材で作る
   moss_hide_armor: {
-    id: "moss_hide_armor", name: "守護獣の苔皮鎧", craft: "smithing", result: "moss_hide_armor",
+    id: "moss_hide_armor", name: "守護神の苔皮鎧", craft: "smithing", result: "moss_hide_armor",
     materials: [{ item: "guardian_moss_hide", count: 2 }, { item: "guardian_horn", count: 1 }, { item: "sanctuary_flower", count: 1 }, { item: "silver_ore", count: 3 }],
     rings: 5, exp: 80, minLevel: 6, starter: false,
   },

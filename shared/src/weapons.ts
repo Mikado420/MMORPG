@@ -25,7 +25,7 @@ export const JOB_WEAPON_KIND: Record<JobId, WeaponKind> = {
 /** この段階で新しく足す武器（剣士の木〜王胞子の剣と、魔道士の番人の核の杖は、もとからある） */
 export type NewWeaponId = Exclude<`${WeaponStage}_${WeaponKind}`, `${"copper" | "tusk" | "horn" | "spore"}_sword` | "horn_staff">;
 
-/** 職業ごとの、武器の段階の並び（最初の武器、銅、猪牙、角飾り、王胞子、守護獣の角）。段階の数は全職業で同じ */
+/** 職業ごとの、武器の段階の並び（最初の武器、青銅、王牙、鬼角、深緑、守護角）。段階の数は全職業で同じ */
 export const WEAPON_LINES: Record<JobId, readonly EquipId[]> = {
   swordsman: ["wood_sword", "copper_sword", "tusk_sword", "horn_sword", "spore_sword", "warden_sword"],
   mage: ["apprentice_staff", "copper_staff", "tusk_staff", "guardian_staff", "spore_staff", "warden_staff"],
@@ -36,7 +36,9 @@ export const WEAPON_LINES: Record<JobId, readonly EquipId[]> = {
 };
 
 /** 新しい武器の名前（段階ごとの飾り＋武器の名前） */
-const STAGE_NAME: Record<WeaponStage, string> = { copper: "銅の", tusk: "猪牙の", horn: "角飾りの", spore: "王胞子の", warden: "守護獣の角の" };
+const STAGE_NAME: Record<WeaponStage, string> = { copper: "青銅の", tusk: "王牙の", horn: "鬼角の", spore: "深緑の", warden: "守護角の" };
+/** 青銅の段階の弓だけ、名前が違う */
+const COPPER_BOW_NAME = "狩人の短弓";
 const KIND_NAME: Record<WeaponKind, string> = { sword: "剣", greatsword: "大剣", daggers: "双剣", bow: "弓", lyre: "竪琴", staff: "杖" };
 
 /** 新しい武器の攻撃力（★1・+0）。職業の最初の武器の強さの比に合わせる（剣士・魔道士の今ある武器は equipment.ts） */
@@ -59,7 +61,7 @@ export const NEW_WEAPON_DEFS: Record<NewWeaponId, EquipDef> = (() => {
     WEAPON_LINES[job].forEach((id, i) => {
       if (i === 0 || EXISTING.has(id)) return;
       const stage = WEAPON_STAGES[i - 1]!;
-      out[id] = { id, name: `${STAGE_NAME[stage]}${KIND_NAME[JOB_WEAPON_KIND[job]]}`, slot: "weapon", job, attack: NEW_ATTACK[job][i - 1]!, defense: 0 };
+      out[id] = { id, name: id === "copper_bow" ? COPPER_BOW_NAME : `${STAGE_NAME[stage]}${KIND_NAME[JOB_WEAPON_KIND[job]]}`, slot: "weapon", job, attack: NEW_ATTACK[job][i - 1]!, defense: 0 };
     });
   }
   return out as Record<NewWeaponId, EquipDef>;

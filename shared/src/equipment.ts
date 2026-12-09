@@ -40,33 +40,33 @@ export interface EquipDef {
   defense: number;
 }
 
-/** 翠風の外套の防御力（樹皮の鎧 27 と守護獣の苔皮鎧 34 の間） */
+/** 翠風の外套の防御力（古樹皮の鎧 27 と守護神の苔皮鎧 34 の間） */
 export const VERDANT_CLOAK_DEFENSE = 30;
 
 export const EQUIP_DEFS: Record<EquipId, EquipDef> = {
-  wood_sword: { id: "wood_sword", name: "木の剣", slot: "weapon", job: "swordsman", attack: 6, defense: 0 },
+  wood_sword: { id: "wood_sword", name: "樫の木剣", slot: "weapon", job: "swordsman", attack: 6, defense: 0 },
   apprentice_staff: { id: "apprentice_staff", name: "見習いの杖", slot: "weapon", job: "mage", attack: 5, defense: 0 },
   apprentice_greatsword: { id: "apprentice_greatsword", name: "見習いの大剣", slot: "weapon", job: "gladiator", attack: 7, defense: 0 },
   apprentice_daggers: { id: "apprentice_daggers", name: "見習いの双剣", slot: "weapon", job: "thief", attack: 5, defense: 0 },
   apprentice_bow: { id: "apprentice_bow", name: "見習いの弓", slot: "weapon", job: "hunter", attack: 5, defense: 0 },
   apprentice_lyre: { id: "apprentice_lyre", name: "見習いの竪琴", slot: "weapon", job: "cleric", attack: 3, defense: 0 },
-  cloth_clothes: { id: "cloth_clothes", name: "布の服", slot: "armor", job: null, attack: 0, defense: 4 },
-  copper_sword: { id: "copper_sword", name: "銅の剣", slot: "weapon", job: "swordsman", attack: 10, defense: 0 },
-  leather_armor: { id: "leather_armor", name: "革の防具", slot: "armor", job: null, attack: 0, defense: 8 },
+  cloth_clothes: { id: "cloth_clothes", name: "旅人の服", slot: "armor", job: null, attack: 0, defense: 4 },
+  copper_sword: { id: "copper_sword", name: "青銅の剣", slot: "weapon", job: "swordsman", attack: 10, defense: 0 },
+  leather_armor: { id: "leather_armor", name: "旅人の革鎧", slot: "armor", job: null, attack: 0, defense: 8 },
   // 風車の丘の素材で作る（B6）
-  tusk_sword: { id: "tusk_sword", name: "猪牙の剣", slot: "weapon", job: "swordsman", attack: 15, defense: 0 },
-  hide_armor: { id: "hide_armor", name: "硬革の鎧", slot: "armor", job: null, attack: 0, defense: 13 },
+  tusk_sword: { id: "tusk_sword", name: "王牙の剣", slot: "weapon", job: "swordsman", attack: 15, defense: 0 },
+  hide_armor: { id: "hide_armor", name: "硬革の胸当て", slot: "armor", job: null, attack: 0, defense: 13 },
   // ゴブリンの洞窟の宝箱のレシピ書で覚える（B7）
-  horn_sword: { id: "horn_sword", name: "角飾りの剣", slot: "weapon", job: "swordsman", attack: 20, defense: 0 },
+  horn_sword: { id: "horn_sword", name: "鬼角の剣", slot: "weapon", job: "swordsman", attack: 20, defense: 0 },
   bone_armor: { id: "bone_armor", name: "呪骨の鎧", slot: "armor", job: null, attack: 0, defense: 17 },
   // 湖底の遺跡の宝箱のレシピ書で覚える（C6）
-  guardian_staff: { id: "guardian_staff", name: "番人の核の杖", slot: "weapon", job: "mage", attack: 16, defense: 0 },
+  guardian_staff: { id: "guardian_staff", name: "蒼核の杖", slot: "weapon", job: "mage", attack: 16, defense: 0 },
   stone_armor: { id: "stone_armor", name: "古代石の鎧", slot: "armor", job: null, attack: 0, defense: 22 },
   // 古樹の根の迷宮の宝箱のレシピ書で覚える（C8）
-  spore_sword: { id: "spore_sword", name: "王胞子の剣", slot: "weapon", job: "swordsman", attack: 25, defense: 0 },
-  bark_armor: { id: "bark_armor", name: "樹皮の鎧", slot: "armor", job: null, attack: 0, defense: 27 },
+  spore_sword: { id: "spore_sword", name: "深緑の剣", slot: "weapon", job: "swordsman", attack: 25, defense: 0 },
+  bark_armor: { id: "bark_armor", name: "古樹皮の鎧", slot: "armor", job: null, attack: 0, defense: 27 },
   // 守護獣の戦いの場の宝箱のレシピ書で覚える（D4）。守護獣の苔皮と角で作る、誰でも着られる鎧
-  moss_hide_armor: { id: "moss_hide_armor", name: "守護獣の苔皮鎧", slot: "armor", job: null, attack: 0, defense: 34 },
+  moss_hide_armor: { id: "moss_hide_armor", name: "守護神の苔皮鎧", slot: "armor", job: null, attack: 0, defense: 34 },
   // 風の欠片30個のごほうび（冒険者ギルドの受付からもらう。H7）。強さは樹皮の鎧と守護獣の苔皮鎧の間
   verdant_cloak: { id: "verdant_cloak", name: "翠風の外套", slot: "armor", job: null, attack: 0, defense: VERDANT_CLOAK_DEFENSE },
   // 剣士以外の上位の武器と、6職業の守護獣の角の武器（Z1。weapons.ts）

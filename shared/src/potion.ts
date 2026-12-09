@@ -5,10 +5,10 @@ export type PotionId = "potion" | "antidote" | "mp_potion" | "hi_potion";
 export const POTION_IDS: readonly PotionId[] = ["potion", "antidote", "mp_potion", "hi_potion"];
 
 export const POTION_NAMES: Record<PotionId, string> = {
-  potion: "回復薬",
-  antidote: "解毒薬",
-  mp_potion: "MP回復薬",
-  hi_potion: "上級回復薬",
+  potion: "ポーション",
+  antidote: "アンチドート",
+  mp_potion: "マナポーション",
+  hi_potion: "ハイポーション",
 };
 
 /** 薬の品質の最大（装備・料理と同じ★5） */
@@ -39,7 +39,7 @@ export function potionItemId(potion: PotionId, quality: number): PotionId | Poti
 /** 持ち物に入る★2〜5の薬のアイテム id の一覧（種類ごと、品質の低い順） */
 export const POTION_HIGH_ITEM_IDS: readonly PotionItemId[] = POTION_IDS.flatMap((p) => HIGH_STARS.map((q) => potionItemId(p, q) as PotionItemId));
 
-/** 薬のアイテムの名前（例「回復薬 ★3」。★1は ★ を付けない店の名前のまま） */
+/** 薬のアイテムの名前（例「ポーション ★3」。★1は ★ を付けない店の名前のまま） */
 export function potionItemName(potion: PotionId, quality: number): string {
   return quality <= 1 ? POTION_NAMES[potion] : `${POTION_NAMES[potion]} ★${quality}`;
 }

@@ -4,11 +4,11 @@ export type DishId = "meat_skewer" | "fish_soup" | "boar_stew" | "shell_porridge
 export const DISH_IDS: readonly DishId[] = ["meat_skewer", "fish_soup", "boar_stew", "shell_porridge", "wind_salad"];
 
 export const DISH_NAMES: Record<DishId, string> = {
-  meat_skewer: "獣肉の串焼き",
-  fish_soup: "魚のスープ",
-  boar_stew: "猪肉の煮込み",
-  shell_porridge: "貝と魚の雑炊",
-  wind_salad: "風草のサラダ",
+  meat_skewer: "ワイルドミートのグリル",
+  fish_soup: "シルバーミノーのスープ",
+  boar_stew: "ボアミートのシチュー",
+  shell_porridge: "シーフードリゾット",
+  wind_salad: "翠風のハーブサラダ",
 };
 
 /** 料理の品質の最大（装備と同じ★5） */
@@ -28,7 +28,7 @@ export function dishItemId(dish: DishId, quality: number): DishItemId {
 /** 持ち物に入る料理のアイテム id の一覧（種類ごと、品質の低い順） */
 export const DISH_ITEM_IDS: readonly DishItemId[] = DISH_IDS.flatMap((d) => STARS.map((q) => dishItemId(d, q)));
 
-/** 料理のアイテムの名前（例「獣肉の串焼き ★3」） */
+/** 料理のアイテムの名前（例「ワイルドミートのグリル ★3」） */
 export function dishItemName(dish: DishId, quality: number): string {
   return `${DISH_NAMES[dish]} ★${quality}`;
 }
