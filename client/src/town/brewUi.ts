@@ -1,3 +1,4 @@
+import { audio } from "../audio/audio";
 import "../craft.css";
 import "../brew.css";
 import {
@@ -109,6 +110,7 @@ export class BrewUi {
 
   showResult(r: BrewResultMessage): void {
     this.waiting = false;
+    audio.play(r.ok ? "makeOk" : "deny");
     if (!r.ok) {
       this.fail(r.reason);
       this.render();

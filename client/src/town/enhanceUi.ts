@@ -1,3 +1,4 @@
+import { audio } from "../audio/audio";
 import {
   EQUIP_MAX_PLUS,
   EQUIP_SLOTS,
@@ -77,6 +78,7 @@ export class EnhanceUi {
 
   /** server から強化の結果が届いたら呼ぶ */
   showResult(r: EnhanceResultMessage): void {
+    audio.play(!r.ok ? "deny" : r.success ? "enhanceOk" : "enhanceNg");
     this.msg.className = "enhance-msg " + (r.ok ? (r.success ? "ok" : "ng") : "err");
     if (!r.ok) {
       const why = { no_equip: "装備を着けていません", max: "これ以上は強化できません", no_material: "素材が足りません", no_gold: "お金が足りません", far: "親方のそばで頼んでください" };

@@ -188,7 +188,7 @@ export class PoiUi {
     const parts = msg.items.map((i) => `${ITEM_NAMES[i.item]} ×${i.count}`);
     if (msg.gold > 0) parts.push(`${msg.gold} G`);
     if (msg.ring) {
-      audio.play(msg.ring.state === "wrong" ? "deny" : "notice");
+      audio.play(msg.ring.state === "wrong" ? "deny" : msg.ring.state === "progress" ? "notice" : "doorOpen");
       if (msg.ring.state === "progress") this.notify(`石柱が青白く光った（${msg.ring.count}/${RING_ORDER_LENGTH}）`, true);
       else if (msg.ring.state === "wrong") this.notify("石柱の光が消えた… 順番が違ったようだ。最初から", true);
       else this.notify("ゴゴゴ…… 環の真ん中の蓋がずれ、地下への階段が現れた！", true);

@@ -1,3 +1,4 @@
+import { audio } from "../audio/audio";
 import {
   CRAFT_GAP_SEC,
   CRAFT_READY_SEC,
@@ -118,6 +119,7 @@ export class CraftGame {
 
   private finishRing(score: number): void {
     this.scores.push(score);
+    audio.play(score > 0 ? "craftHit" : "makeNg", { pitch: 0.85 + score / 400 });
     this.ring.style.display = "none";
     this.label.textContent = score >= CRAFT_SCORE_MAX ? "パーフェクト！" : score >= 70 ? "いいぞ！" : score > 0 ? "おしい" : "ミス…";
     this.label.dataset.score = String(score);

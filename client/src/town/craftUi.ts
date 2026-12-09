@@ -1,3 +1,4 @@
+import { audio } from "../audio/audio";
 import "../craft.css";
 import {
   CRAFT_MAX_BATCH,
@@ -119,6 +120,7 @@ export class CraftUi {
   /** server から作った結果が届いたら呼ぶ */
   showResult(r: CraftResultMessage): void {
     this.waiting = false;
+    audio.play(r.ok ? "makeOk" : "deny");
     if (!r.ok) {
       this.fail(r.reason);
       this.render();

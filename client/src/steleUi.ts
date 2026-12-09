@@ -1,3 +1,4 @@
+import { audio } from "./audio/audio";
 import "./stele.css";
 import { STELES, steleAt, type SteleDef, type SteleId, type WarpResultMessage } from "@mmorpg/shared";
 
@@ -65,6 +66,7 @@ export class SteleUi {
   showResult(r: WarpResultMessage): void {
     this.sent = false;
     if (r.ok) {
+      audio.play("warp");
       this.hide();
       return;
     }

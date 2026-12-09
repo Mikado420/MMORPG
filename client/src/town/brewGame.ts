@@ -1,3 +1,4 @@
+import { audio } from "../audio/audio";
 import {
   BREW_GAP_SEC,
   BREW_SWEEP_SEC,
@@ -142,6 +143,7 @@ export class BrewGame {
 
   private record(score: number): void {
     this.scores.push(score);
+    audio.play(score > 0 ? "brewBubble" : "makeNg", { pitch: 0.8 + score / 250 });
     this.label.textContent = score >= CRAFT_SCORE_MAX ? "ぴったりの色！" : score >= 70 ? "いい色だ！" : score > 0 ? "おしい" : "失敗…";
     if (this.scores.length >= this.targets.length) {
       this.running = false;

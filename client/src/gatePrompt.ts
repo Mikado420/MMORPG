@@ -1,3 +1,4 @@
+import { audio } from "./audio/audio";
 import "./cave.css";
 
 /**
@@ -44,6 +45,7 @@ export class GatePrompt {
   private use(): void {
     if (this.busy) return;
     this.setBusy(true);
+    audio.play("gate");
     this.onUse();
   }
 }

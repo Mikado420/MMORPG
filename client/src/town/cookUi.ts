@@ -1,3 +1,4 @@
+import { audio } from "../audio/audio";
 import "../craft.css";
 import "../cook.css";
 import {
@@ -104,6 +105,7 @@ export class CookUi {
 
   showResult(r: CookResultMessage): void {
     this.waiting = false;
+    audio.play(r.ok ? "makeOk" : "deny");
     if (!r.ok) {
       this.fail(r.reason);
       this.render();

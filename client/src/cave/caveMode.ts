@@ -1,3 +1,4 @@
+import { audio } from "../audio/audio";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
 import {
@@ -111,7 +112,10 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
         look.setCleared(cleared);
         look.setOpened(opened);
         if (ruin && s.doors) {
-          if (s.doors.some((o, i) => o && !doors[i])) notices.show("ゴゴゴ…… どこかで石の扉が開いた", true);
+          if (s.doors.some((o, i) => o && !doors[i])) {
+            notices.show("ゴゴゴ…… どこかで石の扉が開いた", true);
+            audio.play("doorOpen");
+          }
           s.doors.forEach((o, i) => (doors[i] = o));
           ruin.setDoors(doors);
         }
@@ -121,6 +125,7 @@ export function createCaveMode(scene: Scene, dungeon: DungeonId): GameMode {
       };
       net.onChest = (c) => {
         notices.show("宝箱を開けた！", true);
+        audio.play("chest");
         for (const e of c.items) notices.show(`${ITEM_NAMES[e.item]} ×${e.count}`);
         if (c.recipe) notices.show(`レシピ書：「${RECIPE_DEFS[c.recipe].name}」を覚えた（鍛冶屋で作れる）`, true);
       };

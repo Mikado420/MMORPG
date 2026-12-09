@@ -1,3 +1,4 @@
+import { audio } from "../audio/audio";
 import {
   COOK_CUE_WINDOW_SEC,
   COOK_GAUGE_FALL,
@@ -141,6 +142,7 @@ export class CookGame {
 
   private record(score: number): void {
     this.scores.push(score);
+    audio.play(score > 0 ? "cookSizzle" : "makeNg", { pitch: 0.9 + score / 500 });
     this.label.textContent = score >= CRAFT_SCORE_MAX ? "ちょうどいい火加減！" : score >= 70 ? "いいぞ！" : score > 0 ? "おしい" : "ミス…";
     if (this.scores.length >= this.cues) {
       this.running = false;
