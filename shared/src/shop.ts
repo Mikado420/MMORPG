@@ -72,7 +72,7 @@ const BASE_SELL_PRICES: Record<Exclude<BaseItemId, RecipeBookId>, number> = {
   hi_potion: 45,
   hi_mp_potion: 60,
   panacea: 50,
-  old_gold_coin: 30,
+  old_gold_coin: 100, // 強化のお金の足しになる（I5）
   ghost_cloth: 26,
   old_straw: 14,
   cursed_cloth: 24,
@@ -179,3 +179,6 @@ export type ShopFailReason = "dead" | "far" | "unknown_item" | "bad_count" | "no
 export type ShopOutcome =
   | { ok: true; action: "buy" | "sell"; item: ItemId; count: number; gold: number }
   | { ok: false; reason: ShopFailReason };
+
+/** 素材の売値がこれ以上なら「高く売れる」とみなす（使い道の確認用。I5） */
+export const ITEM_SELL_HIGH = 40;
