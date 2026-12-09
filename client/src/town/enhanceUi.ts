@@ -5,7 +5,9 @@ import {
   SLOT_NAMES,
   enhanceCost,
   enhanceRate,
-  equipBonus,
+  EQUIP_DEFS,
+  equipMultiplier,
+  isEquipId,
   equipLabel,
   type EnhanceResultMessage,
   type EquipmentView,
@@ -113,9 +115,10 @@ export class EnhanceUi {
       const have = (item: string) => this.items.find((i) => i.item === item)?.count ?? 0;
       const lacking = cost.materials.some((m) => have(m.item) < m.count) || this.gold < cost.gold;
       const rate = Math.round(enhanceRate(e.plus) * 100);
-      const now = equipBonus(e);
-      const after = equipBonus({ ...e, plus: e.plus + 1 });
-      const stat = slot === "weapon" ? `攻撃 ${now.attack}→${after.attack}` : `防御 ${now.defense}→${after.defense}`;
+      // 1段階は元の強さの5%なので、小数1けたで見せる（戦うときの値は四捨五入）
+      const base = isEquipId(e.id) ? (slot === "weapon" ? EQUIP_DEFS[e.id].attack : EQUIP_DEFS[e.id].defense) : 0;
+      const val = (plus: number) => (base * equipMultiplier(e.quality, plus)).toFixed(1);
+      const stat = `${slot === "weapon" ? "攻撃" : "防御"} ${val(e.plus)}→${val(e.plus + 1)}`;
       const mats = cost.materials.map((m) => `${ITEM_NAMES[m.item]}×${m.count}（${have(m.item)}）`).join("　");
       info.innerHTML = "";
       const l1 = document.createElement("div");
@@ -127,7 +130,7 @@ export class EnhanceUi {
       if (!maxed) {
         const l3 = document.createElement("div");
         l3.className = "enhance-sub";
-        l3.textContent = `${mats}　${cost.gold}G（持っている ${this.gold}G）`;
+        l3.textContent = `${mats}　${cost.gold}G（所持 ${this.gold}G）`;
         info.appendChild(l3);
       }
       row.appendChild(info);

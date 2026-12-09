@@ -111,6 +111,7 @@
 .equip-row button,
 #enhance-box button,
 #job-box button {
+  white-space: nowrap;
   padding: 3px 10px;
   font: 13px var(--ui-font);
 }
