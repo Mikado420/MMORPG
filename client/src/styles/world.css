@@ -178,3 +178,24 @@
 .enhance-msg.err {
   color: #ff9a8a;
 }
+
+/* 強化の演出：成功は光、失敗は煙 */
+.enhance-fx-ok {
+  animation: enhance-glow 0.9s ease-out;
+}
+
+.enhance-fx-ng {
+  animation: enhance-smoke 0.9s ease-out;
+}
+
+@keyframes enhance-glow {
+  0% { box-shadow: 0 0 0 rgba(255, 224, 102, 0); }
+  30% { box-shadow: 0 0 28px 8px rgba(255, 224, 102, 0.95); }
+  100% { box-shadow: 0 0 0 rgba(255, 224, 102, 0); }
+}
+
+@keyframes enhance-smoke {
+  0% { box-shadow: 0 0 0 rgba(120, 120, 120, 0); }
+  30% { box-shadow: 0 8px 28px 6px rgba(150, 150, 150, 0.85); }
+  100% { box-shadow: 0 0 0 rgba(120, 120, 120, 0); }
+}

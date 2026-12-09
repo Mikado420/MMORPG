@@ -245,7 +245,7 @@ export async function createWorldMode(scene: Scene): Promise<GameMode> {
     },
     onInventory(items, gold) {
       shop.setInventory(items, gold);
-      npcs.enhance.setItems(items);
+      npcs.enhance.setItems(items, gold);
       npcs.craft.setItems(items);
       npcs.cook.setItems(items);
       npcs.brew.setItems(items);

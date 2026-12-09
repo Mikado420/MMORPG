@@ -5,6 +5,7 @@ import {
   SLOT_NAMES,
   enhanceCost,
   enhanceRate,
+  equipBonus,
   equipLabel,
   type EnhanceResultMessage,
   type EquipmentView,
@@ -23,6 +24,7 @@ export class EnhanceUi {
   private msg = document.createElement("div");
   private view: EquipmentView | null = null;
   private items: readonly InventoryEntry[] = [];
+  private gold = 0;
 
   constructor() {
     this.box.id = "enhance-box";
@@ -65,8 +67,9 @@ export class EnhanceUi {
     this.render();
   }
 
-  setItems(items: readonly InventoryEntry[]): void {
+  setItems(items: readonly InventoryEntry[], gold: number): void {
     this.items = items;
+    this.gold = gold;
     this.render();
   }
 
@@ -74,13 +77,21 @@ export class EnhanceUi {
   showResult(r: EnhanceResultMessage): void {
     this.msg.className = "enhance-msg " + (r.ok ? (r.success ? "ok" : "ng") : "err");
     if (!r.ok) {
-      const why = { no_equip: "装備を着けていません", max: "これ以上は強化できません", no_material: "素材が足りません", far: "親方のそばで頼んでください" };
+      const why = { no_equip: "装備を着けていません", max: "これ以上は強化できません", no_material: "素材が足りません", no_gold: "お金が足りません", far: "親方のそばで頼んでください" };
       this.msg.textContent = why[r.reason];
     } else if (r.success) {
       this.msg.textContent = `${SLOT_NAMES[r.slot]}の強化に成功！ +${r.plus} になった`;
     } else {
-      this.msg.textContent = `強化に失敗…素材を失ったが、装備は無事（次は成功しやすくなる）`;
+      this.msg.textContent = `強化に失敗…素材とお金を失ったが、装備は無事`;
     }
+    if (r.ok) this.flash(r.success ? "enhance-fx-ok" : "enhance-fx-ng");
+  }
+
+  /** 成功は光、失敗は煙のような暗がり（CSS のアニメーション） */
+  private flash(cls: string): void {
+    this.box.classList.remove("enhance-fx-ok", "enhance-fx-ng");
+    void this.box.offsetWidth;
+    this.box.classList.add(cls);
   }
 
   private render(): void {
@@ -99,20 +110,31 @@ export class EnhanceUi {
       }
       const maxed = e.plus >= EQUIP_MAX_PLUS;
       const cost = enhanceCost(slot, e.plus);
-      const have = this.items.find((i) => i.item === cost.item)?.count ?? 0;
-      const rate = Math.round(enhanceRate(e.plus, this.view.enhanceFails) * 100);
+      const have = (item: string) => this.items.find((i) => i.item === item)?.count ?? 0;
+      const lacking = cost.materials.some((m) => have(m.item) < m.count) || this.gold < cost.gold;
+      const rate = Math.round(enhanceRate(e.plus) * 100);
+      const now = equipBonus(e);
+      const after = equipBonus({ ...e, plus: e.plus + 1 });
+      const stat = slot === "weapon" ? `攻撃 ${now.attack}→${after.attack}` : `防御 ${now.defense}→${after.defense}`;
+      const mats = cost.materials.map((m) => `${ITEM_NAMES[m.item]}×${m.count}（${have(m.item)}）`).join("　");
       info.innerHTML = "";
       const l1 = document.createElement("div");
       l1.textContent = `${SLOT_NAMES[slot]}：${equipLabel(e)}`;
       const l2 = document.createElement("div");
       l2.className = "enhance-sub";
-      l2.textContent = maxed ? "最大まで強化済み" : `+${e.plus + 1} へ　${ITEM_NAMES[cost.item]} ×${cost.count}（持っている ${have}）　成功率 ${rate}%`;
+      l2.textContent = maxed ? "最大まで強化済み" : `+${e.plus + 1} へ　成功率 ${rate}%　${stat}`;
       info.append(l1, l2);
+      if (!maxed) {
+        const l3 = document.createElement("div");
+        l3.className = "enhance-sub";
+        l3.textContent = `${mats}　${cost.gold}G（持っている ${this.gold}G）`;
+        info.appendChild(l3);
+      }
       row.appendChild(info);
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = "強化";
-      b.disabled = maxed || have < cost.count;
+      b.disabled = maxed || lacking;
       b.addEventListener("click", () => this.onEnhance(slot));
       row.appendChild(b);
       this.rows.appendChild(row);
