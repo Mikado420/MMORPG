@@ -1,4 +1,4 @@
-// 夜の敵（E6）：難破船の亡霊・動くカカシ・いたずら妖精・骸骨兵。夜だけ出て、朝になると消える。数値はまだ仮。あとで調整する。
+// 夜の敵（E6）：難破船の亡霊・動くカカシ・インプ・骸骨兵。夜だけ出て、朝になると消える。数値はまだ仮。あとで調整する。
 // 動きを決めるのは server（enemyAi.ts と enemyNightAi.ts）。client は見た目にだけ使う
 
 import type { EnemyDef } from "./enemyDefs.js";
@@ -9,17 +9,17 @@ export type NightEnemyKind = "shipwreck_ghost" | "walking_scarecrow" | "mischief
 
 /** 難破船の亡霊の、物理ダメージの倍率（半分） */
 export const GHOST_PHYSICAL_MULT = 0.5;
-/** いたずら妖精が素材を盗んでから、逃げ切るまでの時間（秒） */
+/** インプが素材を盗んでから、逃げ切るまでの時間（秒） */
 export const FAIRY_FLEE_SEC = 30;
-/** いたずら妖精が逃げるときの速さ（m/秒） */
+/** インプが逃げるときの速さ（m/秒） */
 export const FAIRY_FLEE_SPEED = 5;
-/** いたずら妖精が、範囲攻撃に当たって姿が見えている時間（秒） */
+/** インプが、範囲攻撃に当たって姿が見えている時間（秒） */
 export const FAIRY_REVEAL_SEC = 3;
 /** 骸骨兵が倒されてから起き上がるまでの時間（秒）と、起き上がったときの HP の割合 */
 export const SKELETON_RISE_SEC = 5;
 export const SKELETON_RISE_HP_RATIO = 0.5;
 
-/** 姿を消している敵（いたずら妖精）に当たる範囲攻撃の、扇の広さ（度）の下限。火球・跳躍斬り・これ以上広い扇（薙ぎ払い）は姿をあぶり出す */
+/** 姿を消している敵（インプ）に当たる範囲攻撃の、扇の広さ（度）の下限。火球・跳躍斬り・これ以上広い扇（薙ぎ払い）は姿をあぶり出す */
 export const CLOAK_AREA_ARC_DEG = 180;
 
 /** 盗まれない持ち物（店で買える回復薬・解毒薬）。それ以外の素材から盗む */
@@ -103,9 +103,9 @@ export const NIGHT_ENEMY_DEFS: Record<NightEnemyKind, EnemyDef> = {
     shot: { width: 0.4 },
     nightOnly: true,
   },
-  // いたずら妖精：姿を消して近づき、素材を1個盗んで逃げる。倒せば取り返せる。逃げ切られたら失う
+  // インプ：姿を消して近づき、素材を1個盗んで逃げる。倒せば取り返せる。逃げ切られたら失う
   mischief_fairy: {
-    name: "いたずら妖精",
+    name: "インプ",
     radius: 0.35,
     element: "wind",
     hp: 50,
@@ -170,7 +170,7 @@ export const NIGHT_ENEMY_DEFS: Record<NightEnemyKind, EnemyDef> = {
   },
 };
 
-/** 夜の敵の出現場所（難破船の浜・畑・妖精の輪・古い墓所）。夜の敵は夜だけ現れる */
+/** 夜の敵の出現場所（難破船の浜・畑・インプの石の輪・古い墓所）。夜の敵は夜だけ現れる */
 export const NIGHT_CAMPS: readonly EnemyCamp[] = [
   // 難破船の浜（難破船のまわり）
   { kind: "shipwreck_ghost", level: 12, x: -780, z: -800, count: 1, spread: 0 },
@@ -182,7 +182,7 @@ export const NIGHT_CAMPS: readonly EnemyCamp[] = [
   { kind: "walking_scarecrow", level: 10, x: 480, z: -390, count: 1, spread: 0 },
   { kind: "walking_scarecrow", level: 12, x: 485, z: -500, count: 1, spread: 0 },
   { kind: "walking_scarecrow", level: 13, x: 325, z: -495, count: 1, spread: 0 },
-  // 妖精の輪のまわり
+  // インプの石の輪のまわり
   { kind: "mischief_fairy", level: 14, x: -300, z: 165, count: 2, spread: 5 },
   { kind: "mischief_fairy", level: 17, x: -295, z: 150, count: 1, spread: 0 },
   { kind: "mischief_fairy", level: 20, x: -310, z: 180, count: 1, spread: 0 },

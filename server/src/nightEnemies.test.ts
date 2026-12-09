@@ -17,7 +17,7 @@ import {
 } from "@mmorpg/shared";
 import { WorldSim } from "./worldSim.js";
 
-// 夜の敵（難破船の亡霊・動くカカシ・いたずら妖精・骸骨兵）：夜だけ出る、盗まれた素材を取り返す、骸骨兵の起き上がり
+// 夜の敵（難破船の亡霊・動くカカシ・インプ・骸骨兵）：夜だけ出る、盗まれた素材を取り返す、骸骨兵の起き上がり
 
 const b = readFileSync(new URL("../../assets/heightmap-01.f32", import.meta.url));
 const heights = new Float32Array(b.buffer, b.byteOffset, HEIGHTMAP_SIZE * HEIGHTMAP_SIZE);
@@ -117,7 +117,7 @@ describe("動くカカシ", () => {
   });
 });
 
-describe("いたずら妖精", () => {
+describe("インプ", () => {
   const FAIRY = camp("mischief_fairy", 14);
 
   function stolen(clock = { t: NIGHT }) {

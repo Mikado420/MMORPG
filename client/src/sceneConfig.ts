@@ -219,7 +219,7 @@ export const ENEMY_LOOK = {
   // 夜の敵（E6）
   ghost: { body: "#C8D8E8", rag: "#98B0C8", eye: "#20283A" },
   walkingScarecrow: { pole: "#5A4028", straw: "#D9B65A", cloth: "#6A4A5A", head: "#E8892A", hat: "#3A2A44", eye: "#FFE45A" },
-  fairy: { body: "#9AF0C8", skin: "#F8E8D0", hat: "#C070F0", wing: "#D8F4FF", eye: "#2A2030" },
+  fairy: { skin: "#A0467E", horn: "#2E2236", wing: "#5A2E5E", teeth: "#F8F0D8", eye: "#FFD84A" },
   skeleton: { bone: "#E8E2D0", eye: "#9AD8FF", rust: "#8A5A3A", shield: "#6A4A32" },
 } as const;
 
@@ -229,7 +229,7 @@ export const NIGHT_ENEMY_ANIM = {
   ghostBobHeight: 0.18,
   fairyFlutterSpeed: 14,
   fairyFlutterHeight: 0.12,
-  /** 姿を消している妖精が、ちらつく速さと、見える波の高さ（大きいほど、ちらつきがまれ） */
+  /** 姿を消しているインプが、ちらつく速さと、見える波の高さ（大きいほど、ちらつきがまれ） */
   fairyFlickerSpeed: 7,
   fairyFlickerLevel: 0.85,
   skeletonStepSpeed: 9,
@@ -284,7 +284,7 @@ export const ENEMY_BAR_HEIGHT: Record<EnemyKind, number> = {
   forest_spirit: 2.6,
   shipwreck_ghost: 2.4,
   walking_scarecrow: 2.9,
-  mischief_fairy: 1.3,
+  mischief_fairy: 1.6,
   skeleton_soldier: 2.1,
 };
 

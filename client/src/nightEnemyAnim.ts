@@ -10,10 +10,10 @@ export function isNightEnemy(kind: EnemyKind): boolean {
 }
 
 /**
- * 夜の敵の動き（animateEnemy から呼ぶ。足元の位置と向きは置いてある）。hide は姿を消しているか（いたずら妖精）。
+ * 夜の敵の動き（animateEnemy から呼ぶ。足元の位置と向きは置いてある）。hide は姿を消しているか（インプ）。
  * - 亡霊：ゆらゆら浮かび、構えるとのけぞり、触れるとき前へ伸びる
  * - カカシ：動かず、構えると体を反らして揺れ、弾を撃つとき前へ傾く
- * - 妖精：羽ばたいて飛び回る。姿を消しているあいだは、ときどき小さくちらつくだけ
+ * - インプ：羽ばたいて飛び回る。姿を消しているあいだは、ときどき小さくちらつくだけ
  * - 骸骨兵：かたかた揺れて歩き、剣を振りかぶって斬る
  */
 export function animateNightEnemy(mesh: AbstractMesh, kind: EnemyKind, act: EnemyAct, t: number, hide: boolean): void {

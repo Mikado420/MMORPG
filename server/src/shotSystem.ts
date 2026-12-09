@@ -50,7 +50,7 @@ export class ShotSystem {
     if (this.shots.length === 0) return;
     const alive = [...this.enemies.alive()];
     const rest: LiveShot[] = [];
-    // 爆発は、姿を消している敵（いたずら妖精）にも届く
+    // 爆発は、姿を消している敵（インプ）にも届く
     const blastTargets = [...this.enemies.alive(true)];
     for (const shot of this.shots) {
       const sim = this.players.get(shot.owner);

@@ -6,7 +6,7 @@ import { cone, leg, sphere } from "./hillEnemyMeshes";
 import { bakeTemplate, paint } from "./modelKit";
 import { ENEMY_LOOK } from "./sceneConfig";
 
-// 夜の敵の見た目（難破船の亡霊・動くカカシ・いたずら妖精・骸骨兵）。どれも足元が y=0、前が +z。外部の素材は使わない
+// 夜の敵の見た目（難破船の亡霊・動くカカシ・インプ・骸骨兵）。どれも足元が y=0、前が +z。外部の素材は使わない
 
 function box(scene: Scene, color: string, w: number, h: number, d: number, x: number, y: number, z: number, rx = 0, rz = 0): Mesh {
   const m = paint(CreateBox("nb", { width: w, height: h, depth: d }, scene), color);
@@ -48,18 +48,25 @@ export function buildWalkingScarecrow(scene: Scene): Mesh {
   return bakeTemplate(scene, "walkingScarecrowTemplate", parts, 0.1);
 }
 
-/** いたずら妖精：小さな体に透ける羽、とんがり帽子。光る */
+/** インプ：子どもくらいの小悪魔。赤紫の肌、小さな角、コウモリのような翼、先のとがった尾、にやにや笑う顔 */
 export function buildMischiefFairy(scene: Scene): Mesh {
   const c = ENEMY_LOOK.fairy;
   const parts = [
-    sphere(scene, c.body, 0.34, 0, 0.35, 0, 0.9, 1.1, 0.9),
-    sphere(scene, c.skin, 0.26, 0, 0.66, 0.02),
-    cone(scene, c.hat, 0.3, 0.26, 0, 0.9, 0, -0.2),
-    ...[-1, 1].map((s) => sphere(scene, c.wing, 0.34, s * 0.26, 0.5, -0.1, 0.25, 1, 0.7)),
-    ...[-1, 1].map((s) => sphere(scene, c.eye, 0.05, s * 0.07, 0.68, 0.12)),
-    ...[-1, 1].map((s) => leg(scene, c.skin, 0.2, 0.06, s * 0.06, 0)),
+    sphere(scene, c.skin, 0.5, 0, 0.55, 0, 0.9, 1.1, 0.85),
+    sphere(scene, c.skin, 0.42, 0, 0.98, 0.03),
+    ...[-1, 1].flatMap((s) => [
+      cone(scene, c.horn, 0.22, 0.09, s * 0.12, 1.27, 0.0, 0, s * 0.3),
+      cone(scene, c.skin, 0.2, 0.1, s * 0.22, 1.0, 0, 0, s * -1.3),
+      sphere(scene, c.eye, 0.08, s * 0.09, 1.02, 0.17, 1, 0.8, 0.6),
+      box(scene, c.wing, 0.5, 0.03, 0.3, s * 0.4, 0.82, -0.2, 0, s * 0.45),
+      box(scene, c.wing, 0.34, 0.03, 0.24, s * 0.72, 0.68, -0.22, 0, s * -0.4),
+      leg(scene, c.skin, 0.26, 0.08, s * 0.1, 0),
+    ]),
+    box(scene, c.teeth, 0.2, 0.05, 0.04, 0, 0.88, 0.19),
+    cone(scene, c.skin, 0.55, 0.07, 0, 0.3, -0.35, -Math.PI / 2 - 0.5, 0),
+    cone(scene, c.horn, 0.16, 0.12, 0, 0.15, -0.62, -Math.PI / 2 - 1.1, 0),
   ];
-  return bakeTemplate(scene, "fairyTemplate", parts, 0.5);
+  return bakeTemplate(scene, "impTemplate", parts, 0.15);
 }
 
 /** 骸骨兵：骨だけの体に、さびた剣と欠けた盾。目が青白く光る */

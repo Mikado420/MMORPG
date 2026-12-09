@@ -115,7 +115,7 @@ export class PlayerCombat {
     if (target.hp > before) this.hits.push({ attackerId: casterId, targetId, damage: target.hp - before, hp: target.hp, heal: true });
   }
 
-  /** いたずら妖精：当たった人の持ち物から素材を1個盗んで、逃げ始める（盗める素材がなければ盗まない） */
+  /** インプ：当たった人の持ち物から素材を1個盗んで、逃げ始める（盗める素材がなければ盗まない） */
   private steal(enemy: EnemySim, playerId: string, sim: PlayerSim): void {
     if (!enemy.def.steal || enemy.carry || sim.hp <= 0) return;
     const stock = sim.progress.inventory().filter((e) => isStealable(e.item));
@@ -127,7 +127,7 @@ export class PlayerCombat {
     startFlee(enemy);
   }
 
-  /** 盗んだ妖精を倒した：素材を持ち主に返す（持ち主が部屋にいなければ、その場に落とす） */
+  /** 盗んだインプを倒した：素材を持ち主に返す（持ち主が部屋にいなければ、その場に落とす） */
   private returnStolen(enemy: EnemySim): void {
     const carry = enemy.carry;
     if (!carry) return;
@@ -376,7 +376,7 @@ export class PlayerCombat {
     // 難破船の亡霊：魔法と、属性のある攻撃（光など）以外の物理ダメージは減る
     const resist = enemy.def.physicalMult;
     if (resist !== undefined && !magic && element === "none") damage = Math.max(1, Math.round(damage * resist));
-    // 姿を消す敵（いたずら妖精）は、範囲攻撃に当たると、しばらく姿が見える
+    // 姿を消す敵（インプ）は、範囲攻撃に当たると、しばらく姿が見える
     if (area && enemy.def.cloak) {
       enemy.revealLeft = enemy.def.cloak.revealSec;
       enemy.cloaked = false;

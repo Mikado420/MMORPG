@@ -98,13 +98,14 @@ function buildSight(look: SightLook, p: Parts, glow: Parts): void {
       glow.sphere("#BFE8FF", 0.45, 0, 1.4, 0);
       break;
     case "fairy":
-      // 妖精の輪：白い茸が輪になって生え、輪の中に光の粒が浮かぶ（今は見た目だけ）
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * Math.PI * 2;
-        const r = 3.2 + (i % 3) * 0.2;
-        const s = 0.8 + (i % 4) * 0.15;
-        p.cyl(FAIRY_RING_LOOK.stem, 0.14 * s, 0.2 * s, 0.4 * s, Math.cos(a) * r, 0.2 * s, Math.sin(a) * r, 5);
-        glow.sphere(i % 2 ? FAIRY_RING_LOOK.cap : FAIRY_RING_LOOK.capGlow, 0.5 * s, Math.cos(a) * r, 0.42 * s, Math.sin(a) * r, 0.5);
+      // インプの石の輪：古い立ち石が輪になって並び、輪の中に赤紫の光の粒が浮かぶ（今は見た目だけ）
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const r = 3.4 + (i % 2) * 0.3;
+        const h = 1.2 + (i % 3) * 0.45;
+        const w = 0.7 + (i % 2) * 0.2;
+        p.box(i % 2 ? FAIRY_RING_LOOK.cap : FAIRY_RING_LOOK.stem, w, h, 0.45, Math.cos(a) * r, h / 2, Math.sin(a) * r, 0, ((i % 4) - 1.5) * 0.06 - a);
+        glow.sphere(FAIRY_RING_LOOK.capGlow, 0.22, Math.cos(a) * r * 0.93, h * 0.55, Math.sin(a) * r * 0.93, 0.4);
       }
       for (const [x, y, z] of [[0.6, 1.2, -0.4], [-1, 1.8, 0.5], [0.3, 2.4, 1.1], [-0.4, 0.9, -1.2], [1.4, 1.6, 0.6]] as const) {
         glow.sphere(FAIRY_RING_LOOK.light, 0.16, x, y, z);

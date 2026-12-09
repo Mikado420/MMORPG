@@ -102,5 +102,5 @@ export const LAKE_VILLAGE_COLORS = {
   lantern: "#FFE08A",
 } as const;
 
-/** 妖精の輪（茸の輪と光の粒） */
-export const FAIRY_RING_LOOK = { cap: "#F4F0FF", capGlow: "#C9A8FF", stem: "#EDE6D8", light: "#E8D8FF" } as const;
+/** インプの石の輪（古い立ち石の輪と、赤紫の光の粒） */
+export const FAIRY_RING_LOOK = { cap: "#8A8794", capGlow: "#5A4A70", stem: "#6E6B76", light: "#C060D8" } as const;

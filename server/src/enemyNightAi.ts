@@ -1,4 +1,4 @@
-// 夜の敵の特別な動き（E6）：盗んで逃げる（いたずら妖精）。server だけで使う。ふつうの動きは enemyAi.ts
+// 夜の敵の特別な動き（E6）：盗んで逃げる（インプ）。server だけで使う。ふつうの動きは enemyAi.ts
 
 import { PLAYER_RADIUS } from "@mmorpg/shared";
 import { moveToward } from "./enemyMove.js";

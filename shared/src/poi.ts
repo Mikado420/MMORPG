@@ -170,8 +170,8 @@ export const POIS: readonly PoiDef[] = [
   chest(885, 62, { gold: 300, items: [{ item: "iron_ore", count: 3 }] }),
   chest(130, 560, { gold: 150, items: [{ item: "potion", count: 1 }, { item: "rock_salt", count: 2 }] }, [-8, -22]),
   chest(760, 360, { gold: 200, items: [{ item: "glow_moss", count: 2 }] }),
-  // 鏡の湖の見どころ（C5。並びの番号を変えないよう最後に足す）。妖精の輪は、今は見た目だけ
-  sight(340, 420, "妖精の輪", "fairy"),
+  // 鏡の湖の見どころ（C5。並びの番号を変えないよう最後に足す）。インプの石の輪は、今は見た目だけ
+  sight(340, 420, "インプの石の輪", "fairy"),
   // 古樹の森の見どころ（C7）。北の岬・精霊の泉は崖の上なので、一番近い歩いて行ける所へ寄せる。精霊の泉は MP が回復する
   sight(650, 380, "木こりの野営地", "lumber"),
   sight(680, 235, "狩人の小屋", "hunter"),
