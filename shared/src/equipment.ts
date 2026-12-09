@@ -21,6 +21,7 @@ export type EquipId =
   | "spore_sword"
   | "bark_armor"
   | "moss_hide_armor"
+  | "lizard_armor"
   | "verdant_cloak"
   | "apprentice_greatsword"
   | "apprentice_daggers"
@@ -67,6 +68,8 @@ export const EQUIP_DEFS: Record<EquipId, EquipDef> = {
   bark_armor: { id: "bark_armor", name: "古樹皮の鎧", slot: "armor", job: null, attack: 0, defense: 27 },
   // 守護神の戦いの場の宝箱のレシピ書で覚える（D4）。守護神の苔皮と角で作る、誰でも着られる鎧
   moss_hide_armor: { id: "moss_hide_armor", name: "守護神の苔皮鎧", slot: "armor", job: null, attack: 0, defense: 34 },
+  // 霧の渓谷の段階（I2）。ミストドラゴンのレシピ書（確率）で覚える、誰でも着られる鎧
+  lizard_armor: { id: "lizard_armor", name: "岩蜥蜴の鱗鎧", slot: "armor", job: null, attack: 0, defense: 30 },
   // 風の欠片30個のごほうび（冒険者ギルドの受付からもらう。H7）。強さは古樹皮の鎧と守護神の苔皮鎧の間
   verdant_cloak: { id: "verdant_cloak", name: "翠風の外套", slot: "armor", job: null, attack: 0, defense: VERDANT_CLOAK_DEFENSE },
   // 剣士以外の上位の武器と、6職業の守護角の武器（Z1。weapons.ts）

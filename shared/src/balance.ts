@@ -11,14 +11,14 @@ export const BALANCE_TEST_ENEMY: { kind: EnemyKind; levels: readonly number[]; h
 };
 
 /**
- * 段階ごとの装備。キャラのレベルは敵と同じにし、武器は WEAPON_LINES の何番目か（1 銅 / 3 角飾り / 4 王胞子 / 5 守護神の角）と
+ * 段階ごとの装備。キャラのレベルは敵と同じにし、武器は WEAPON_LINES の何番目か（1 銅 / 3 角飾り / 4 王胞子 / 6 守護神の角）と
  * 品質★・強化 + を、どの職業も同じ段階で着けたものとして比べる
  */
 export const BALANCE_GEAR_TIERS: readonly { weaponStage: number; quality: number; plus: number }[] = [
   { weaponStage: 1, quality: 2, plus: 2 },
   { weaponStage: 3, quality: 3, plus: 5 },
   { weaponStage: 4, quality: 4, plus: 8 },
-  { weaponStage: 5, quality: 4, plus: 8 },
+  { weaponStage: 6, quality: 4, plus: 8 },
 ];
 
 /**

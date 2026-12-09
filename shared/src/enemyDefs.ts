@@ -4,6 +4,7 @@
 import { SCARECROW_DEFENSE, SCARECROW_MAX_HP, SCARECROW_RADIUS, SCARECROW_RESET_SEC } from "./constants.js";
 import type { CombatStats, Element } from "./combat.js";
 import type { ItemId } from "./items.js";
+import type { RecipeId } from "./craft.js";
 import { HILL_ENEMY_DEFS, type HillEnemyKind } from "./hillEnemies.js";
 import { CAVE_ENEMY_DEFS, type CaveEnemyKind } from "./caveEnemies.js";
 import { LAKE_ENEMY_DEFS, type LakeEnemyKind } from "./lakeEnemies.js";
@@ -92,6 +93,8 @@ export interface EnemyDef {
   exp: number;
   expPerLevel: number;
   drops: DropRule[];
+  /** 倒すと、ダメージを与えた人が覚えるレシピ書（ownJob なら books のうち自分の職業で使える最初の1つ。まだ覚えていないものだけ） */
+  recipeDrops?: readonly { books: readonly RecipeId[]; chance: number; ownJob?: boolean }[];
   /**
    * 群れで囲む（ハウンド）：追うとき、相手のまわりの自分の持ち場（出現位置ごとの角度）へ回り込む。
    * 1回の計算で回り込む角度の上限（ラジアン）。なければ、まっすぐ近づく

@@ -31,11 +31,14 @@ import {
   statEvadeChance,
   statPowerMult,
   type WalkableFn,
+  isRecipeForJob,
+  type EnemyDef,
 } from "@mmorpg/shared";
 import { playSupport } from "./clericSupport.js";
 import { ShotSystem } from "./shotSystem.js";
 import { TreeSkills, type HitOptions } from "./treeSkills.js";
 import type { Drops } from "./drops.js";
+import type { PlayerProgress } from "./playerProgress.js";
 import type { Enemies, EnemySim } from "./enemies.js";
 import { actOf } from "./enemyAi.js";
 import { startFlee } from "./enemyNightAi.js";
@@ -399,11 +402,24 @@ export class PlayerCombat {
       if (!progress) continue;
       const ups = progress.gainExp(exp);
       const sim = this.players.get(pid);
+      // レシピ書（ミストドラゴンなど）：まだ覚えていないものを覚える
+      if (this.learnDroppedBooks(enemy.def.recipeDrops, progress)) this.onGold(pid);
       if (ups > 0 && sim) this.refreshStats(sim);
       if (gold > 0) {
         progress.addGold(gold);
         this.onGold(pid);
       }
     }
+  }
+
+  /** 倒した敵のレシピ書を覚える。1つでも覚えたら true */
+  private learnDroppedBooks(rules: EnemyDef["recipeDrops"], progress: PlayerProgress): boolean {
+    let learned = false;
+    for (const rule of rules ?? []) {
+      if (this.rng() >= rule.chance) continue;
+      const id = rule.books.find((b) => (!rule.ownJob || isRecipeForJob(b, progress.job)) && progress.learnRecipe(b));
+      if (id) learned = true;
+    }
+    return learned;
   }
 }

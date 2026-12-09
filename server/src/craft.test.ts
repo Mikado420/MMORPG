@@ -146,6 +146,6 @@ describe("レシピの型", () => {
     ];
     for (const id of ids) expect(RECIPE_DEFS[id]).toBeDefined();
     for (const id of Object.keys(RECIPE_DEFS) as RecipeId[]) expect(RECIPE_DEFS[id].result).toBe(id);
-    expect(Object.keys(RECIPE_DEFS).length).toBe(ids.length + 25);
+    expect(Object.keys(RECIPE_DEFS).length).toBe(ids.length + 32);
   });
 });

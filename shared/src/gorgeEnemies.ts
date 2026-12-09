@@ -2,8 +2,12 @@
 // 動きを決めるのは server（enemyAi.ts・enemyGorgeAi.ts）。client は見た目にだけ使う
 
 import { colToWorld, rowToWorld } from "./terrain.js";
+import { weaponBooks } from "./weapons.js";
 import type { EnemyDef } from "./enemyDefs.js";
 import type { EnemyCamp } from "./enemySpawns.js";
+
+/** ミストドラゴンが岩蜥蜴の鱗鎧のレシピ書を落とす確率 */
+export const DRAGON_ARMOR_BOOK_CHANCE = 0.3;
 
 /** ミストドラゴンの尾の薙ぎ払い：体のふちから届く距離（m）・構える時間（秒）・後ろへはじく距離（m）・攻撃力の倍率 */
 export const DRAGON_TAIL_RANGE = 4;
@@ -166,6 +170,8 @@ export const GORGE_ENEMY_DEFS: Record<GorgeEnemyKind, EnemyDef> = {
       { item: "eagle_feather", chance: 1, min: 2, max: 4 },
       { item: "silver_ore", chance: 1, min: 2, max: 3 },
     ],
+    // レシピ書：自分の職業の霧の武器は必ず、岩蜥蜴の鱗鎧は確率で
+    recipeDrops: [{ books: weaponBooks("mist"), chance: 1, ownJob: true }, { books: ["lizard_armor"], chance: DRAGON_ARMOR_BOOK_CHANCE }],
     sweep: 1.8,
     boss: true,
     flies: { hover: 4 },

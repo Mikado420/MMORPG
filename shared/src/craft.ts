@@ -20,6 +20,7 @@ export type RecipeId =
   | "spore_sword"
   | "bark_armor"
   | "moss_hide_armor"
+  | "lizard_armor"
   // 上位の武器（Z1）
   | NewWeaponId;
 
@@ -102,6 +103,12 @@ export const RECIPE_DEFS: Record<RecipeId, RecipeDef> = {
     id: "moss_hide_armor", name: "守護神の苔皮鎧", craft: "smithing", result: "moss_hide_armor",
     materials: [{ item: "guardian_moss_hide", count: 2 }, { item: "guardian_horn", count: 1 }, { item: "sanctuary_flower", count: 1 }, { item: "silver_ore", count: 3 }],
     rings: 5, exp: 80, minLevel: 6, starter: false,
+  },
+  // 霧の渓谷（I2）。ミストドラゴンのレシピ書（確率）で覚える
+  lizard_armor: {
+    id: "lizard_armor", name: "岩蜥蜴の鱗鎧", craft: "smithing", result: "lizard_armor",
+    materials: [{ item: "lizard_scale", count: 5 }, { item: "harpy_feather", count: 3 }, { item: "silver_ore", count: 2 }],
+    rings: 5, exp: 68, minLevel: 6, starter: false,
   },
   // 剣士以外の上位の武器と、6職業の守護角の武器（Z1。weapons.ts）
   ...NEW_WEAPON_RECIPES,
