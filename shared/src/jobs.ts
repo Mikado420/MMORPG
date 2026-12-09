@@ -1,8 +1,9 @@
 // 職業ごとの決まり（強さ・MP・名前）と、転職の結果の形（B8）。
 // 転職してよいか・装備の入れ替えを決めるのは server。client は表示にだけ使う
 
-import type { CombatStats } from "./combat.js";
-import { levelStatScale } from "./level.js";
+import { withEquipBonus, type CombatStats } from "./combat.js";
+import { levelHpScale } from "./level.js";
+import { emptyStats, statBonusMp, statDefenseMult, statMaxHpMult, type StatSave } from "./stats.js";
 import {
   CLERIC_ATTACK,
   CLERIC_DEFENSE,
@@ -103,16 +104,25 @@ export const JOB_DEFS: Record<JobId, JobDef> = {
   },
 };
 
-/** その職業の、装備を着ける前の強さ。レベルで最大HP・攻撃・防御が上がる（渡したものを書き換えないよう、写しを返す） */
-export function jobStats(job: JobId, level = 1): CombatStats {
+/**
+ * その職業の、装備を着ける前の強さ。最大HPはレベル（少し）と体力で上がる。
+ * 攻撃・防御はレベルでは伸びない（攻撃はステータスの倍率を当てるときに、防御は playerStats でかける）。
+ * 渡したものを書き換えないよう、写しを返す
+ */
+export function jobStats(job: JobId, level = 1, stats: StatSave = emptyStats()): CombatStats {
   const base = JOB_DEFS[job].stats;
-  const k = levelStatScale(level);
-  return { ...base, maxHp: Math.round(base.maxHp * k), attack: Math.round(base.attack * k), defense: Math.round(base.defense * k) };
+  return { ...base, maxHp: Math.round(base.maxHp * levelHpScale(level) * statMaxHpMult(stats)) };
 }
 
-/** その職業の、MP の最大値 */
-export function jobMaxMp(job: JobId): number {
-  return JOB_DEFS[job].maxMp;
+/** 職業・レベル・ステータス・装備を合わせた強さ（防御は、装備を足したあとに体力の倍率をかける） */
+export function playerStats(job: JobId, level: number, stats: StatSave, equip: { attack: number; defense: number }): CombatStats {
+  const s = withEquipBonus(jobStats(job, level, stats), equip);
+  return { ...s, defense: Math.round(s.defense * statDefenseMult(stats)) };
+}
+
+/** その職業の、MP の最大値（知力で増える） */
+export function jobMaxMp(job: JobId, stats: StatSave = emptyStats()): number {
+  return JOB_DEFS[job].maxMp + statBonusMp(stats);
 }
 
 /** 転職できなかった理由（same：今の職業・unknown：知らない職業・bag_full：外す装備を入れる袋がない・far：神官から遠い・dead：倒れている） */

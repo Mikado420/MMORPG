@@ -12,7 +12,6 @@ import {
   rollFish,
   rollFishWait,
   rollYield,
-  jobMaxMp,
   type InventoryEntry,
   type PoiDef,
   type PoiFailReason,
@@ -87,7 +86,7 @@ export class PoiSessions {
       progress.setCooldown(poi, now + poiRespawnSec(poi) * 1000);
       if (poi.look === "spring") {
         // 精霊の泉：MP が満タンになる
-        const max = jobMaxMp(progress.job);
+        const max = progress.maxMp();
         const mp = Math.max(0, Math.round(max - sim.move.mp));
         sim.move.mp = max;
         return { result: { ok: true, poi: poi.id, kind: "sight", items: [], gold: 0, mp } };

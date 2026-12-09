@@ -4,10 +4,8 @@ import {
   MAX_QUEUED_INPUTS,
   sanitizeMoveInput,
   REGEN_IDLE_SEC,
-  jobMaxMp,
-  jobStats,
+  playerStats,
   withBuff,
-  withEquipBonus,
   createMoveState,
   type CombatStats,
   type MoveInput,
@@ -63,16 +61,17 @@ export interface PlayerSim {
   progress: PlayerProgress;
 }
 
-/** 今の職業の強さに、装備が足す攻撃力・防御力と、効いている料理の効き目と、パッシブのスキルを足した強さ */
+/** 今の職業の強さ（レベル・ステータス）に、装備が足す攻撃力・防御力と、効いている料理の効き目と、パッシブのスキルを足した強さ */
 export function statsWithEquipment(progress: PlayerProgress): CombatStats {
-  return progress.withPassives(withBuff(withEquipBonus(jobStats(progress.job, progress.level), progress.equipBonus()), progress.currentBuff()));
+  const base = playerStats(progress.job, progress.level, progress.jobStatPoints(), progress.equipBonus());
+  return progress.withPassives(withBuff(base, progress.currentBuff()));
 }
 
 /** (x, z) に立つプレイヤーを作る（職業は progress の今の職業）。progress は保存されていた記録（なければ、はじめての人） */
 export function createPlayerSim(x: number, z: number, progress = new PlayerProgress()): PlayerSim {
   const stats = statsWithEquipment(progress);
   return {
-    move: createMoveState(x, z, jobMaxMp(progress.job)),
+    move: createMoveState(x, z, progress.maxMp()),
     queue: [],
     lastReceivedSeq: 0,
     lastSeq: 0,
@@ -115,7 +114,7 @@ export function playerSnapshot(id: string, sim: PlayerSim): PlayerSnapshot {
     skillCount,
     lastSkill,
     mp: move.mp,
-    maxMp: jobMaxMp(progress.job),
+    maxMp: progress.maxMp(),
     slashCooldownLeft: move.slashCooldownLeft,
     thrustCooldownLeft: move.thrustCooldownLeft,
     speed: move.speed,
@@ -164,7 +163,7 @@ export function applyJobChange(sim: PlayerSim): void {
   sim.stats = statsWithEquipment(sim.progress);
   sim.hp = Math.min(sim.stats.maxHp, Math.max(1, Math.round((sim.hp / oldMax) * sim.stats.maxHp)));
   sim.hpFrac = 0;
-  sim.move.mp = jobMaxMp(sim.progress.job);
+  sim.move.mp = sim.progress.maxMp();
   sim.move.slashCooldownLeft = 0;
   sim.move.thrustCooldownLeft = 0;
   sim.move.attackCooldownLeft = 0;

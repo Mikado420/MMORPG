@@ -18,7 +18,6 @@ import {
   WATER_LANCE_SLOW_SEC,
   WATER_LANCE_WIDTH,
   inBlast,
-  jobMaxMp,
   skillPowerScale,
   type ExtSkillId,
 } from "@mmorpg/shared";
@@ -98,7 +97,7 @@ export class MageSkills {
     m.spirits = m.spirits.filter((s) => s.left > 0 && (s.kind === "fire" || s.hp > 0));
     // 精霊同調：精霊がいる間、MP が早く戻る
     const attune = sim.progress.passive("attune");
-    if (attune > 0 && m.spirits.length > 0) sim.move.mp = Math.min(jobMaxMp(sim.progress.job), sim.move.mp + attune * ATTUNE_MP_PER_SEC_PER_UNIT * dt);
+    if (attune > 0 && m.spirits.length > 0) sim.move.mp = Math.min(sim.progress.maxMp(), sim.move.mp + attune * ATTUNE_MP_PER_SEC_PER_UNIT * dt);
   }
 
   private nearest(x: number, z: number, range: number): EnemySim | null {

@@ -4,9 +4,8 @@ import {
   JOB_DEFS,
   canEquip,
   equipLabel,
-  jobStats,
+  playerStats,
   totalEquipBonus,
-  withEquipBonus,
   type EquipmentView,
   type EquipSlot,
 } from "@mmorpg/shared";
@@ -49,7 +48,7 @@ export class EquipmentList {
     title.textContent = "装備";
     this.el.appendChild(title);
 
-    const stats = withEquipBonus(jobStats(view.job, this.level), totalEquipBonus(view.equipment));
+    const stats = playerStats(view.job, this.level, view.stats, totalEquipBonus(view.equipment));
     const sum = document.createElement("div");
     sum.className = "equip-stats";
     sum.textContent = `${JOB_DEFS[view.job].name} Lv ${this.level}　最大HP ${stats.maxHp}　攻撃 ${stats.attack}　防御 ${stats.defense}`;

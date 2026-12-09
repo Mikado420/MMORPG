@@ -1,6 +1,6 @@
 // プレイヤーの状態異常（毒）と、持ち物から使う消耗品（回復薬・解毒薬）（C7）。server だけで使う
 
-import { POISON_MIN_HP, POISON_SEC, POISON_TICK_SEC, isUsableItem, jobMaxMp, parseDishItem, parsePotionItem, poisonDamage, potionEffect } from "@mmorpg/shared";
+import { POISON_MIN_HP, POISON_SEC, POISON_TICK_SEC, isUsableItem, parseDishItem, parsePotionItem, poisonDamage, potionEffect } from "@mmorpg/shared";
 import type { PlayerSim } from "./playerSim.js";
 
 /** 毒にする（毒の中でまた受けたら、残り時間を元に戻す）。倒れている人は毒にしない */
@@ -43,7 +43,7 @@ export function useItemOn(sim: PlayerSim, item: unknown): boolean {
   const p = parsePotionItem(item);
   if (!p) return false;
   const e = potionEffect(p.potion, p.quality);
-  const maxMp = jobMaxMp(sim.progress.job);
+  const maxMp = sim.progress.maxMp();
   if (p.potion === "antidote" ? sim.poisonLeft <= 0 : e.hp > 0 ? sim.hp >= sim.stats.maxHp : sim.move.mp >= maxMp) return false;
   if (!sim.progress.removeItem(item, 1)) return false;
   if (e.cure) curePoison(sim);

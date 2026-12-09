@@ -16,13 +16,13 @@ import {
   type SlotSkill,
   type SkillOutcome,
 } from "@mmorpg/shared";
-import { ProgressData } from "./playerProgressData.js";
+import { StatProgress } from "./playerStats.js";
 
 /**
  * スキルツリーの操作（上げる・枠にセットする・振り直す）。決まりは shared/skillTree.ts、判定と保存は server。
  * 育て方は職業ごとに別で、今の職業のものだけを使う
  */
-export class SkillProgress extends ProgressData {
+export class SkillProgress extends StatProgress {
   /** 今の職業の育て方（写し） */
   jobSkills(): ReturnType<typeof copyJobSkills> {
     return copyJobSkills(this.skills[this.job]);

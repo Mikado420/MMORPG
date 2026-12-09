@@ -10,7 +10,6 @@ import {
   SPAWN_Z,
   JOB_DEFS,
   createMoveState,
-  jobMaxMp,
   type WalkableFn,
 } from "@mmorpg/shared";
 import type { PlayerSim } from "./playerSim.js";
@@ -33,7 +32,7 @@ export function tickDead(sim: PlayerSim, dt: number): boolean {
 
 /** 復活する。(x, z) に、HP・MP を満タンにして立たせる（レベルと持ち物はそのまま） */
 export function respawn(sim: PlayerSim, x: number, z: number): void {
-  sim.move = createMoveState(x, z, jobMaxMp(sim.progress.job));
+  sim.move = createMoveState(x, z, sim.progress.maxMp());
   sim.queue.length = 0;
   sim.tokens = 0;
   sim.hp = sim.stats.maxHp;
@@ -53,11 +52,11 @@ export function regenerate(sim: PlayerSim, dt: number): void {
   const job = sim.progress.job;
   if (sim.idleSec < REGEN_IDLE_SEC) {
     // 戦っている間は、魔道士だけ MP が少し回復する（魔力弾を撃ち続けられるように）
-    sim.move.mp = Math.min(jobMaxMp(job), sim.move.mp + JOB_DEFS[job].combatMpRegen * dt);
+    sim.move.mp = Math.min(sim.progress.maxMp(), sim.move.mp + JOB_DEFS[job].combatMpRegen * dt);
     return;
   }
   // 魔力循環：MP の回復が速くなる
-  sim.move.mp = Math.min(jobMaxMp(job), sim.move.mp + MP_REGEN_PER_SEC * (1 + sim.progress.passive("mpRegen")) * dt);
+  sim.move.mp = Math.min(sim.progress.maxMp(), sim.move.mp + MP_REGEN_PER_SEC * (1 + sim.progress.passive("mpRegen")) * dt);
   if (sim.hp >= sim.stats.maxHp || sim.poisonLeft > 0) {
     sim.hpFrac = 0;
     return;

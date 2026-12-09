@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JOB_DEFS, JOB_IDS, MAX_LEVEL, expToNext, gainExp, jobStats, levelStatScale } from "./index.js";
+import { JOB_DEFS, JOB_IDS, MAX_LEVEL, expToNext, gainExp, jobStats, levelHpScale } from "./index.js";
 import { SANCTUARY_ENEMY_DEFS } from "./sanctuaryEnemies.js";
 
 describe("レベルと経験値", () => {
@@ -38,15 +38,16 @@ describe("レベルと経験値", () => {
 });
 
 describe("レベルでの成長", () => {
-  it("Lv1 は 1 倍、最大レベルで約 1.5 倍。レベルが上がるほど強くなる", () => {
-    expect(levelStatScale(1)).toBe(1);
-    expect(levelStatScale(MAX_LEVEL)).toBeCloseTo(1.5, 5);
+  it("最大HPだけがレベルで少し伸びる（Lv35 で約1.2倍）。攻撃・防御はレベルでは伸びない", () => {
+    expect(levelHpScale(1)).toBe(1);
+    expect(levelHpScale(MAX_LEVEL)).toBeCloseTo(1.2, 5);
     for (const job of JOB_IDS) {
       const base = JOB_DEFS[job].stats;
       expect(jobStats(job)).toEqual(base);
       const top = jobStats(job, MAX_LEVEL);
-      expect(top.maxHp).toBe(Math.round(base.maxHp * 1.5));
-      expect(top.attack).toBeGreaterThanOrEqual(base.attack);
+      expect(top.maxHp).toBe(Math.round(base.maxHp * 1.2));
+      expect(top.attack).toBe(base.attack);
+      expect(top.defense).toBe(base.defense);
       expect(jobStats(job, 20).maxHp).toBeGreaterThan(base.maxHp);
       expect(jobStats(job, 20).maxHp).toBeLessThan(top.maxHp);
     }

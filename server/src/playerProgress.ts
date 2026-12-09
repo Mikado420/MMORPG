@@ -175,6 +175,7 @@ export class PlayerProgress extends ShardProgress {
       brewing: this.craftLevel("brewing"),
       potions: this.knownPotions(),
       skills: this.jobSkills(),
+      stats: this.jobStatPoints(),
     };
   }
 

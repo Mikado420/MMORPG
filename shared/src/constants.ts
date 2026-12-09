@@ -317,8 +317,8 @@ export const LEVEL_EXP_BASE = 10;
 /** 必要な経験値の増え方（次に必要な経験値＝LEVEL_EXP_BASE × レベルのこの値乗） */
 export const LEVEL_EXP_GROWTH = 1.4;
 
-/** Lv1 から最大レベルまでで、基本の最大HP・攻撃・防御が増える割合（0.5 ＝ 最大レベルで 1.5 倍。レベルに比例して増える） */
-export const LEVEL_STAT_GROWTH = 0.5;
+/** Lv1 から最大レベルまでで、基本の最大HPが増える割合（0.2 ＝ 最大レベルで 1.2 倍。レベルに比例して増える）。攻撃・防御はステータスで上げる */
+export const LEVEL_HP_GROWTH = 0.2;
 
 // ---- 進み具合の保存 ----
 
