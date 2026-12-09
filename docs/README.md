@@ -4,7 +4,8 @@
 
 ## まず見るもの
 
-- eta-plan.md：第8段階の進め方（今の作業はこれに従う）
+- theta-plan.md：第9段階の進め方（今の作業はこれに従う）
+- eta-plan.md：第8段階の進め方（完了）
 - zeta-plan.md：第7段階の進め方（完了）
 - epsilon-plan.md：第6段階の進め方（完了）
 - delta-plan.md：第5段階の進め方（完了）
