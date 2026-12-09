@@ -23,6 +23,14 @@ export class BrewingProgress extends CookingProgress {
     return POTION_IDS.filter((id) => isBrewKnown(id, this.recipes));
   }
 
+  /** レシピ書を買って、調合を覚える（すでに使える・知らない薬なら false） */
+  learnPotion(id: string): boolean {
+    if (!isPotionId(id) || this.knownPotions().includes(id)) return false;
+    this.recipes.push(id);
+    this.dirty = true;
+    return true;
+  }
+
   /** そのレシピを count 個、今作れるか。作れないときは理由（距離・時間の確認は呼ぶ側） */
   checkBrew(id: unknown, count: unknown): CraftFailReason | null {
     if (!isPotionId(id)) return "unknown_recipe";

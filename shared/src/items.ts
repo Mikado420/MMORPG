@@ -1,6 +1,7 @@
 // アイテム（素材）の種類と、地面に落ちたアイテムを拾う決まり。入手を決めるのは server
 
 import { DISH_ITEM_IDS, dishItemName, parseDishItem, type DishItemId } from "./dish.js";
+import { RECIPE_BOOK_IDS, recipeBookName, type RecipeBookId } from "./recipeBooks.js";
 import { POTION_HIGH_ITEM_IDS, parsePotionItem, potionItemName, type PotionItemId } from "./potion.js";
 
 /** 素材・消耗品の種類（料理は dish.ts。品質ごとに別のアイテム） */
@@ -56,6 +57,10 @@ export type BaseItemId =
   // 調合でも作る薬（E8）。★1は店の薬と同じ id、★2以上は potion.ts の PotionItemId
   | "mp_potion"
   | "hi_potion"
+  | "hi_mp_potion"
+  | "panacea"
+  // 店で売るレシピ書（買うとすぐ覚える。持ち物には入らない。I3）
+  | RecipeBookId
   // 夜の敵（E6）
   | "old_gold_coin"
   | "ghost_cloth"
@@ -122,6 +127,9 @@ const BASE_ITEM_NAMES: Record<BaseItemId, string> = {
   antidote: "アンチドート",
   mp_potion: "マナポーション",
   hi_potion: "ハイポーション",
+  hi_mp_potion: "ハイマナポーション",
+  panacea: "パナケア",
+  ...(Object.fromEntries(RECIPE_BOOK_IDS.map((id) => [id, recipeBookName(id)])) as Record<RecipeBookId, string>),
   // 夜の敵（E6）
   old_gold_coin: "アンティークコイン",
   ghost_cloth: "ファントムクロス",

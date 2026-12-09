@@ -33,7 +33,10 @@ import {
   SELL_PRICES,
   buyPrice,
   isItemId,
+  isRecipeBookId,
   isShopCount,
+  RECIPE_BOOKS,
+  type RecipeBookId,
   type PoiDef,
   type ShopDef,
   type ShopOutcome,
@@ -122,10 +125,25 @@ export class PlayerProgress extends ShardProgress {
     if (!isShopCount(count)) return { ok: false, reason: "bad_count" };
     const price = buyPrice(shop, item);
     if (price === null) return { ok: false, reason: "not_sold" };
+    if (isRecipeBookId(item)) return this.buyRecipeBook(item, price, count);
     if (this.gold < price * count) return { ok: false, reason: "no_gold" };
     if (this.count(item) + count > MAX_ITEM_STACK) return { ok: false, reason: "full" };
     this.gold -= price * count;
     this.addItem(item, count);
+    return { ok: true, action: "buy", item, count, gold: this.gold };
+  }
+
+  /** レシピ書を買う（1冊だけ。買うとすぐレシピを覚え、持ち物には入らない） */
+  private buyRecipeBook(item: RecipeBookId, price: number, count: number): ShopOutcome {
+    const book = RECIPE_BOOKS[item];
+    if (count !== 1) return { ok: false, reason: "bad_count" };
+    const known = book.kind === "dish" ? this.knownDishes().includes(book.recipe) : this.knownPotions().includes(book.recipe);
+    if (known) return { ok: false, reason: "known" };
+    if (this.gold < price) return { ok: false, reason: "no_gold" };
+    this.gold -= price;
+    if (book.kind === "dish") this.learnDish(book.recipe);
+    else this.learnPotion(book.recipe);
+    this.dirty = true;
     return { ok: true, action: "buy", item, count, gold: this.gold };
   }
 

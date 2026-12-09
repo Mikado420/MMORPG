@@ -13,6 +13,7 @@ import {
 import { isRecipeId, type RecipeId } from "./craft.js";
 import { COOK_BUFF_SEC, type BuffSave } from "./cook.js";
 import { DISH_MAX_STAR, isDishId } from "./dish.js";
+import { isPotionId } from "./potion.js";
 import { DUNGEON_IDS, isDungeonId, type DungeonId } from "./dungeons.js";
 import {
   EQUIP_DEFS,
@@ -192,7 +193,7 @@ function fromCurrent(data: Obj, fallbackName: string): PlayerSave {
   save.enhanceFails = toInt(data.enhanceFails, 0, 1000, 0);
   const crafts = isObj(data.crafts) ? data.crafts : {};
   for (const craft of CRAFT_IDS) save.crafts[craft] = readLevel(crafts[craft]);
-  save.recipes = Array.isArray(data.recipes) ? [...new Set(data.recipes.filter((r) => isRecipeId(r) || isDishId(r)))] : [];
+  save.recipes = Array.isArray(data.recipes) ? [...new Set(data.recipes.filter((r) => isRecipeId(r) || isDishId(r) || isPotionId(r)))] : [];
   const steles = new Set<SteleId>(Array.isArray(data.steles) ? data.steles.filter(isSteleId) : []);
   steles.add(HOME_STELE);
   save.steles = STELE_IDS.filter((id) => steles.has(id));

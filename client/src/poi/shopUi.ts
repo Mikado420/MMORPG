@@ -1,6 +1,7 @@
 import "./poi.css";
 import {
   ITEM_NAMES,
+  isRecipeBookId,
   SELL_PRICES,
   SHOPS,
   SHOP_RANGE,
@@ -21,6 +22,7 @@ const FAIL_TEXT: Record<ShopFailReason, string> = {
   no_gold: "ゴールドが足りません。",
   no_item: "持っている数が足りません。",
   full: "それ以上は持てません。",
+  known: "そのレシピはもう覚えています。",
 };
 
 /** 店の画面：買う（ポーション）と、売る（持っている素材）。値段・売り買いしてよいかは server が決める */
@@ -88,6 +90,10 @@ export class ShopUi {
       this.note.textContent = FAIL_TEXT[r.reason];
       return;
     }
+    if (isRecipeBookId(r.item)) {
+      this.note.textContent = `${ITEM_NAMES[r.item]} を買って、レシピを覚えた。`;
+      return;
+    }
     const verb = r.action === "buy" ? "買った" : "売った";
     this.note.textContent = `${ITEM_NAMES[r.item]} ×${r.count} を${verb}。`;
   }
@@ -124,7 +130,9 @@ export class ShopUi {
     this.goldEl.textContent = `${this.gold.toLocaleString("ja-JP")} G`;
     this.buyList.replaceChildren(
       ...def.stock.map((s) =>
-        this.row(`${ITEM_NAMES[s.item]} ${s.price}G`, this.button("1個", this.gold >= s.price, () => this.onBuy(s.item, 1)), this.button("5個", this.gold >= s.price * 5, () => this.onBuy(s.item, 5))),
+        isRecipeBookId(s.item)
+          ? this.row(`${ITEM_NAMES[s.item]} ${s.price}G`, this.button("買う", this.gold >= s.price, () => this.onBuy(s.item, 1)))
+          : this.row(`${ITEM_NAMES[s.item]} ${s.price}G`, this.button("1個", this.gold >= s.price, () => this.onBuy(s.item, 1)), this.button("5個", this.gold >= s.price * 5, () => this.onBuy(s.item, 5))),
       ),
     );
     const sellable = this.items.filter((e) => e.count > 0);

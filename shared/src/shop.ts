@@ -3,6 +3,7 @@
 import { ENHANCE_RANGE_SLACK } from "./equipment.js";
 import type { BaseItemId, ItemId } from "./items.js";
 import { DISH_ITEM_IDS, parseDishItem, type DishId, type DishItemId } from "./dish.js";
+import { RECIPE_BOOK_IDS, RECIPE_BOOK_PRICES, type RecipeBookId } from "./recipeBooks.js";
 import { POTION_HIGH_ITEM_IDS, parsePotionItem, type PotionItemId } from "./potion.js";
 import { nearestPoi } from "./poi.js";
 import { FOREST_NPCS } from "./forest.js";
@@ -26,7 +27,7 @@ export function enemyGold(kind: EnemyKind, level: number): number {
 export const SHOP_MAX_COUNT = 99;
 
 /** 店で売る（店が買い取る）ときの1個の値段 */
-const BASE_SELL_PRICES: Record<BaseItemId, number> = {
+const BASE_SELL_PRICES: Record<Exclude<BaseItemId, RecipeBookId>, number> = {
   slime_jelly: 4,
   rabbit_fur: 6,
   beast_meat: 8,
@@ -69,6 +70,8 @@ const BASE_SELL_PRICES: Record<BaseItemId, number> = {
   antidote: 12,
   mp_potion: 20,
   hi_potion: 45,
+  hi_mp_potion: 60,
+  panacea: 50,
   old_gold_coin: 30,
   ghost_cloth: 26,
   old_straw: 14,
@@ -79,10 +82,12 @@ const BASE_SELL_PRICES: Record<BaseItemId, number> = {
 };
 
 /** 料理を売るときの、★1のときの値段。★が1つ増えるごとに半分ずつ上がる */
-const DISH_SELL_BASE: Record<DishId, number> = { meat_skewer: 20, fish_soup: 22, boar_stew: 34, shell_porridge: 48, wind_salad: 42 };
+const DISH_SELL_BASE: Record<DishId, number> = { meat_skewer: 20, fish_soup: 22, boar_stew: 34, shell_porridge: 48, wind_salad: 42, frog_fritter: 30, apple_tart: 36, moss_soup: 40, trout_meuniere: 38 };
 
 export const SELL_PRICES: Record<ItemId, number> = {
   ...BASE_SELL_PRICES,
+  // レシピ書は持ち物に入らないので売れない
+  ...(Object.fromEntries(RECIPE_BOOK_IDS.map((id) => [id, 0])) as Record<RecipeBookId, number>),
   ...(Object.fromEntries(
     DISH_ITEM_IDS.map((id) => {
       const d = parseDishItem(id)!;
@@ -107,11 +112,20 @@ export interface ShopDef {
   stock: ReadonlyArray<{ item: ItemId; price: number }>;
 }
 
+const bookStock = (item: RecipeBookId) => ({ item, price: RECIPE_BOOK_PRICES[item] });
+
 export const SHOPS: Record<ShopId, ShopDef> = {
   market: { id: "market", name: "王都の市場", stock: [{ item: "potion", price: 30 }] },
   rest: { id: "rest", name: "旅人の休憩所の行商人", stock: [{ item: "potion", price: 40 }] },
-  tackle: { id: "tackle", name: "湖畔の村の釣り具屋", stock: [{ item: "potion", price: 35 }] },
-  herbalist: { id: "herbalist", name: "森の村の薬草屋", stock: [{ item: "antidote", price: 25 }, { item: "potion", price: 35 }] },
+  tackle: { id: "tackle", name: "湖畔の村の釣り具屋", stock: [{ item: "potion", price: 35 }, bookStock("book_trout_meuniere")] },
+  herbalist: { id: "herbalist", name: "森の村の薬草屋", stock: [
+      { item: "antidote", price: 25 },
+      { item: "potion", price: 35 },
+      bookStock("book_moss_soup"),
+      bookStock("book_hi_mp_potion"),
+      bookStock("book_panacea"),
+    ],
+  },
 };
 
 /** 店の人がいる店と、その人の役割（王都の市場は商人、湖畔の村は釣り具屋、森の村は薬草屋） */
@@ -159,7 +173,7 @@ export function buyPrice(shop: ShopDef, item: ItemId): number | null {
 }
 
 /** 売り買いできなかった理由 */
-export type ShopFailReason = "dead" | "far" | "unknown_item" | "bad_count" | "not_sold" | "no_gold" | "no_item" | "full";
+export type ShopFailReason = "dead" | "far" | "unknown_item" | "bad_count" | "not_sold" | "no_gold" | "no_item" | "full" | "known";
 
 /** 売り買いの結果（頼んだ人にだけ届く。ゴールド・持ち物は別のメッセージで変わる） */
 export type ShopOutcome =

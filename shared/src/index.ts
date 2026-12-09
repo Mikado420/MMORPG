@@ -57,6 +57,7 @@ export * from "./weapons.js";
 export * from "./dish.js";
 export * from "./cook.js";
 export * from "./potion.js";
+export * from "./recipeBooks.js";
 export * from "./brew.js";
 export * from "./brewNet.js";
 export * from "./poi.js";
